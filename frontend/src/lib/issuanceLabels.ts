@@ -33,9 +33,6 @@ export function documentTypeLabel(
 export const documentShortName = (code: DocumentCode, t: TFunction) =>
   t(`issuances.new.documents.${code}.short`)
 
-export const documentHint = (code: DocumentCode, t: TFunction) =>
-  t(`issuances.new.documents.${code}.hint`)
-
 // English field label (as written in documentConfig.ts) -> translation key.
 const fieldLabelKeys = {
   "Valid ID presented": "issuances.new.fieldLabels.validId",

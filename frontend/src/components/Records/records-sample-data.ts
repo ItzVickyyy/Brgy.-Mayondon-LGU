@@ -31,5 +31,3 @@ export type ResidentRecord = {
   status: "Active" | "Archived" | "Deceased"
   archiveReason?: string
 }
-
-export const sampleResidents: ResidentRecord[] = []

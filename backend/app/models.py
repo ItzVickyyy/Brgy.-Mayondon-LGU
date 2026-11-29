@@ -285,12 +285,6 @@ class Message(SQLModel):
     message: str
 
 
-# JSON payload containing access token
-class Token(SQLModel):
-    access_token: str
-    token_type: str = "bearer"
-
-
 # Answer of the password step. Either a finished sign-in (``access_token``) or,
 # for a person with two-factor on, only ``mfa_token``: a short single-purpose
 # token that is good for nothing except POST /login/mfa.

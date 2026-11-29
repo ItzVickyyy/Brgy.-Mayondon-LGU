@@ -32,24 +32,6 @@ export type DocumentSection = {
   description?: string
   fields: DocumentField[]
 }
-export type IssuanceRecord = {
-  id: string
-  resident: string
-  type: string
-  date: string
-  status: "Issued" | "Pending" | "Voided"
-  purpose?: string
-  validUntil?: string
-  voidReason?: string
-  correctionReason?: string
-  issuedBy?: string
-  orNumber?: string
-  fields: Record<string, string>
-  witness?: string
-  signedBy?: string
-  sensitive?: boolean
-}
-
 export const civilStatusOptions = [
   "Single",
   "Married",
@@ -137,7 +119,6 @@ export const educationalAttainmentOptions = [
   "College",
   "Postgraduate",
 ]
-export const purposeNoteOptions = ["NOT APPLICABLE FOR LOAN PURPOSES"]
 export const indigencySectorOptions = [
   "Urban Poor",
   "Small Farmers and Rural Workers",
@@ -226,7 +207,6 @@ export const documentTypes = [
   "First-Time Jobseeker Certification",
 ] as const
 
-export type DocumentType = (typeof documentTypes)[number]
 export type DocumentGroup = "Clearances" | "Certifications"
 export type DocumentMeta = {
   shortName: string
@@ -240,38 +220,6 @@ export type DocumentMeta = {
   hasReceiptStamp: boolean
   hint: string
 }
-
-export const documentCardInfo: Record<string, { name: string; hint: string }> =
-  {
-    "Barangay Clearance": {
-      name: "Barangay Clearance",
-      hint: "Jobs, school, loans",
-    },
-    "Barangay Franchise Clearance": {
-      name: "Franchise Clearance",
-      hint: "Tricycle franchise",
-    },
-    "Barangay Clearance, Electrical and Water Connection": {
-      name: "Electrical & Water",
-      hint: "Utility connection",
-    },
-    "Certification of Residency": {
-      name: "Residency",
-      hint: "Proof of residence",
-    },
-    "Certificate of Indigency": {
-      name: "Certificate of Indigency",
-      hint: "Assistance, fee waiver",
-    },
-    "Certification (assistance request)": {
-      name: "Assistance Certification",
-      hint: "Financial, medical, burial",
-    },
-    "First-Time Jobseeker Certification": {
-      name: "First-Time Jobseeker",
-      hint: "First-time job application",
-    },
-  }
 
 export const documentMeta: Record<string, DocumentMeta> = {
   "Barangay Clearance": {
@@ -359,17 +307,6 @@ export const documentMeta: Record<string, DocumentMeta> = {
     hint: "First-time job application",
   },
 }
-
-export const historyDocumentTypes = [
-  "Barangay ID",
-  "Barangay Clearance",
-  "Franchise Clearance",
-  "Barangay Clearance (Electrical and Water Connection)",
-  "Certification of Residency",
-  "Certificate of Indigency",
-  "Certification (assistance request)",
-  "First-Time Jobseeker Certification",
-]
 
 const documentTypeAliases: Record<string, string> = {
   "barangay id": "Barangay ID",
@@ -674,4 +611,3 @@ export const documentFields: Record<string, DocumentField[]> =
       ],
     ]),
   )
-export const sampleIssuances: IssuanceRecord[] = []

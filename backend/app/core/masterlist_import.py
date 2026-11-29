@@ -19,7 +19,6 @@ from datetime import date, datetime
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import func as sa_func
 from sqlmodel import Session, col, select
 
 from app.core.duplicates import name_key
@@ -686,11 +685,3 @@ def wipe_staged_data(session: Session, batch_id: Any) -> None:
         .where(col(ImportRow.batch_id) == batch_id)
         .values(raw=None, mapped=None)
     )
-
-
-def count_rows(session: Session, batch_id: Any) -> int:
-    return session.exec(
-        select(sa_func.count())
-        .select_from(ImportRow)
-        .where(ImportRow.batch_id == batch_id)
-    ).one()

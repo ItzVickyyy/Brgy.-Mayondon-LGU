@@ -64,5 +64,3 @@ export function useRowSelection<T>(
     pick: (list: T[]) => list.filter((row) => selected.has(getId(row))),
   }
 }
-
-export type RowSelection = ReturnType<typeof useRowSelection>

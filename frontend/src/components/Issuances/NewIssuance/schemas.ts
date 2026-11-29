@@ -127,10 +127,6 @@ export const documentDetailsSchema = z
   })
 
 export type DocumentDetails = z.infer<typeof documentDetailsSchema>
-export type DocumentDetailsByCode = {
-  [K in DocumentCode]: Extract<DocumentDetails, { type: K }>
-}
-
 const baseIssuanceSchema = z
   .object({
     documentType: z.enum([
