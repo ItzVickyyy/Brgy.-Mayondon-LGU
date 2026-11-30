@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import type { PrintData } from "@/lib/print/buildPrintData"
 import {
   DEFAULT_FONT_PT,
+  type FieldOffsets,
   LINE_HEIGHT_RATIO,
   layoutOverlay,
   type Offset,
@@ -27,6 +28,7 @@ function measureText(text: string, sizePt: number, font?: string): number {
 type Props = {
   data: PrintData
   offset?: Offset // calibration offset in pt (step 4)
+  fieldOffsets?: FieldOffsets // per-line calibration offsets in pt (patch 358)
   backgrounds?: string[] // the barangay's own blank form, one image per sheet, printed behind the values ("form and data")
   preview?: boolean // show on screen for calibration/verification; never used for real printing
 }
@@ -35,11 +37,12 @@ type Props = {
 export function PrintOverlay({
   data,
   offset,
+  fieldOffsets,
   backgrounds,
   preview = false,
 }: Props) {
   const pages = useMemo(() => {
-    const laid = layoutOverlay(data, measureText, offset)
+    const laid = layoutOverlay(data, measureText, offset, fieldOffsets)
     if (!backgrounds?.length) return laid
     // Every sheet that has a form image prints, also one without a typed value. An empty entry means "not part of this form".
     const sheets = new Set([
@@ -58,7 +61,7 @@ export function PrintOverlay({
             stamp: undefined,
           },
       )
-  }, [data, offset, backgrounds])
+  }, [data, offset, fieldOffsets, backgrounds])
   const size = printTemplates[data.templateId].paperSize
   const { widthPt, heightPt } = paperDimensions[size]
   return createPortal(

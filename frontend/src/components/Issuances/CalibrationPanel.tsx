@@ -8,11 +8,19 @@ import { Label } from "@/components/ui/label"
 import { blockNumberBoxJunk } from "@/lib/inputRules"
 import { notify } from "@/lib/notifications"
 import {
+  type CalibrationTarget,
+  calibrationTargets,
   clampOffset,
+  cleanFieldOffsets,
+  getFieldOffsets,
   getOffset,
   MAX_OFFSET_PT,
+  PHOTO_TARGET,
+  STAMP_TARGET,
+  saveFieldOffsets,
   saveOffset,
 } from "@/lib/print/calibration"
+import type { FieldOffsets } from "@/lib/print/overlayLayout"
 import { type PrintTemplateId, printTemplates } from "@/lib/print/templates"
 
 /** Offset editor + calibration sheet button. Mounted by step 5 (e.g. in a "Printing" settings dialog). */
@@ -20,22 +28,56 @@ export function CalibrationPanel() {
   const { t } = useTranslation()
   const [templateId, setTemplateId] = useState<PrintTemplateId>("clearance")
   const [offset, setOffset] = useState(() => getOffset("clearance"))
+  const [fieldOffsets, setFieldOffsets] = useState<FieldOffsets>(() =>
+    getFieldOffsets("clearance"),
+  )
   const [printing, setPrinting] = useState(false)
   const [saved, setSaved] = useState<boolean | null>(null)
 
   const choose = (id: PrintTemplateId) => {
     setTemplateId(id)
     setOffset(getOffset(id))
+    setFieldOffsets(getFieldOffsets(id))
     setSaved(null)
   }
   const change = (axis: "x" | "y", value: string) => {
     setOffset((current) => ({ ...current, [axis]: Number(value) || 0 }))
     setSaved(null)
   }
+  const changeLine = (id: string, axis: "x" | "y", value: string) => {
+    setFieldOffsets((current) => ({
+      ...current,
+      [id]: {
+        x: current[id]?.x ?? 0,
+        y: current[id]?.y ?? 0,
+        [axis]: Number(value) || 0,
+      },
+    }))
+    setSaved(null)
+  }
+  const targets = calibrationTargets(templateId)
+  const manySheets = new Set(targets.map((target) => target.page)).size > 1
+  const lineLabel = (target: CalibrationTarget) => {
+    if (target.id === PHOTO_TARGET)
+      return t("issuances.printing.calibration.photoBox")
+    if (target.id === STAMP_TARGET)
+      return t("issuances.printing.calibration.stampBox")
+    return manySheets
+      ? t("issuances.printing.calibration.lineOnSheet", {
+          key: target.key,
+          sheet: target.page + 1,
+        })
+      : target.key
+  }
   const save = () => {
     const clean = clampOffset(offset)
+    const cleanLines = cleanFieldOffsets(templateId, fieldOffsets)
     setOffset(clean)
-    if (saveOffset(templateId, clean)) {
+    setFieldOffsets(cleanLines)
+    if (
+      saveOffset(templateId, clean) &&
+      saveFieldOffsets(templateId, cleanLines)
+    ) {
       setSaved(null)
       notify({ key: "issuances.printing.calibration.saved" })
     } else {
@@ -107,6 +149,46 @@ export function CalibrationPanel() {
       <p className="text-xs text-muted-foreground">
         {t("issuances.printing.calibration.units", { max: MAX_OFFSET_PT })}
       </p>
+      <details className="rounded-md border p-3">
+        <summary className="min-h-11 cursor-pointer text-sm font-medium">
+          {t("issuances.printing.calibration.fineTune")}
+        </summary>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t("issuances.printing.calibration.fineTuneHint")}
+        </p>
+        <div className="mt-3 space-y-2">
+          {targets.map((target) => (
+            <div
+              key={target.id}
+              className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2"
+            >
+              <span className="truncate text-sm" title={lineLabel(target)}>
+                {lineLabel(target)}
+              </span>
+              <Input
+                type="number"
+                step="0.5"
+                min={-MAX_OFFSET_PT}
+                max={MAX_OFFSET_PT}
+                aria-label={`${lineLabel(target)}: ${t("issuances.printing.calibration.shiftRight")}`}
+                value={fieldOffsets[target.id]?.x ?? 0}
+                onKeyDown={blockNumberBoxJunk}
+                onChange={(e) => changeLine(target.id, "x", e.target.value)}
+              />
+              <Input
+                type="number"
+                step="0.5"
+                min={-MAX_OFFSET_PT}
+                max={MAX_OFFSET_PT}
+                aria-label={`${lineLabel(target)}: ${t("issuances.printing.calibration.shiftDown")}`}
+                value={fieldOffsets[target.id]?.y ?? 0}
+                onKeyDown={blockNumberBoxJunk}
+                onChange={(e) => changeLine(target.id, "y", e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+      </details>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={save}>
           {t("issuances.printing.calibration.save")}
@@ -124,6 +206,7 @@ export function CalibrationPanel() {
           variant="ghost"
           onClick={() => {
             setOffset({ x: 0, y: 0 })
+            setFieldOffsets({})
             setSaved(null)
           }}
         >
@@ -139,6 +222,7 @@ export function CalibrationPanel() {
         <CalibrationSheet
           templateId={templateId}
           offset={clampOffset(offset)}
+          fieldOffsets={cleanFieldOffsets(templateId, fieldOffsets)}
         />
       )}
     </div>

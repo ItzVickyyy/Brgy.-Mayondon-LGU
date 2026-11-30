@@ -5,22 +5,28 @@ import {
   layoutCalibrationSheet,
   SCALE_BAR_PT,
 } from "@/lib/print/calibration"
-import type { Offset } from "@/lib/print/overlayLayout"
+import type { FieldOffsets, Offset } from "@/lib/print/overlayLayout"
 import { overlayCss } from "@/lib/print/overlayStyles"
 import { type PrintTemplateId, printTemplates } from "@/lib/print/templates"
 
-type Props = { templateId: PrintTemplateId; offset?: Offset; preview?: boolean }
+type Props = {
+  templateId: PrintTemplateId
+  offset?: Offset
+  fieldOffsets?: FieldOffsets
+  preview?: boolean
+}
 
 /** Plain-paper test sheet (docs/02 section 6). Print it at 100% scale, then hold it against the pre-printed form. Never print on official stock. */
 export function CalibrationSheet({
   templateId,
   offset = { x: 0, y: 0 },
+  fieldOffsets = {},
   preview = false,
 }: Props) {
   const { t } = useTranslation()
   const { widthPt, heightPt } = printTemplates[templateId].paper
   const size = printTemplates[templateId].paperSize
-  const pages = layoutCalibrationSheet(templateId, offset)
+  const pages = layoutCalibrationSheet(templateId, offset, fieldOffsets)
   const grid = "#9ca3af"
   return createPortal(
     <div className="print-overlay-root" data-preview={preview}>
@@ -132,6 +138,18 @@ export function CalibrationSheet({
                 height={page.photo.h}
                 fill="none"
                 stroke="#059669"
+                strokeWidth={0.6}
+                strokeDasharray="3 2"
+              />
+            )}
+            {page.stamp && (
+              <rect
+                x={page.stamp.x}
+                y={page.stamp.y}
+                width={page.stamp.w}
+                height={page.stamp.h}
+                fill="none"
+                stroke="#d97706"
                 strokeWidth={0.6}
                 strokeDasharray="3 2"
               />

@@ -28,6 +28,40 @@ test.describe("print overlay layout", () => {
     expect(page.texts[1]).toMatchObject({ x: 137, y: 340.6, align: "left" })
   })
 
+  test("a per-line offset moves only that line, on top of the template offset", () => {
+    const data: PrintData = {
+      templateId: "indigency",
+      values: { date: "November 4, 2026", name: "JUAN DELA CRUZ" },
+    }
+    const [plain] = layoutOverlay(data, measure, { x: 2, y: -3 })
+    const [moved] = layoutOverlay(
+      data,
+      measure,
+      { x: 2, y: -3 },
+      { "0:name": { x: 1.5, y: 4 } },
+    )
+    expect(moved.texts[0]).toEqual(plain.texts[0]) // the date did not move
+    expect(moved.texts[1]).toMatchObject({
+      x: plain.texts[1].x + 1.5,
+      y: plain.texts[1].y + 4,
+    })
+  })
+
+  test("a per-line offset follows its own sheet only", () => {
+    const values = { witnessName: "JUAN DELA CRUZ", date: "November 4, 2026" }
+    const base = layoutOverlay({ templateId: "jobseeker", values }, measure)
+    const moved = layoutOverlay(
+      { templateId: "jobseeker", values },
+      measure,
+      undefined,
+      { "1:date": { x: 0, y: 10 } },
+    )
+    const dateOf = (pages: typeof base, sheet: number) =>
+      pages.find((p) => p.page === sheet)?.texts.find((t) => t.key === "date")
+    expect(dateOf(moved, 1)?.y).toBe((dateOf(base, 1)?.y ?? 0) + 10)
+    expect(dateOf(moved, 2)?.y).toBe(dateOf(base, 2)?.y) // the Certification date stays put
+  })
+
   test("a field with a prefix prints the words before the value, and nothing when the value is empty", () => {
     const [filled] = layoutOverlay(
       { templateId: "indigency", values: { addressedTo: "CHED" } },

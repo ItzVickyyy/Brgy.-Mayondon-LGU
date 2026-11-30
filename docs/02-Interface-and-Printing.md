@@ -73,7 +73,7 @@ Document type, purpose, issue date, resident reference, unique issuance referenc
 - Compute age from birthdate; define behaviour for a missing or invalid one.
 - For choice fields print the mark only in the matching box or parentheses, never both options.
 - Photos: client-approved size, placement and aspect ratio.
-- **Calibration:** **Issuance settings → Printing setup** selects a template, saves per-template X/Y offsets in browser local storage, prints a calibration sheet on plain paper and resets offsets. Test on plain paper before official stock; confirm the printer does not scale, crop or shift; record printer model, paper size, orientation, scaling and template revision. Verify every template on actual paper (EPSON L3250).
+- **Calibration:** **Issuance settings → Printing setup** selects a template, saves per-template X/Y offsets in browser local storage, lets any single line, the photo box or the stamp box be nudged on its own ("Fine-tune each line", decision 125), prints a calibration sheet on plain paper (every box at its current shift) and resets offsets. Test on plain paper before official stock; confirm the printer does not scale, crop or shift; record printer model, paper size, orientation, scaling and template revision. Verify every template on actual paper (EPSON L3250).
 - Keep templates and generation resources **local** so printing works offline. Never print from a generic preview.
 
 ## 7. Questions for the client

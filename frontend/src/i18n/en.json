@@ -2111,6 +2111,11 @@
         "saved": "Saved",
         "saveFailed": "Could not save: browser storage is unavailable.",
         "gridLabel": "Printing calibration grid",
+        "fineTune": "Fine-tune each line (optional)",
+        "fineTuneHint": "Moves only that line, on top of the shift above, and shows on the calibration sheet. Right and down are positive.",
+        "lineOnSheet": "{{key}} (sheet {{sheet}})",
+        "photoBox": "Photo",
+        "stampBox": "Documentary stamp box",
         "templates": {
           "clearance": "Barangay Clearance",
           "franchise": "Franchise Clearance",

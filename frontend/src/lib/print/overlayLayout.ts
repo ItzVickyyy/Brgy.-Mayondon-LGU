@@ -14,6 +14,8 @@ export const STAMP_VALUE_DX = 84 // value column, from the left edge of the box
 export const MIN_FONT_PT = 7
 export const LINE_HEIGHT_RATIO = 1.2 // `y` in templates.ts is the top of a line this tall
 export type Offset = { x: number; y: number }
+/** Per-line shifts from the calibration screen (patch 358): `<sheet>:<key>` for a text field, `photo`, `stamp`. */
+export type FieldOffsets = Record<string, Offset>
 
 export type OverlayText = {
   key: string
@@ -69,6 +71,7 @@ export function layoutOverlay(
   data: PrintData,
   measure: (text: string, size: number, font?: string) => number,
   offset: Offset = { x: 0, y: 0 },
+  fieldOffsets: FieldOffsets = {},
 ): OverlayPage[] {
   const template = printTemplates[data.templateId]
   const pageNumbers = [
@@ -87,11 +90,12 @@ export function layoutOverlay(
       const value = (data.values[field.key] ?? "").trim()
       if (!value) continue
       const text = `${field.prefix ?? ""}${value}`
+      const own = fieldOffsets[`${page}:${field.key}`]
       texts.push({
         key: field.key,
         text,
-        x: field.x + offset.x,
-        y: field.y + offset.y,
+        x: field.x + offset.x + (own?.x ?? 0),
+        y: field.y + offset.y + (own?.y ?? 0),
         align: field.align ?? "left",
         font: field.font ?? "value",
         ...(field.color ? { color: field.color } : {}),
@@ -123,8 +127,8 @@ export function layoutOverlay(
       box && data.photoUrl
         ? {
             url: data.photoUrl,
-            x: box.x + offset.x,
-            y: box.y + offset.y,
+            x: box.x + offset.x + (fieldOffsets.photo?.x ?? 0),
+            y: box.y + offset.y + (fieldOffsets.photo?.y ?? 0),
             w: box.w,
             h: box.h,
           }
@@ -133,8 +137,8 @@ export function layoutOverlay(
     const stamp =
       stampBox && (stampBox.page ?? 0) === page
         ? {
-            x: stampBox.x + offset.x,
-            y: stampBox.y + offset.y,
+            x: stampBox.x + offset.x + (fieldOffsets.stamp?.x ?? 0),
+            y: stampBox.y + offset.y + (fieldOffsets.stamp?.y ?? 0),
             w: stampBox.w,
             h: stampBox.h,
             title: '"DOCUMENTARY STAMP TAX PAID"',

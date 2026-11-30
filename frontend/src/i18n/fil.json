@@ -2111,6 +2111,11 @@
         "saved": "Na-save",
         "saveFailed": "Hindi ma-save: hindi magagamit ang storage ng browser.",
         "gridLabel": "Calibration grid sa pag-print",
+        "fineTune": "Isa-isahing ayusin ang bawat linya (opsyonal)",
+        "fineTuneHint": "Ang linyang iyon lang ang gagalaw, dagdag sa paglilipat sa itaas, at makikita ito sa calibration sheet. Positibo ang kanan at pababa.",
+        "lineOnSheet": "{{key}} (pahina {{sheet}})",
+        "photoBox": "Larawan",
+        "stampBox": "Kahon ng documentary stamp",
         "templates": {
           "clearance": "Barangay Clearance",
           "franchise": "Franchise Clearance",

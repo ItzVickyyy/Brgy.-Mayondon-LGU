@@ -5,7 +5,7 @@ import { hasTypesetForm, PrintForm } from "@/components/Issuances/PrintForm"
 import { PrintOverlay } from "@/components/Issuances/PrintOverlay"
 import { printMessage } from "@/lib/issuanceLabels"
 import type { PrintData } from "@/lib/print/buildPrintData"
-import { getOffset } from "@/lib/print/calibration"
+import { getFieldOffsets, getOffset } from "@/lib/print/calibration"
 import { formBackgrounds } from "@/lib/print/formBackgrounds"
 import { loadPrintData } from "@/lib/print/loadPrintData"
 import { getPrintMode, type PrintMode } from "@/lib/print/printMode"
@@ -129,7 +129,11 @@ export function usePrintIssuance(): {
           <PrintOverlay data={data} />
         )
       ) : (
-        <PrintOverlay data={data} offset={getOffset(data.templateId)} />
+        <PrintOverlay
+          data={data}
+          offset={getOffset(data.templateId)}
+          fieldOffsets={getFieldOffsets(data.templateId)}
+        />
       )
     ) : null,
   }
