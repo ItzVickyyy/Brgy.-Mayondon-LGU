@@ -4,7 +4,7 @@ import { type PaperSize, paperDimensions } from "./paperSizes"
  * Print overlay templates (one per pre-printed form). Data only, no rendering.
  *
  * Units are PostScript points (1/72 in) from the TOP-LEFT of the page (Short = Letter, 612 x 792; see paperSizes.ts),
- * measured on the page images in public/assets/print-forms (made from docs/Barangay-softcopies/*.docx by scripts/build-print-forms.py; page 1 unless
+ * measured on the page images in public/assets/print-forms (made from the barangay's Word forms, kept offline, by scripts/build-print-forms.py; page 1 unless
  * `page` says otherwise). They are a first estimate: Word and LibreOffice lay out slightly
  * differently, so every template must be calibrated on real paper (docs/02 section 6).
  * `y` is the top of the text line, `x` the left edge (or the centre for `align: "center"`).
@@ -236,7 +236,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       { key: "for", when: "Someone else", x: 469, y: 383.2, page: 1 },
     ],
   },
-  // Certification of Residency, from the blank copy of the barangay's Word file (scripts/make-blank-print-sources.py). The signatory has no line on the form: the typed name and position go in the space above the CTC rows.
+  // Certification of Residency, from the blank copy of the barangay's Word file (kept offline). The signatory has no line on the form: the typed name and position go in the space above the CTC rows.
   residency: {
     id: "residency",
     documentCode: "RESIDENCY",

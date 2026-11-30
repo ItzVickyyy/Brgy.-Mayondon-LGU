@@ -4,14 +4,14 @@ Builds the page images for the "form and data" print from the barangay's own bla
 
 The barangay's Word files are the template. Word itself must export them to PDF (File > Save as > PDF), so the layout is
 exactly what Word shows; a different program lays the text out differently and would not be the same form.
-Residency and First-Time Jobseeker are not pre-printed stock: use the blank copies from scripts/make-blank-print-sources.py.
+Residency and First-Time Jobseeker are not pre-printed stock: use the blank copies of the barangay's Word files (kept offline, not in the repository).
 
 Input folder, BLANK forms only (no resident data on any page):
   clearance.pdf, franchise.pdf, utility.pdf, indigency.pdf   one page each, Letter
   marginalized-assistance.pdf                                 page 1 = PAGPAPATUNAY (retired, not printed), page 2 = CERTIFICATION; both blank
   residency.pdf                                               one page, Letter (from Barangay-Certification-of-Residency-BLANK.docx)
   first-time-jobseeker.pdf                                    three pages, 612 x 936 pt = Long, 8.5 x 13 in: Applicant sheet, Oath, Certification
-                                                              (from Barangay-Certification-of-First-Time-Jobseekers-BLANK.docx; made by scripts/make-blank-print-sources.py)
+                                                              (from Barangay-Certification-of-First-Time-Jobseekers-BLANK.docx)
 
 Usage (needs poppler: pdftoppm, pdfinfo, pdftotext):
   python3 scripts/build-print-forms.py <folder-with-pdfs> [--dpi 200]

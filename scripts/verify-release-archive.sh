@@ -35,7 +35,7 @@ if grep -q 'Format:' "$tmp/frontend/build-info.json" 2>/dev/null; then
   echo "frontend/build-info.json was not filled in by git archive (check .gitattributes export-subst)"; fail=1
 fi
 # None of these may ship.
-for f in compose.override.yml compose.dev.yml .env.dev.example .github docs/Barangay-softcopies \
+for f in compose.override.yml compose.dev.yml .env.dev.example .github \
   backend/tests frontend/tests packages scripts/dev-db.ps1 scripts/test.sh scripts/generate-client.sh \
   frontend/biome.json docs README.md LICENSE scripts/test-backup-restore.ps1 \
   backend/app/sample_data_cli.py backend/app/alembic/README backend/app/alembic/script.py.mako; do

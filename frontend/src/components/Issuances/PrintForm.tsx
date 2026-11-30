@@ -10,7 +10,7 @@ import { printTemplates } from "@/lib/print/templates"
 
 /**
  * Full one-page forms for blank paper ("form and data" print mode).
- * Wording is copied from docs/reference/document-templates/*.docx. Signatures, the thumbmark
+ * Wording is copied from the barangay's Word forms (kept offline, not in the repository). Signatures, the thumbmark
  * and the dry seal are never filled in: the thumbmark box and the "DRY SEAL" caption are only
  * markers for staff.
  */

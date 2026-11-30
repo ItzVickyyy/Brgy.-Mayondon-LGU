@@ -32,6 +32,11 @@ backend/app/frontend/
 # The office HTTPS root certificate is made per computer by scripts/export-https-root.ps1
 /mayondon-office-root.crt
 
+# The barangay's Word forms hold real residents' data: keep them offline, never in a clone
+/docs/Barangay-softcopies/
+/docs/reference/document-templates/
+*.docx
+
 # Local build output & tooling
 openapi.json
 __pycache__/
