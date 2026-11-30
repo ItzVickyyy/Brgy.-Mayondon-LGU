@@ -4,7 +4,7 @@ This is the single place that maps roles to permissions. Routes ask for a
 *permission* (``require_permission``), never for a role name, so the matrix can
 change without touching every endpoint.
 
-The matrix follows docs/05-Roles-Security-and-Privacy.md Part A (access matrix). It is a
+The matrix follows docs/03-Security-and-Privacy.md Part A (access matrix). It is a
 **proposal, not a client-approved policy** (D-10, D-11). Every permission below
 has an endpoint except ``REGISTRATIONS_REVIEW`` (open registration is off, so
 there is nothing to review yet); it stays declared so that a future review

@@ -1,7 +1,7 @@
 # Allow the office network to reach the program (Windows Defender Firewall).
 # Default: Private network profile only. Asks Windows for administrator permission by itself.
 #   powershell -ExecutionPolicy Bypass -File .\scripts\open-firewall.ps1                 # HTTP, port 8000
-#   powershell -ExecutionPolicy Bypass -File .\scripts\open-firewall.ps1 -Ports 443,80   # when HTTPS is on (docs/11 G.7)
+#   powershell -ExecutionPolicy Bypass -File .\scripts\open-firewall.ps1 -Ports 443,80   # when HTTPS is on (docs/08 G.7)
 #   ... -AllNetworks   # for an office Wi-Fi that Windows calls 'Public' and cannot be changed:
 #                      # the rule then applies on every network profile, but ONLY to computers
 #                      # on the same local subnet (-RemoteAddress LocalSubnet). Still behind the login.

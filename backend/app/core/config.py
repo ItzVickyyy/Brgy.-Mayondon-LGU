@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     # Two-factor sign-in (step 14). The key that encrypts each person's
     # authenticator secret in the database. Its own key, so changing SECRET_KEY
     # never locks anyone out of two-factor. Empty = two-factor is not available
-    # yet (nothing can be enrolled). Make one with docs/11 or the rotation tool.
+    # yet (nothing can be enrolled). Make one with docs/08 or the rotation tool.
     MFA_ENCRYPTION_KEY: str = ""
     # Locks the health condition of an assistance certificate in the database (patch 213).
     DATA_ENCRYPTION_KEY: str = ""

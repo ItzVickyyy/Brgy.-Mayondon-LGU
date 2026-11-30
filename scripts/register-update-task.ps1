@@ -1,4 +1,4 @@
-# Register (or remove) the Windows Task Scheduler task "Mayondon Auto Update" (docs/11 section H).
+# Register (or remove) the Windows Task Scheduler task "Mayondon Auto Update" (docs/08 section H).
 # The task starts update-watcher.ps1 when this Windows user signs in; the watcher keeps running,
 # hidden, and
 #   - installs the approved version only AT NIGHT (from -Time, for 3 hours),
@@ -14,7 +14,7 @@
 # script once to replace it.
 #
 # The task installs only the commit that the branch given by -Ref (default
-# "Production") points to. That branch holds approved releases only (docs/07
+# "Production") points to. That branch holds approved releases only (docs/05
 # section 2); the team creates it on purpose with "git push origin master:Production"
 # when a version is approved. Until it exists the task finds nothing to install.
 # Pointing -Ref at "master" would put every unreviewed change on the real computer.

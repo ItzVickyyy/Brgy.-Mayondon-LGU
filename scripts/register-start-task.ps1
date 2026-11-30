@@ -1,6 +1,6 @@
 # Register (or remove) a Windows Task Scheduler task that runs start-mayondon.ps1
 # every time this Windows user signs in, so the program comes back after a restart
-# or a power cut without anyone opening Docker Desktop (docs/11 section B and H).
+# or a power cut without anyone opening Docker Desktop (docs/08 section B and H).
 #   .\scripts\register-start-task.ps1
 #   .\scripts\register-start-task.ps1 -NoBrowser     # do not open the program in the browser
 #   .\scripts\register-start-task.ps1 -Unregister

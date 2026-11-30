@@ -4,7 +4,7 @@
  *
  * Why: the segmentation model answers at low resolution, so its mask is blocky once stretched to
  * the photo size, and the background colour is still mixed into the edge pixels (a halo). Three
- * steps fix this on this computer, without any online service (docs/08 D-18):
+ * steps fix this on this computer, without any online service (docs/07 D-18):
  *  1. a guided filter makes the mask follow the real edges of the photo,
  *  2. the edge is pulled in a little so no strip of background is kept,
  *  3. edge pixels get the colour of the person nearby instead of the background colour.

@@ -2,7 +2,7 @@
 
 Aggregate numbers only. Totals never carry resident names or the health
 condition; the expiring list names the resident because it is a work list.
-Every figure is computed on read from issued documents (docs/09, derived
+Every figure is computed on read from issued documents (docs/06, derived
 values). Which reports and periods the client wants is still open (D-21).
 """
 

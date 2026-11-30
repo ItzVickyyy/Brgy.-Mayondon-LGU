@@ -373,7 +373,7 @@ def verify_backup(session: Session, run: BackupRun, *, actor: User | None) -> Ba
                 raise BackupError(MISSING_FILE_MESSAGE)
             if path.name.endswith(".enc"):
                 # Without the private key only the framing can be checked; the
-                # full proof is `backup_cli decrypt --check` (docs/11 section G).
+                # full proof is `backup_cli decrypt --check` (docs/08 section G).
                 try:
                     backup_crypto.check_structure(path)
                 except backup_crypto.CryptoError as exc:

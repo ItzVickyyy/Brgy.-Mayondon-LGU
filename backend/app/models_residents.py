@@ -1,6 +1,6 @@
 """Resident records: the person, their sectors and their photo.
 
-Design source: docs/09-Issuance-Form-Data-Map.md (``residents``,
+Design source: docs/06-Database-Map.md (``residents``,
 ``resident_sectors``, ``resident_photos``). Residents are archived, never deleted.
 A death is a resident status plus a row in ``resident_deaths`` (patch 327).
 """

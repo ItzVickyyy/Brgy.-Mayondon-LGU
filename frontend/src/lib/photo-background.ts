@@ -2,7 +2,7 @@
  * Resident photo helpers: crop a camera frame to an ID-style portrait and remove the background
  * on this computer.
  *
- * Privacy rule (docs/08 D-18): resident photos are never sent to an online service. The model and
+ * Privacy rule (docs/07 D-18): resident photos are never sent to an online service. The model and
  * its WebAssembly runtime come from our own server (see `selfieSegmentationAssets` in vite.config.ts).
  */
 

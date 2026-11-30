@@ -2,7 +2,7 @@
 
 IDs are issued through ``/issuances`` (document type BARANGAY_ID); this route
 only lists each resident's latest issued card with a status computed from
-``valid_until``. Nothing here is stored (docs/09, derived values).
+``valid_until``. Nothing here is stored (docs/06, derived values).
 """
 
 from datetime import UTC, datetime, timedelta

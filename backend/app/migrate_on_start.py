@@ -25,7 +25,7 @@ Settings (environment variables):
 true). Turn the second off only if you take your own backup first.
 
 This does NOT create the first administrator: run ``python app/initial_data.py``
-once on a new installation (docs/06). Running it on every start would recreate
+once on a new installation (docs/04). Running it on every start would recreate
 the first account, with the password from ``.env``, if it had been renamed.
 
 Output uses ``print`` on purpose: Alembic's ``env.py`` reconfigures logging when

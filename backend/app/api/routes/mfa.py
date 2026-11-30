@@ -3,7 +3,7 @@
 Signed in: see your status, set up (password + a first code), turn off,
 get new recovery codes. Administrator: see and reset a STAFF person's
 two-factor (an administrator who lost everything uses the server command
-``python -m app.account_recovery_cli``, see docs/11).
+``python -m app.account_recovery_cli``, see docs/08).
 
 The authenticator secret is shown once while setting up and never again. No
 response ever contains a stored secret or a recovery code after it was made.
@@ -242,7 +242,7 @@ def reset_user_mfa(
     """Administrator only: turn off a STAFF person's two-factor (lost phone).
 
     Not for yourself, and not for another administrator: an administrator who
-    lost the phone uses the server command (docs/11). The person sets
+    lost the phone uses the server command (docs/08). The person sets
     two-factor up again themselves."""
     target = session.get(User, user_id)
     if not target:

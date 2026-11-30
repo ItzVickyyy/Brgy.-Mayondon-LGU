@@ -5,7 +5,7 @@ a type without an entry answers 501.
 Every route needs ISSUANCE_WRITE (Staff and System Administrator), except void
 and archive/restore, which need ISSUANCE_VOID and ISSUANCE_ARCHIVE (System
 Administrator only). Barangay ID drafts also
-need ID_WRITE (docs/05), checked once the document type is known.
+need ID_WRITE (docs/03), checked once the document type is known.
 
 Life of a document:
   draft  --issue-->  issued  --void (admin, reason)-->  voided
@@ -175,7 +175,7 @@ def _require_not_archived(issuance: Issuance) -> None:
 
 
 def _require_id_permission(user: User, code: str) -> None:
-    """Barangay ID work needs ID_WRITE as well (docs/05). Today Staff and the
+    """Barangay ID work needs ID_WRITE as well (docs/03). Today Staff and the
     System Administrator both hold it; the check keeps the two apart if the
     matrix ever changes."""
     if code == "BARANGAY_ID" and not has_permission(user, Permission.ID_WRITE):

@@ -1,5 +1,5 @@
 /**
- * Loads everything buildPrintData needs for one stored issuance (see docs/04-Documents-and-Printing.md section 4).
+ * Loads everything buildPrintData needs for one stored issuance (see docs/02-Interface-and-Printing.md section 4).
  * Talks to the issuance API, so it is async. The pure mapping stays in buildPrintData.ts.
  * Tests pass the in-memory copy of the API (`issuanceApi.mock`) instead of the real one.
  */

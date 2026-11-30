@@ -6,9 +6,9 @@ import { type PaperSize, paperDimensions } from "./paperSizes"
  * Units are PostScript points (1/72 in) from the TOP-LEFT of the page (Short = Letter, 612 x 792; see paperSizes.ts),
  * measured on the page images in public/assets/print-forms (made from docs/Barangay-softcopies/*.docx by scripts/build-print-forms.py; page 1 unless
  * `page` says otherwise). They are a first estimate: Word and LibreOffice lay out slightly
- * differently, so every template must be calibrated on real paper (docs/04 section 6).
+ * differently, so every template must be calibrated on real paper (docs/02 section 6).
  * `y` is the top of the text line, `x` the left edge (or the centre for `align: "center"`).
- * Rules from docs/04 section 3: typed values only, no labels, no signatures, no thumbmark area.
+ * Rules from docs/02 section 3: typed values only, no labels, no signatures, no thumbmark area.
  */
 export type PrintFieldBox = {
   key: string // value key supplied by the print data builder
@@ -141,7 +141,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "FRANCHISE_CLEARANCE",
     paperSize: "short",
     paper,
-    // Row `y` = label baseline minus 11 pt (a 12 pt Cambria line sits 11 pt below its `y`), so each value shares its label's baseline. Label baselines are measured on the form image public/assets/print-forms/franchise-0.png (Word's own export, 200 dpi); the LibreOffice render of the .docx spaces the rows differently (14.7 pt) and must not be used. Calibrate on paper (docs/04 section 6).
+    // Row `y` = label baseline minus 11 pt (a 12 pt Cambria line sits 11 pt below its `y`), so each value shares its label's baseline. Label baselines are measured on the form image public/assets/print-forms/franchise-0.png (Word's own export, 200 dpi); the LibreOffice render of the .docx spaces the rows differently (14.7 pt) and must not be used. Calibrate on paper (docs/02 section 6).
     fields: [
       { ...date(210), size: 12 },
       { key: "name", x: 207, y: 332.4, w: 330, size: 12 },
@@ -195,7 +195,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       { key: "name", x: 135, y: 343.6, w: 400 },
       { key: "address", x: 135, y: 362.6, w: 400 },
       { key: "age", x: 135, y: 382.6 },
-      // "SECTOR :" is NOT pre-printed (docs/04 section 4): the print builder supplies `sectorLabel` and `sectorColon` (label font, 1.2 pt lower than the value) and `sector` (value font).
+      // "SECTOR :" is NOT pre-printed (docs/02 section 4): the print builder supplies `sectorLabel` and `sectorColon` (label font, 1.2 pt lower than the value) and `sector` (value font).
       { key: "sectorLabel", x: 51, y: 403.2, font: "label" },
       { key: "sectorColon", x: 123.5, y: 403.2, font: "label" },
       { key: "sector", x: 135, y: 402, w: 400 },

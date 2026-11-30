@@ -11,7 +11,7 @@ import { type PrintTemplateId, printTemplates } from "@/lib/print/templates"
 
 type Props = { templateId: PrintTemplateId; offset?: Offset; preview?: boolean }
 
-/** Plain-paper test sheet (docs/04 section 6). Print it at 100% scale, then hold it against the pre-printed form. Never print on official stock. */
+/** Plain-paper test sheet (docs/02 section 6). Print it at 100% scale, then hold it against the pre-printed form. Never print on official stock. */
 export function CalibrationSheet({
   templateId,
   offset = { x: 0, y: 0 },

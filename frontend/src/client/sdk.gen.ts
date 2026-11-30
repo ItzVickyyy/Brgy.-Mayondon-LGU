@@ -356,7 +356,7 @@ export class TwoFactorService {
      * Administrator only: turn off a STAFF person's two-factor (lost phone).
      *
      * Not for yourself, and not for another administrator: an administrator who
-     * lost the phone uses the server command (docs/11). The person sets
+     * lost the phone uses the server command (docs/08). The person sets
      * two-factor up again themselves.
      */
     public static factorResetUserMfa<ThrowOnError extends boolean = true>(options: Options<twoFactorResetUserMfaData, ThrowOnError>) {

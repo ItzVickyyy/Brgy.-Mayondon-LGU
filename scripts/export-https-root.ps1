@@ -1,7 +1,7 @@
 # Copy the office HTTPS certificate authority (the "root certificate") out of the
 # Caddy container so each office computer can trust it once.
 # Run on the SERVER computer, from the repository root, with HTTPS switched on
-# (docs/11 section G item 7) and the containers running.
+# (docs/08 section G item 7) and the containers running.
 #
 # The file holds only a PUBLIC certificate: it is safe to put on a USB drive or
 # send by e-mail. The private key stays inside the Docker volume caddy-data.

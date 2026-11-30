@@ -1,6 +1,6 @@
 """Issuance core: the document record, its shared parts and per-type details.
 
-Design source: docs/09-Issuance-Form-Data-Map.md. Implemented here: Barangay
+Design source: docs/06-Database-Map.md. Implemented here: Barangay
 Clearance, Franchise Clearance, Utility (Electrical/Water) Clearance,
 Certificate of Indigency, Residency, Assistance,
 First-Time Jobseeker and Barangay ID.
@@ -44,7 +44,7 @@ DEFAULT_CLEARANCE_REMARKS = "NO DEROGATORY RECORD ON FILE"
 
 # Document types this patch can issue, with the parts each one needs.
 # Keys are ``document_types.code``. Resident fields are checked when issuing
-# (docs/09, "Values saved back to residents").
+# (docs/06, "Values saved back to residents").
 # The house number is optional (many households have none); the street and the
 # purok are still required. The printed address skips an empty house number.
 ADDRESS_FIELDS = ("street_id", "purok")
@@ -94,7 +94,7 @@ DOCUMENT_RULES: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "BARANGAY_ID": {
         "sections": ("barangay_id",),
-        # ``photo`` means a row in resident_photos (docs/09, "Values saved back").
+        # ``photo`` means a row in resident_photos (docs/06, "Values saved back").
         "resident_fields": (
             "birthdate",
             "birth_place",
@@ -108,7 +108,7 @@ DOCUMENT_RULES: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
 }
-# (minimum, maximum) number of sectors on the document (docs/09).
+# (minimum, maximum) number of sectors on the document (docs/06).
 SECTOR_LIMITS: dict[str, tuple[int, int]] = {
     "INDIGENCY": (1, 2),
     "ASSISTANCE": (1, 1),
@@ -444,7 +444,7 @@ class IssuanceBarangayId(SQLModel, table=True):
     """One row per ID card (new, renewal or replacement), so history is kept.
 
     ``id_number`` may stay empty on a draft; it is fixed when the card is
-    issued and is then copied to ``residents.id_number`` (docs/09, decision 2).
+    issued and is then copied to ``residents.id_number`` (docs/06, decision 2).
     """
 
     __tablename__ = "issuance_barangay_id"

@@ -1,6 +1,6 @@
 """Fill a DEVELOPMENT database with made-up sample data.
 
-Use it only on the separate development database (see docs/07-Developer-Guide.md section 9),
+Use it only on the separate development database (see docs/05-Developer-Guide.md section 9),
 never on the real one:
 
     docker compose -p mayondon-dev --env-file .env.dev -f compose.yml -f compose.dev.yml \

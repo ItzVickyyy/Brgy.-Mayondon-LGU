@@ -1,6 +1,6 @@
 # 09 · Issuance Form → Database Map
 
-Maps every input in the **New Issuance** dialog to its table and column. It is the **authority for the schema** (decision 26 in [10](10-Decisions-Already-Made.md)); the tables are built in `backend/app/models_*.py` with Alembic migrations. Field names follow `frontend/src/components/Issuances/NewIssuance/schemas.ts`.
+Maps every input in the **New Issuance** dialog to its table and column. It is the **authority for the schema** (decision 26 in [07](07-Decisions.md)); the tables are built in `backend/app/models_*.py` with Alembic migrations. Field names follow `frontend/src/components/Issuances/NewIssuance/schemas.ts`.
 
 **Status:** required-field rules are still open (D-14). Settled design decisions (Nov 5, 2026) are below. Use synthetic data only.
 
@@ -89,7 +89,7 @@ One row per recorded death. Rows are never edited or deleted: a correction voids
 
 ### `audit_log` (append only; one narrow exception)
 
-A database trigger blocks UPDATE, DELETE and TRUNCATE. Since patch 57 the single exception is DELETE of a READ row (`resident.view`, `resident.list`, `barangay_id.list`) older than 90 days; the trigger enforces both limits itself. The clean-up is `python -m app.audit_cli prune-reads` (counts only unless `--delete`), and a real clean-up writes one `audit.prune` row (module `audit`, details `count`, `keep_days`). See `docs/11` section G item 10.
+A database trigger blocks UPDATE, DELETE and TRUNCATE. Since patch 57 the single exception is DELETE of a READ row (`resident.view`, `resident.list`, `barangay_id.list`) older than 90 days; the trigger enforces both limits itself. The clean-up is `python -m app.audit_cli prune-reads` (counts only unless `--delete`), and a real clean-up writes one `audit.prune` row (module `audit`, details `count`, `keep_days`). See `docs/08` section G item 10.
 
 | Column | Type / rule |
 |---|---|
@@ -97,7 +97,7 @@ A database trigger blocks UPDATE, DELETE and TRUNCATE. Since patch 57 the single
 | `occurred_at` | timestamptz, default now |
 | `actor_user_id` | FK `user`, nullable, `ON DELETE SET NULL` |
 | `actor_email` | text, copied at write time |
-| `action` | text, for example `issuance.issue` (details include `duplicate_of`, the earlier reference number, when staff confirmed a second copy of the same document for the same resident on the same issue date), `issuance.void`, `issuance.print` (written by `POST /issuances/{id}/printed` just before the browser print dialog opens; `details.copy` counts prints of that document, 2 or more are reprints; the print does not start if the row cannot be written), `resident.archive`, `user.role_change`, and the READ rows `resident.view`, `resident.list`, `barangay_id.list` (see `docs/11` section G item 6) `report.export` and `audit.prune` |
+| `action` | text, for example `issuance.issue` (details include `duplicate_of`, the earlier reference number, when staff confirmed a second copy of the same document for the same resident on the same issue date), `issuance.void`, `issuance.print` (written by `POST /issuances/{id}/printed` just before the browser print dialog opens; `details.copy` counts prints of that document, 2 or more are reprints; the print does not start if the row cannot be written), `resident.archive`, `user.role_change`, and the READ rows `resident.view`, `resident.list`, `barangay_id.list` (see `docs/08` section G item 6) `report.export` and `audit.prune` |
 | `module`, `record_type`, `record_id` | text. `record_id` is text so any table can be referenced |
 | `outcome` | text, `CHECK` in (`success`, `failed`, `denied`) |
 | `reason` | text, required for void, correction and archive |

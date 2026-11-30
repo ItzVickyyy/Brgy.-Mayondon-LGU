@@ -34,7 +34,7 @@ def _refuse_real_database() -> None:
     pytest.exit(
         f"Refusing to run the tests on database '{name}': they delete all residents, "
         "issuances and accounts. Point DATABASE_URL at the development database "
-        "(docs/07-Developer-Guide.md section 9) or set ALLOW_TESTS_ON_THIS_DATABASE=1.",
+        "(docs/05-Developer-Guide.md section 9) or set ALLOW_TESTS_ON_THIS_DATABASE=1.",
         returncode=2,
     )
 

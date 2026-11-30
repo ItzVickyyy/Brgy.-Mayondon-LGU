@@ -1,6 +1,6 @@
 """Foundation tables: lookups, officials and the append-only audit log.
 
-Design source: docs/09-Issuance-Form-Data-Map.md. Resident and issuance tables
+Design source: docs/06-Database-Map.md. Resident and issuance tables
 come in later migrations and will reference these.
 """
 

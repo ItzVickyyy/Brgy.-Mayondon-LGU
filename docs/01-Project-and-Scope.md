@@ -1,6 +1,6 @@
 # 01 · Project and Scope
 
-What the project is, who the client is, what is in and out of scope, and what the course requires. Undecided items carry a `(D-xx)` tag and are tracked in [08-Open-Decisions.md](08-Open-Decisions.md).
+What the project is, who the client is, what is in and out of scope, and what the course requires. Undecided items carry a `(D-xx)` tag and are tracked in [07-Decisions.md](07-Decisions.md).
 
 **Precedence if documents conflict:** the instructor's *Final Project Guide* → the signed Creative Brief (client scope) → these documents. Fix the lower-ranked one.
 
@@ -62,9 +62,9 @@ Confirm any change to this list with the client before coding.
 
 ## 5. Platform and look
 
-- **Preferred:** fully offline on the office LAN. One designated office computer runs the application and local PostgreSQL; other computers use a browser. The host must stay on during service hours (D-31). Backups go to an external drive. Technical details: [06-Architecture-and-Deployment.md](06-Architecture-and-Deployment.md).
+- **Preferred:** fully offline on the office LAN. One designated office computer runs the application and local PostgreSQL; other computers use a browser. The host must stay on during service hours (D-31). Backups go to an external drive. Technical details: [04-Architecture-and-Deployment.md](04-Architecture-and-Deployment.md).
 - **Unconfirmed:** internet reliability, actual devices and printers, concurrent use, LAN/Wi-Fi restrictions, who maintains it after turnover (D-36).
-- **Look and feel:** simple, formal, modern, quick to navigate; navy blue, white and light gray from the barangay logo (confirm); official logo supplied by the client; clean sans-serif; readable for senior users. Details: [03-Design-and-UI.md](03-Design-and-UI.md) (D-28).
+- **Look and feel:** simple, formal, modern, quick to navigate; navy blue, white and light gray from the barangay logo (confirm); official logo supplied by the client; clean sans-serif; readable for senior users. Details: [02-Interface-and-Printing.md](02-Interface-and-Printing.md) (D-28).
 
 ## 6. Requirements
 
@@ -114,11 +114,11 @@ Treat all resident and ID data as confidential. The barangay's Word forms are ke
 
 Bracketed values `[ ]` in this section are unconfirmed (D-03).
 
-**Week 14 design deliverables** (sitemap, wireframes, at least [5] full-colour mockups, one-page style guide, [2] mobile mockups, client feedback): everything except the sitemap and style guide was **not produced as a separate deliverable**; the design was coded directly as a prototype (D-06). Whether the instructor accepts this is unconfirmed; follow-up steps are in [08-Open-Decisions.md](08-Open-Decisions.md).
+**Week 14 design deliverables** (sitemap, wireframes, at least [5] full-colour mockups, one-page style guide, [2] mobile mockups, client feedback): everything except the sitemap and style guide was **not produced as a separate deliverable**; the design was coded directly as a prototype (D-06). Whether the instructor accepts this is unconfirmed; follow-up steps are in [07-Decisions.md](07-Decisions.md).
 
-**Testing (Week 16):** Instrument A (test case form, filled by the group) and Instrument B (user survey, at least [10] respondents; D-41). Working files and rules: [Testing-Instruments.md](Testing-Instruments.md). Survey means are read as 4.21–5.00 Strongly Agree/Excellent · 3.41–4.20 Agree/Very Good · 2.61–3.40 Neutral/Good · 1.81–2.60 Disagree/Fair · 1.00–1.80 Strongly Disagree/Poor.
+**Testing (Week 16):** Instrument A (test case form, filled by the group) and Instrument B (user survey, at least [10] respondents; D-41). Working files and rules: [08 section I](08-Host-Checks-and-Testing.md). Survey means are read as 4.21–5.00 Strongly Agree/Excellent · 3.41–4.20 Agree/Very Good · 2.61–3.40 Neutral/Good · 1.81–2.60 Disagree/Fair · 1.00–1.80 Strongly Disagree/Poor.
 
-**Technology transfer:** install at the client site, let real users try it, train them, hand over the user manual (printed and soft copy, screenshots with fictional data, numbered steps, one screenshot per instruction) and logins, photograph it, and have the client sign the **Certificate of Utilization** (system title, the three students' names, installed/tested/turned over date and purpose, the four subjects, date and address, signature, name and position of the client's head; D-42). Daily-operation content for the manual is outlined in [06-Architecture-and-Deployment.md](06-Architecture-and-Deployment.md); Docker commands belong only in an administrator troubleshooting section.
+**Technology transfer:** install at the client site, let real users try it, train them, hand over the user manual (printed and soft copy, screenshots with fictional data, numbered steps, one screenshot per instruction) and logins, photograph it, and have the client sign the **Certificate of Utilization** (system title, the three students' names, installed/tested/turned over date and purpose, the four subjects, date and address, signature, name and position of the client's head; D-42). Daily-operation content for the manual is outlined in [04-Architecture-and-Deployment.md](04-Architecture-and-Deployment.md); Docker commands belong only in an administrator troubleshooting section.
 
 **Final report (Week 18):** title page, contents, approved request letter, signed brief, initial design with client feedback, system overview, test instruments and results, user manual, signed Certificate, narrative reports (interview, testing, technology transfer: 1–2 pages each with at least [4] captioned photos), appendices. Format [A4 / short bond], Arial or Times 12, 1.5 spacing, 1-inch margins, printed and bound plus soft copy (PDF, source code, database) via [Google Drive].
 
@@ -143,7 +143,7 @@ Open: Week 14 design deliverables (D-06) · offline LAN setup tested at the clie
 | 2026-11-07 | No self-registration; offline password reset by a temporary password that must be changed (D-11, D-12). Owner design decisions, not client approvals |
 | 2026-11-07 | `draft/admin-portal` merged into `master` (PR #9) |
 
-Branching and release rules: [07-Developer-Guide.md](07-Developer-Guide.md). Decisions to never revert: [10-Decisions-Already-Made.md](10-Decisions-Already-Made.md).
+Branching and release rules: [05-Developer-Guide.md](05-Developer-Guide.md). Decisions to never revert: [07-Decisions.md](07-Decisions.md).
 
 ## 11. Approval
 

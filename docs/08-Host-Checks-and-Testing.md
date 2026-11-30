@@ -1,4 +1,4 @@
-# Host checks (barangay PC)
+# 08 · Host Checks and Testing (barangay PC)
 
 This is the checklist for the first time the system is installed on the real server computer. Section H was run in full on a second laptop on November 16, 2026 (see the result sheet); the rest has not been run on the real barangay computer. Each check says what to do, what a pass looks like, and where to write the result. **A check that was not run is not a pass**; record failures too.
 
@@ -108,7 +108,7 @@ Done so far (patches 51 to 57 and 62). More items are added here as each patch l
    5. **Wait for encryption to finish.** The computer can be used meanwhile; the Docker containers keep running. When BitLocker Drive Encryption shows the drive as "BitLocker on", restart the computer once and check the system comes back (section B).
    **Checks:** (a) in a PowerShell window opened as administrator run `manage-bde -status C:` (use each drive letter you chose). Pass: `Conversion Status: Fully Encrypted` (or `Used Space Only Encrypted`), `Percentage Encrypted: 100.0%`, `Protection Status: Protection On`, and a `Numerical Password` entry under Key Protectors. (b) The recovery key file or paper exists, is not on this computer, and one person other than the person who set it up knows where it is. (c) After a restart, `docker compose -f compose.yml ps` shows `db` and `backend` running (and `caddy` if item 7 is on) and the sign-in page loads, as in section B. (d) Press **Back up now** and run one restore of a TEST database as in item 5, to confirm nothing about disk encryption broke the backup folder or the Docker volumes. **Notes.** BitLocker does not replace the sign-in rules, the lockout, the audit log or the encrypted backups; it covers the one threat of the disk leaving the building. A copy of `backups\` on an external drive is already encrypted by item 5; BitLocker To Go on that drive is optional. Hibernation and the paging file sit on the encrypted drive and are covered. If Windows asks for the recovery key after an update or a hardware change, that is normal: type it once, then check that the drive still reads "Protection On".
 9. **Automatic sign-out after 30 minutes of no activity (patch 56).** A screen left open on a shared computer no longer keeps resident records on view. After 30 minutes with no mouse, keyboard, touch or scroll activity the page shows "Are you still there?" with a one-minute countdown; **Stay signed in** (or Esc) carries on, **Sign out now** leaves at once, and with no answer the person is signed out and the sign-in page says why. Moving the mouse while the warning shows does not hide it, so a bumped desk cannot cancel it. Several tabs of the same browser share the clock, so working in one keeps the others open and they all sign out together. The check compares clock times every second, so a computer that went to sleep signs out as soon as it wakes. **Check:** sign in, leave the screen alone for 29 minutes, see the warning at about 29 minutes 30 seconds, press **Stay signed in**, and confirm the page keeps working; leave it again for 31 minutes and confirm the sign-in page appears with the notice. **Limits to know:** it is a browser-side convenience, not a cancelled sign-in; the token itself still ends after 8 hours (item 3), so a copied token works until then. Unsaved typing counts as activity, but a form left untouched for 30 minutes is lost (an issuance draft already saved on the server is kept). To change the 30 minutes, edit `IDLE_MINUTES` in `frontend/src/hooks/useIdleSignOut.ts` and rebuild the backend image (the screens are built into it).
-10. **Old "viewed" rows can expire (patch 57; nothing is deleted unless you run the command).** Patch 53 made the Activity Log record every profile opened and every whole list browsed, so it grows quickly. Rows that record a change, a sign-in, a print, an export or anything else are kept for ever. Only the three READ kinds (`resident.view`, `resident.list`, `barangay_id.list`) can expire, and the database itself refuses to delete any other row, any READ row younger than 90 days, or the whole table (this narrows the old rule "audit_log is append only" in `docs/10` decision 24 to one exception; the owner may overrule it by asking for the old trigger back). **Count first:** `docker compose -f compose.yml exec backend python -m app.audit_cli prune-reads` prints how many "viewed" rows are older than 365 days and deletes nothing. **Delete:** add `--delete`; one row "Old viewed entries removed" (module Activity Log, with the count and the days kept) is written so the clean-up is itself on record. `--keep-days N` changes the 365 (not below 90). Run it by hand when you wish, for example once a year; it is not scheduled. Take a backup first (item 5). **Check:** after a `--delete` open Activity Log as the administrator and find the "Old viewed entries removed" row; the older "viewed" rows are gone and every other row is still there. The database change needs the backend image rebuilt and restarted (`docker compose -f compose.yml build backend` then `up -d`; the start-up saves a safety copy of the database first).
+10. **Old "viewed" rows can expire (patch 57; nothing is deleted unless you run the command).** Patch 53 made the Activity Log record every profile opened and every whole list browsed, so it grows quickly. Rows that record a change, a sign-in, a print, an export or anything else are kept for ever. Only the three READ kinds (`resident.view`, `resident.list`, `barangay_id.list`) can expire, and the database itself refuses to delete any other row, any READ row younger than 90 days, or the whole table (this narrows the old rule "audit_log is append only" in `docs/07` decision 24 to one exception; the owner may overrule it by asking for the old trigger back). **Count first:** `docker compose -f compose.yml exec backend python -m app.audit_cli prune-reads` prints how many "viewed" rows are older than 365 days and deletes nothing. **Delete:** add `--delete`; one row "Old viewed entries removed" (module Activity Log, with the count and the days kept) is written so the clean-up is itself on record. `--keep-days N` changes the 365 (not below 90). Run it by hand when you wish, for example once a year; it is not scheduled. Take a backup first (item 5). **Check:** after a `--delete` open Activity Log as the administrator and find the "Old viewed entries removed" row; the older "viewed" rows are gone and every other row is still there. The database change needs the backend image rebuilt and restarted (`docker compose -f compose.yml build backend` then `up -d`; the start-up saves a safety copy of the database first).
 11. **Replacing the secrets (patch 62; nothing changes until you run `apply`).** `SECRET_KEY` (signs every sign-in), the database password and the administrator password were set up during development. Replace them once the masterlist import is checked and before real use. The tool is `backend/app/rotate_secrets_cli.py`; it **never prints a secret**, and it has been tested only on a throw-away database role, not on this system. `--parts mfa-key` (not in the default) makes or replaces `MFA_ENCRYPTION_KEY` and re-encrypts every stored authenticator secret inside one database transaction that is saved only after `.env` is replaced; rollback puts the secrets back under the old key. `--parts data-key` (patch 215, also not in the default) does the same for `DATA_ENCRYPTION_KEY` and the health conditions: it first proves every stored one can be read, re-encrypts them (plain ones too) in one transaction saved only after `.env` is replaced, and says to **copy the new `.env` to the USB drive at once**, because the old copy can no longer open them. Since patch 216 it also re-encrypts the resident photos (they are encrypted in the database under the same key), and refuses to start if any photo cannot be read. Try it on the second laptop with test data first: `plan --parts data-key`, `apply --parts data-key --confirm ROTATE`, open an Assistance Certification and a resident profile with a photo, then `rollback`.
    **What changes.** (1) `SECRET_KEY` in `.env` becomes a new random value: everyone is signed out once and any unused password-reset link stops working. (2) `POSTGRES_PASSWORD` in `.env` (and the password inside `DATABASE_URL` if `.env` has that line) becomes a new random value, and the same change is made inside the running database (`ALTER ROLE`); the tool proves the new password works and the old one no longer does BEFORE it touches `.env`. (3) The administrator types a new password (12 characters or more; not shown, not saved anywhere); `FIRST_SUPERUSER_PASSWORD` in `.env` becomes a random value that belongs to no account. (4) The Activity Log gets two rows: `Password changed` for the administrator and `System secrets changed` (names only). **What does not change:** backup keys and files, residents, issuances, other accounts' passwords (`FIRST_STAFF_PASSWORD` too), HTTPS certificates.
    **Before you start.** Make an encrypted backup with **Back up now** (the tool refuses to start without a backup from the last 2 hours, and without an encrypted one when encryption is set up) and prove it opens (item 5). Choose the administrator's new password and keep it where the passphrase is kept. Do it when nobody is working.
@@ -153,7 +153,7 @@ HTTPS is on by default (the server's LAN address); `-NoHttps` keeps plain HTTP, 
 **Automatic update and the portal at sign-in (patch 111; first real test on the second laptop, November 16, 2026: checks k, l and m passed; see the result sheet and "Not seen yet").**
 - *Portal at sign-in.* The task "Mayondon Start at Sign-in" now runs `start-mayondon.ps1 -OpenBrowser`: after `docker compose up -d` it waits (up to 5 minutes) until `http://localhost:8000` answers, then opens the program in the default browser (`https://<HTTPS_HOST>` when HTTPS by name is switched on in `.env`). `Start-Mayondon.cmd` does not open the browser. Turn it off with `powershell -ExecutionPolicy Bypass -File .\scripts\register-start-task.ps1 -NoBrowser` (the script replaces the task); the installer takes `-NoBrowser` too. A computer installed before patch 111 keeps its old task until `register-start-task.ps1` is run once. *Other office computers* have no project folder: on each one put a shortcut in the Startup folder: `$s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\Barangay Mayondon.url"); $s.TargetPath = "http://<server address>:8000"; $s.Save()`. If that computer starts before the server is ready the page shows an error; reload it.
 - *Automatic update at night, and the Update button (patch 206).* The installer also registers "Mayondon Auto Update" (`-UpdateTime` is the START of the night window, default 02:00, three hours long; `-NoAutoUpdate` skips it). The task starts `scripts\update-watcher.ps1` when this Windows user signs in; the watcher keeps running, hidden, and (1) installs the approved version only inside the night window, (2) looks at GitHub every 3 hours and writes `backups\update-state.json` so the program can say "a new version is ready", (3) writes `backups\update-watcher.json` every 20 seconds (the program shows the Update button only while that file is fresh), and (4) installs at once, at any hour, when an administrator presses **Update** in the notification bell (the program leaves `backups\update-request.json`; the watcher runs `auto-update.ps1 -Now` and removes it). Without `-Now`, `auto-update.ps1` outside the night window only records that a version is waiting. The computer must be on, signed in and running Docker during the window; if not, the button covers the gap. **A computer that still has the old daily 12:30 task must run `register-update-task.ps1` once** (until then the old task only records, it no longer installs in the daytime, and there is no Update button). Existing computers: `powershell -ExecutionPolicy Bypass -File .\scripts\register-update-task.ps1`, after a manual `Update-Mayondon.cmd -From <folder>` that brings the new scripts. `scripts\auto-update.ps1` asks GitHub which commit the branch **`Production`** points to (never `master`), compares it with `.installed-commit`, downloads exactly that commit as a ZIP into a temporary folder and runs `update.ps1 -From` on it. `update.ps1` makes an encrypted backup first and stops without changing anything if that fails; `.env`, `backups\` and the database are not touched by the copy. It does nothing on a Git clone, when Docker or the program is not running, when GitHub cannot be reached, or when the installed commit is already the approved one. It refuses a commit that is not a newer version of the installed one (for example after a force-push) and never retries a commit that failed here (it waits for a newer one). If the new version does not come up healthy it puts the previous program image back **only when the database revision did not change**; if the database was changed it leaves everything as it is and says so: ask the developers (the safety copy `mayondon-premigrate-*` and the backup of the update are in `backups\`). The log is `backups\auto-update.log`, the result `backups\last-autoupdate.json` (no secrets), shown by `Check-Mayondon.cmd` (a failure is a PROBLEM). Look without changing anything: `powershell -ExecutionPolicy Bypass -File .\scripts\auto-update.ps1 -CheckOnly`; run it now: `Start-ScheduledTask -TaskName "Mayondon Auto Update"`; stop it for good: `powershell -ExecutionPolicy Bypass -File .\scripts\register-update-task.ps1 -Unregister`.
-- *Release rule.* Because the barangay computer installs whatever `Production` points to, pushing to `Production` IS the release (docs/07 section 2). The branch `Production` (capital P; branch names are case-sensitive) was created on November 16, 2026 and a GitHub ruleset blocks deleting it and force-pushing to it. Before it exists the task says "No approved version is published yet". Do NOT tick "Require a pull request" or "Restrict updates" in that ruleset: they would block the owner's own `git push origin master:Production`. The team creates it on purpose, for example `git push origin master:Production`, only for a version that passed the checks. Pointing the task at `master` (`-Ref master`) is possible and not recommended. Choose a time when nobody is working (the program is unavailable for under a minute; the whole update takes a few minutes); if the computer is off then, the update runs when the user signs in. A computer first updated by hand from a ZIP has no `.installed-commit`, so the first automatic run installs the approved version once even if it is the same code (the build is quick, the program restarts once).
+- *Release rule.* Because the barangay computer installs whatever `Production` points to, pushing to `Production` IS the release (docs/05 section 2). The branch `Production` (capital P; branch names are case-sensitive) was created on November 16, 2026 and a GitHub ruleset blocks deleting it and force-pushing to it. Before it exists the task says "No approved version is published yet". Do NOT tick "Require a pull request" or "Restrict updates" in that ruleset: they would block the owner's own `git push origin master:Production`. The team creates it on purpose, for example `git push origin master:Production`, only for a version that passed the checks. Pointing the task at `master` (`-Ref master`) is possible and not recommended. Choose a time when nobody is working (the program is unavailable for under a minute; the whole update takes a few minutes); if the computer is off then, the update runs when the user signs in. A computer first updated by hand from a ZIP has no `.installed-commit`, so the first automatic run installs the approved version once even if it is the same code (the build is quick, the program restarts once).
 - *Seen on the second laptop (ZIP install `C:\Barangay-Mayondon`):* both tasks registered; `-CheckOnly` printed `would_update` ("from unknown to 480905f"); a manual `Start-ScheduledTask -TaskName "Mayondon Auto Update"` made a fresh encrypted backup first, then wrote `last-autoupdate.json` with `updated` and `ok: true`, and `.installed-commit` held the commit; after a Windows restart and sign-in the browser opened the program by itself and `Check-Mayondon.cmd` showed everything fine.
 - *Not seen yet:* the rollback (`rolled_back`; simulated in CI by `scripts/test-auto-update.sh`, never seen on a real computer); an update to a NEWER commit (the first run installed the same commit it already had, because there was no `.installed-commit`); `up_to_date` after an update; a release that contains a migration; the night run firing by itself on a night nobody started it, the watcher starting at sign-in, the Update button on a real computer (also while the program restarts); the GitHub download from the real barangay computer. Checks: (k) `Get-ScheduledTask "Mayondon Auto Update"` exists and `powershell -ExecutionPolicy Bypass -File .\scripts\auto-update.ps1 -CheckOnly` prints a result without changing anything (`no_release` before the branch exists, `would_update` or `up_to_date` after); (l) run the task by hand: `last-autoupdate.json` says `updated`, `Check-Mayondon.cmd` is fine and `.installed-commit` holds the commit; (m) restart Windows and sign in: the browser opens the sign-in page by itself; (n) a second update to a newer tested commit: move `Production` forward, run `-CheckOnly` (expect `would_update`), run the task, then `-CheckOnly` again (expect `up_to_date`); (s) after `register-update-task.ps1` and `Start-ScheduledTask -TaskName "Mayondon Auto Update"`, `backups\update-watcher.json` is refreshed every ~20 seconds and `backups\update-watcher.log` says "watcher started"; with `Production` ahead, sign in as an administrator: the bell shows "A new version is ready" with an **Update** button; press it in the daytime: the window follows the update, the program restarts, and **Reload the page** appears; the activity log shows "Program update requested"; a staff account sees nothing.
 
@@ -162,6 +162,181 @@ HTTPS is on by default (the server's LAN address); `-NoHttps` keeps plain HTTP, 
 **Not done by the installer (by choice).** It cannot tick Docker Desktop's "Start Docker Desktop when you sign in" (section B): do that by hand and run check B. It does not import the masterlist, add streets or create staff accounts (section F). It does not change BitLocker (item 8 of G). It does not remove Adminer, Mailpit or any container.
 
 **Checks (run on a clean Windows computer with synthetic data first).** (a) Double-click `Install-Mayondon.cmd` on a computer with Docker Desktop and no `.env`: pass = it ends with DONE, `docker compose -f compose.yml ps` shows only `db` and `backend`, and `http://localhost:8000` opens the sign-in page. (b) Sign in with the e-mail and password chosen. (c) `backups\` holds `backup-public.pem` and a `.dump.enc` file, and there is no `backup-private.pem` on the computer; the USB drive holds it. (d) `Get-ScheduledTask "Mayondon Database Backup"` exists. (e) From a second computer `http://<address>:8000` opens. (f) Run `Install-Mayondon.cmd` again: nothing is replaced, no error. (g) Make a small change, then `Update-Mayondon.cmd`: backup first, then healthy, `[migrate] ... up to date`. (h) Restart Windows (section B).
+
+## I. Testing instruments (Instrument A and B)
+
+Working files for the two instruments the Final Project Guide requires in Week 16 (testing and technology transfer; D-07): **Instrument A**, the Test Case Form filled in by the group, and **Instrument B**, the User Evaluation Survey filled in by the client and real users. Scope and grading context: [01](01-Project-and-Scope.md) section 8; open items in [07](07-Decisions.md) (D-07, D-41).
+
+**Rules**
+- Use **fictional data only**. Never put real resident data, passwords, tokens, two-factor codes, recovery answers or backup keys in a test case, result or screenshot.
+- Leave **Actual result** and **Pass/Fail** blank until the test is really run; never pre-fill. A test that was not run is not a pass.
+- Fix every failed test, retest, and record both results; keep failed attempts as history. Record each defect wherever the team tracks them (the repository's bug log was removed Nov 1, 2026) and reference it in Remarks.
+- The starter cases come from the Guide plus the safeguards the project added; the Guide is the authority, so correct these files if they differ.
+- Host, backup, restore, network and reboot checks have their own step-by-step sheet, [08-Host-Checks-and-Testing.md](08-Host-Checks-and-Testing.md); copy each result into Instrument A.
+- Automated tests (backend `pytest`, frontend checks, CI) show that the code still behaves as written. They do **not** replace Instrument A, which is a hand test of the running system by a person.
+
+---
+
+### Instrument A — Test Case Form
+
+Filled in by the group. Columns follow the Guide: test no., feature/module, test steps, expected result, actual result, pass/fail, remarks.
+
+**Status:** starter cases only. **No test has been run.** Steps and expected results are drafts to adapt to the screens as they now exist and to the client-approved fields. Fictional data only.
+
+Environment for each run (fill in when testing): date/time (Asia/Manila) · tester · branch and commit · host and browser · internet connected or not · seeded fictional data or a clean database.
+
+Roles used below: **Admin** is the System Administrator; **Staff** is a staff account. Whether the Admin/Staff split is approved is still open (D-10, D-25), so the expected results for Staff may change.
+
+#### A. Starter cases from the Guide
+
+| No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
+|---|---|---|---|---|---|---|
+| A-01 | Login | Enter a correct email and password | Signed in; dashboard opens | | | |
+| A-02 | Login | Enter a correct email and a wrong password | Generic error; not signed in; no hint whether the account exists | | | |
+| A-03 | Resident record: add | Fill all required fields with valid fictional data, save | Record saved and appears in search | | | Required fields pending D-14, D-19 |
+| A-04 | Resident record: add | Leave a required field empty, save | Save blocked; clear message on the missing field | | | |
+| A-05 | Search | Search for an existing fictional resident | Matching record found | | | Search fields pending client confirmation |
+| A-06 | Search | Search for a name that does not exist | Clear "no results" state; no error | | | |
+| A-07 | Resident record: edit | Change a field, save | Change saved and shown on reopening | | | |
+| A-08 | Delete / archive | Archive a record | Confirmation asked first; record archived, not permanently deleted | | | Archive-not-delete proposed (D-26) |
+| A-09 | Document issuance and printing | Issue a document for one resident, then print it | Issuance saved with its own history entry; printout lines up with the form | | | Print positions are estimates until calibrated on the real printer (D-17) |
+| A-10 | Responsiveness | Open main pages on a phone-width screen (375 px) | Pages usable; tables scroll or collapse | | | Desktop-first (D-29) |
+| A-11 | Logout | Log out, then open a protected page by URL or Back button | Redirected to login; protected data not shown | | | |
+
+#### B. Additions required by the project's own safeguards
+
+These come from [03-Security-and-Privacy.md](03-Security-and-Privacy.md) and [01-Project-and-Scope.md](01-Project-and-Scope.md).
+
+##### B1. Authentication and accounts
+
+| No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
+|---|---|---|---|---|---|---|
+| B-01 | Authentication | Call a protected API endpoint with no token | Rejected (401); no data returned | | | |
+| B-02 | Authentication | Repeat failed logins past the lockout limit | Account locks; matches the documented limit; the person sees a notice in the bell | | | |
+| B-03 | Authentication | Sign in with the default or a weak password when changing a password | Default password refused; weak password refused with a clear message | | | |
+| B-04 | Two-factor sign-in | Turn on two-factor for a test account, sign out, sign in with a valid code, then with a wrong code | Valid code signs in; wrong code is refused; repeated wrong codes lock the account | | | Never write a real code or secret in this sheet |
+| B-05 | Password recovery | Use "recover password" with the 3 security answers for a test account | New password accepted; one generic refusal when any answer is wrong; unknown e-mail gets the same kind of screen | | | Two-factor is still asked afterward |
+| B-06 | Sessions | Change a password, then use the old session or reset link | Old session and reset links stop working | | | |
+
+##### B2. Authorization
+
+| No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
+|---|---|---|---|---|---|---|
+| B-07 | Authorization | As Staff, call an admin-only API endpoint directly (not through the UI) | Rejected (403) | | | Role model: D-10, D-39 |
+| B-08 | Authorization | As Staff, try to change a protected field (role, active status) of any account | Change rejected | | | |
+| B-09 | Authorization | As Staff, open the Backup and Restore, Activity Log and account-management pages by URL | Not available to Staff; nothing leaks in the page or the API reply | | | Per the access matrix in docs/03 |
+| B-10 | Notification bell | As Staff, open the bell after an admin changes that account | Staff sees only notices about their own account; no backups, imports or other people's accounts | | | |
+
+##### B3. Data handling and issuance
+
+| No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
+|---|---|---|---|---|---|---|
+| B-11 | Input validation | Send oversized, empty and unexpected values to a create/update endpoint or form | Rejected with a safe error; no stack trace or SQL shown | | | |
+| B-12 | Document issuance | Issue several documents for the same resident | Each is a separate record; none overwrites another | | | GOAL-02 |
+| B-13 | Document issuance | Correct an issued document | A reason is required; the original is preserved; the correction is recorded | | | Correction rules pending (D-26) |
+| B-14 | Document issuance | Switch resident or document type in the middle of a draft issuance | The draft does not carry over the other resident's details | | | Draft-switch behaviour |
+| B-15 | Masterlist import | Preview-and-validate a fictional import file with one valid row, one duplicate and one invalid row | Preview flags the duplicate and the invalid row; nothing is saved until confirmed | | | Who may import is pending (D-19, D-25) |
+| B-16 | Export | Export a record list (if the feature exists) | Only permitted roles can export; no unnecessary personal data | | | Whether export exists is pending (D-25) |
+| B-17 | ID photo upload | Upload a valid image, then a disallowed file type and an oversized file | Valid image accepted; others rejected; nothing is executed | | | |
+| B-18 | Activity Log | Perform a sign-in, a record change and an issuance, then open the Activity Log as Admin | Each action appears with who and when; no passwords, codes or recovery answers are shown; rows cannot be edited or deleted | | | |
+
+##### B4. Backup, offline use and restart
+
+These need the real host. Step-by-step instructions and the result sheet are in [08-Host-Checks-and-Testing.md](08-Host-Checks-and-Testing.md); copy each outcome here.
+
+| No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
+|---|---|---|---|---|---|---|
+| B-19 | Backup | Press **Back up now** with synthetic data | A verified, timestamped dump (encrypted when the public key is present) appears in `backups\` | | | docs/08 section A; run on Windows hosts Nov 15–16, 2026 |
+| B-20 | Scheduled backup | Register the task, start it by hand, then leave it two days | `last-run.json` shows `ok: true`; one new scheduled backup per day; no more than the kept number of copies | | | The first unattended daily run has not been reported yet |
+| B-21 | Restore | Restore a dump onto a clean database with `restore-db.ps1` | Login, sample records and a document issuance all work afterwards | | | `restore-db.ps1` not yet run on a Windows host; recorded restore test required before turnover |
+| B-22 | Offline use | Disconnect the internet, use the system from a second office PC over the LAN | Normal workflow works with no internet | | | Needs the real LAN (D-31, D-32) |
+| B-23 | Host restart | Reboot the host, sign in, wait for readiness | App and data come back with no data loss | | | Tests the D-34 plan |
+
+#### C. Retest log
+
+| Test no. | Failed on | Defect reference | Fixed in commit | Retest date | Retest result |
+|---|---|---|---|---|---|
+| | | | | | |
+
+---
+
+### Instrument B — User Evaluation Survey
+
+Answered by the client and real users after they try the system (Week 16). At least **[10]** respondents including the client; the number is unconfirmed (D-03), and who takes part is open (D-41).
+
+**Status:** respondents planned (see Participants; working plan of Nov 25, 2026, decision 106). **The 12 statements are still not in this repository and have not been written.** Copy them word for word from the Final Project Guide. Do not invent or paraphrase them.
+
+#### Scale
+
+| Score | Meaning |
+|---|---|
+| 5 | Strongly Agree |
+| 4 | Agree |
+| 3 | Neutral |
+| 2 | Disagree |
+| 1 | Strongly Disagree |
+
+#### Participants
+
+Working plan (decision 106, D-41). The client's names and the dates are still to be confirmed; the plan is not a client approval.
+
+| Respondent | Who |
+|---|---|
+| R1 | The client (the barangay head who signs the Certificate of Utilization) |
+| R2 | The administrative assistant |
+| R3–R8 | The six clerical staff, including the night-duty staff member |
+| R9–R10 | Two more barangay personnel the client names who would use or oversee the system |
+
+- **10 respondents**, the Guide's bracketed minimum (D-03). Fewer only with the instructor's agreement.
+- **The group never answers.** Its members built the system.
+- **When:** Week 16, after the training session, on the day of the try-out or the next day.
+- **How:** each person first uses the system with **fictional data** on the test computer (sign in, find a resident, issue and print a document, open a report, sign out), then fills in their own sheet alone, without discussing the answers. The group only helps if the person is stuck, and notes it.
+- Record the role and the date, never the person's name unless the barangay agrees (codes below).
+
+#### Statements
+
+12 statements in five categories. Fill the text column from the Guide.
+
+| No. | Category | Statement (copy from the Guide) |
+|---|---|---|
+| 1–? | Functionality | |
+| ?–? | Usability | |
+| ?–? | Design | |
+| ?–? | Performance and Reliability | |
+| ?–? | Security | |
+
+The Guide decides how many statements fall in each category. Update the first column once it is copied.
+
+#### Response sheet (one row per respondent)
+
+| Respondent | Role (e.g. clerk, admin assistant, barangay head) | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | S11 | S12 | Date |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R1 | client (barangay head) | | | | | | | | | | | | | |
+| R2 | administrative assistant | | | | | | | | | | | | | |
+| R3 | clerical staff | | | | | | | | | | | | | |
+| R4 | clerical staff | | | | | | | | | | | | | |
+| R5 | clerical staff | | | | | | | | | | | | | |
+| R6 | clerical staff | | | | | | | | | | | | | |
+| R7 | clerical staff | | | | | | | | | | | | | |
+| R8 | clerical staff | | | | | | | | | | | | | |
+| R9 | other personnel | | | | | | | | | | | | | |
+| R10 | other personnel | | | | | | | | | | | | | |
+
+Keep respondent names out of the repository if the barangay prefers; use codes.
+
+#### Scoring
+
+Compute the mean per statement and per category. Interpret with:
+
+| Mean | Interpretation |
+|---|---|
+| 4.21 – 5.00 | Strongly Agree / Excellent |
+| 3.41 – 4.20 | Agree / Very Good |
+| 2.61 – 3.40 | Neutral / Good |
+| 1.81 – 2.60 | Disagree / Fair |
+| 1.00 – 1.80 | Strongly Disagree / Poor |
+
+Present the results in a table in the final report and explain what they mean. Do not fill in results before real respondents have answered.
 
 ## Result sheet
 

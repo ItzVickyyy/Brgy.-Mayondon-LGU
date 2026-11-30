@@ -1,12 +1,108 @@
-# 10 · Decisions Already Made (do not revert)
+# 07 · Decisions
 
-**For AI assistants and new contributors: read this file first.** These are decisions the project owner already made. Do not bring back anything listed as removed, and do not "fix" a legacy item unless the owner asks. If you think a decision is wrong, say so and ask; never change it silently. Decisions are owner or assistant choices, **not client approvals**, unless a row says so.
-
-**Numbers are stable** (code, tests, other docs and the handover cite them as "decision N"). Where several decisions describe one thing that changed over time, they are folded into one entry that lists the numbers it covers; only the final state is kept. Synthetic data only: never write real names, ID numbers or photos into docs, code or tests. Open questions are in [08-Open-Decisions.md](08-Open-Decisions.md). Rules a code change must respect are in [13-What-the-Code-Depends-On.md](13-What-the-Code-Depends-On.md).
+Two registers in one file: **open decisions** (`D-xx`, what is still undecided) and **decisions already made** (`decision N`, do not revert). Both number series are stable: code, tests, other docs and the handover cite them, so **never renumber and never delete an entry**.
 
 ---
 
-## 1. Scope, records and screens
+## Open decisions (D-xx)
+
+The single list of everything **undecided, vague or contradictory**. Other files tag these as `(D-xx)`, and code comments cite them, so **never renumber and never delete a row**: closed rows are the decision history.
+
+**When a decision is made:** write the answer, who decided and when in the row; move the answer into the document it affects; mark the row **Closed**. Status: **Open** · **Decided; action pending** (answered, a code change, test or content is still owed) · **Closed**.
+
+**Who:** Client = Barangay Mayondon · Instr. = Prof. Camba / Sir Ramos / Sir Matute · Team = the group. **By:** V1 = Version 1 demo · Test = testing and technology transfer · Data = before any real resident data · Final = final report.
+
+### A. Academic and process
+
+| ID | Question and current state | Who | By | Status |
+|---|---|---|---|---|
+| D-01 | Do we hold the approved request letter (instructor signatures, client's receiving copy)? Yes; include it in the final report | Team | Final | **Closed** (Nov 1) |
+| D-02 | The brief was signed by the **professor**; the Guide heading says "signed by the client" and the approval block still has blank client and leader lines. Has the client reviewed and approved requirements and architecture? | Instr. / Client | Test | Open |
+| D-03 | Bracketed Guide values: mockup pages [5], mobile pages [2], presentation [15 min], respondents [10], photos per narrative [4], paper [A4 / short bond], submission [Google Drive], grading weights | Instr. | V1 | Open |
+| D-04 | What do Sir Ramos (Networking 2) and Sir Matute (Client-Server) require beyond the Guide? | Instr. | V1 | Open |
+| D-05 | Timeline conflict: the brief says development Nov 1–8 and testing Nov 9–13; the Guide has Version 1 in Week 15 and testing and transfer in Week 16. The Guide wins | Team / Instr. | V1 | Open |
+| D-06 | **Week 14 deliverables** (wireframes, full-colour mockups, mobile mockups, one-page style guide, client feedback): **not produced**; the design was coded directly as a prototype. Follow-up below | Team | V1 | Answered; gap open (Nov 1) |
+| D-07 | Instrument A cases and the 12 Instrument B statements: starter files exist in [08 section I](08-Host-Checks-and-Testing.md); the statements must be copied from the Final Project Guide, never invented. `Questionnaires.docx` (Filipino interview questions) is not in the repository | Team | Test | Decided; content pending |
+| D-08 | Branch plan: `master` holds code and docs; `Foundation` is frozen; `Production` is the release branch. `draft/admin-portal` was merged into `master` (PR #9, Nov 7); the Branch sync check workflow was retired | Team | V1 | **Closed** |
+| D-09 | `site.ts` pointed to a missing `docs/ROADMAP.md`; pointer removed from the code | Team | Final | **Closed** |
+
+**D-06 follow-up (proposed, not decided).** (1) Ask Prof. Camba whether the coded prototype satisfies Week 14 or the separate artifacts are still required (add to D-03). (2) If required, produce them from the prototype rather than redesigning: screenshots as the [5] main-page and [2] mobile mockups, a one-page style guide from [02](02-Interface-and-Printing.md) section 8.3, simple wireframes if insisted; fictional data only. (3) Show the prototype to the client and record comments and changes; this is the missing evidence and can close D-10, D-11, D-13, D-20 and D-23 if put to the client at the same time.
+
+### B. Accounts, roles and access
+
+| ID | Question and current state | Who | By | Status |
+|---|---|---|---|---|
+| D-10 | Brief: **six accounts, all full access**. System: **Staff vs System Administrator**. Does the client approve the split? If not, the role UI and access matrix must be removed or reduced. Start: present the matrix and record the answer | Client | V1 / Test | Open |
+| D-11 | Self-registration with approval vs admin-created accounts only. Owner decided admin-created only; UI removed. Not a client approval | Client / Team | V1 | **Closed** (Nov 7) |
+| D-12 | Offline account set-up and recovery: the System Administrator creates the account with, or resets it to, the default password `ChangeThisPassword` (changed Nov 10); forced change at next sign-in. Security questions and optional two-factor added later. Not a client approval | Client / Team | Test | **Closed** (Nov 7) |
+| D-25 | Even if all six keep full access: may staff delete, export, import, manage accounts, back up or restore? Proposed: staff cannot import, archive, void or restore. Decide per action, not per person | Client | Test | Open |
+| D-39 | Backend authorization: `role` (admin/staff), `require_permission` on user, resident, lookup, official, issuance, activity, dashboard, report and backup routes, and the append-only audit log are **built**. No account `status` is needed (D-11). Still to do: direct-API authorization tests wherever a new route is added; the rest waits on D-10 | Team | Data | Mostly done |
+
+### C. Scope, documents and printing
+
+| ID | Question and current state | Who | By | Status |
+|---|---|---|---|---|
+| D-13 | **Final document list.** The brief says confirm the list and do not add documents because a sample exists; the app also has Damayan (assistance), Residency and First-Time Jobseekers. Exact name of the assistance form? Confirm the types in [02](02-Interface-and-Printing.md) section 2 | Client | V1 | Open |
+| D-14 | Required fields, purposes, sectors, ID types, receipt values, default remarks and "addressed to" wording per document. The workbook has different purpose lists per sheet (`BRGY CLEARANCE` vs `CLEARANCE POSTAL`); the app uses one shared list. Start: `BRGY CLEARANCE` as provisional | Client | V1 | Open |
+| D-15 | Residency certification: approved wording, editable text, residency duration entered or calculated | Client | Test | Open |
+| D-16 | First-Time Jobseekers: which parts to generate (all three always print today), data source, who witnesses; never auto-approve eligibility | Client | Test | Open |
+| D-17 | Print specs: paper and card sizes, orientation, margins, scaling, printer models, photo size, field coordinates, same settings on every workstation. Overlay printing exists for seven templates with a calibration dialog; positions are estimates and **nothing is verified on a real printer**. Needed: blank forms, printer details, ID card stock | Client / Team | Test | Open |
+| D-18 | **Barangay ID rules:** 1-year vs 6-month validity, proof of voter registration, the separate 2019+ newer-resident list with registered/unregistered remarks, expiry reminders. **Photos:** taken with a camera at the counter (client, Nov 3); background removal runs on the same computer (MediaPipe, about 12 MB, no internet); Upload photo exists as an alternative. Resident photos are never uploaded externally. Still open: photo size and cut-out quality with the real camera and real faces. Numbering moved to D-43, layout to D-44 | Client | Test | Open |
+| D-19 | Masterlist import: field mapping, which fields are truly needed (data minimisation), duplicate and outdated record handling, validation, who may import. Import is built end to end; only these answers are open | Client | Test | Open |
+| D-20 | Family, beneficiary and marginalized-sector details: actual fields and categories; tab on the profile or a separate screen (start: tab) | Client | V1 | Open |
+| D-21 | Dashboard and reports: expiry thresholds; which reports are needed (Management Reports are not in the brief; start: keep only the brief's dashboard) | Client | V1 | Open |
+| D-22 | Where the purposes list is maintained: Issuance settings, administrators and staff edit, all read (patch 144). D-14 still decides the shared-list question | Owner / Team | V1 | **Closed** |
+| D-23 | Officials module (not in the brief): needed? Signatures stay manual; the list feeds signatories and witnesses. Start: cut unless the client asks | Client | V1 | Open |
+| D-24 | Audit and activity log: which actions, who reviews, retention (not in the brief). Built: issuance, corrections, imports, account changes, security events, sign-ins and failed sign-ins; denied permission attempts are not recorded | Client / Team | Data | Open |
+| D-26 | Deletion vs archive, corrections, retention periods. Start: archive instead of delete; corrections need a reason | Client | Data | Open |
+| D-27 | Public `/welcome` page is out of scope; now only redirects to `/login` | Team | V1 | **Closed** |
+| D-28 | Look and feel: the brief says Arial; the app defines no font; palette (navy `#0C2F52`, white, light grey) is "suggested". Confirm colours, font, print styling, logo rules | Client | V1 | Open |
+| D-29 | Mobile: responsive, desktop-first, not prioritised | Team | V1 | **Closed** (Nov 1) |
+| D-43 | Barangay ID numbering: the current series and the rule for the next number. An optional automatic series exists (off by default) | Client | Test | Open |
+| D-44 | Approved ID card layout (photo placement, scaling, card size). No layout file exists, so Barangay ID has no print template. Start: a physical card and the Publisher layout | Client | Test | Open |
+| D-45 | "Print" on an ID row: reprint an existing ID, or start a new issuance as now? Keep the latter until D-44 is settled | Client / Team | Test | Open |
+| D-46 | Real barangay contact e-mail and phone: placeholders were removed and nothing is shown until the barangay gives official ones (no example addresses in placeholders). The slogan in `frontend/src/config/barangay-profile.ts` still has a TODO to confirm. **Do not decide it** | Client | V1 | Open |
+| D-47 | Client-approved dark/light palette: dark mode got a `brand` token and a lighter primary for contrast (Nov 2026), not from a client brief, and has not been checked in a real browser in both modes. Related to D-28 | Client | Test | Open |
+| D-48 | Resident type values: `resident_type` has no documented allowed values. A new `residency_type` (regular, new, renting) now drives ID validity and the old free-text column is hidden (patch 61). Open: whether the office wants old values converted | Client | Test | Open |
+| D-49 | **Deceased residents.** Built: administrators record, correct and void a death (staff can view); no password or confirm step; no cause of death (left out on purpose); earlier documents may still be reprinted; nothing happens to a franchise held by the deceased. Unknown: who may record, whether someone confirms, accepted proof, extra fields (place, informant, certificate number, burial date), reports, documents about the deceased (burial assistance, heirs, social pension). Start: ask for one photo (names covered) of a logbook or RBI page showing a death entry and a sample of any document issued after a death | Client | Data | Open |
+
+### D. Deployment, backup and operations
+
+| ID | Question and current state | Who | By | Status |
+|---|---|---|---|---|
+| D-30 | Handover and ownership: what code, deployment files, docs, support and usage rights go to the client (the repository is MIT). Record the arrangement in writing | Client / Instr. | Test | Open |
+| D-31 | Host computer: which PC, OS (docs assume Windows 10/11), specs, owner, night-duty staff (host must be on), use as a clerk workstation | Client | Test | Open |
+| D-32 | LAN: one network? router that can reserve the host's IP, firewall rules, printer sharing, who administers it | Client | Test | Open |
+| D-33 | HTTPS vs HTTP on the LAN and protection of data at rest including backups. Owner chose HTTPS by default (patch 220, decision 101); close after the second-laptop check and the client's confirmation | Team / Client | Data | Decided; to be verified |
+| D-34 | Startup: Docker Desktop at Windows **sign-in** (decided Nov 1); the manual says someone must sign in first; no promise before sign-in until a real reboot test passes; licence check for the client's use still owed | Team | Test | Decided; verification pending |
+| D-35 | **Backup:** the brief requires scheduled and manual backups to an external drive. Built: manual backups in the app, a scheduled task, encryption; backup scripts ran on Windows Nov 15–16 and the first unattended run is unreported; restore has **not** been run on a Windows host. Decide frequency, drive custody, retention, who restores, and complete a recorded restore test. Start: daily plus manual before big changes, drive kept by a named person | Client / Team | Test | Open |
+| D-36 | Maintenance after turnover: who restarts, updates, supports and handles incidents. Start: one client contact and one student maintainer | Client | Test | Open |
+| D-37 | `/docs` API page needs CDN assets and need not work offline | Team | Final | **Closed** (Nov 1) |
+| D-38 | Data Privacy Act procedures (purpose, access, retention, correction, disclosure, incident handling, notice or consent wording); the app's Terms and Privacy text is a draft pending barangay review | Client | Data | Open |
+| D-40 | Real-data gate: which approvals (client and instructor) and passing checks must exist before real data is entered; see [03](03-Security-and-Privacy.md) Part D | Client / Instr. | Data | Open |
+| D-41 | Testing participants: Instrument B needs about [10] respondents including the client. Working roster set Nov 25, 2026 (decision 106: 10 respondents, in [08 section I](08-Host-Checks-and-Testing.md)); client names, dates and staff-training attendees pending | Client / Team | Test | Open |
+| D-42 | Certificate of Utilization: name and position of the client's head who signs, letterhead, turnover date | Client | Test | Open |
+
+---
+
+### Still missing from the documentation
+
+- **Wireframes, full-colour mockups, mobile mockups and client feedback** (D-06).
+- **Interview notes and attendance sheets** for the report appendices (kept in the group's separate interview document).
+- **The 12 Instrument B statements** (D-07).
+- **User manual:** blocked until the system is deployable; outline in [01](01-Project-and-Scope.md) and [04](04-Architecture-and-Deployment.md).
+
+Owner design and scope decisions that answer no numbered question here (PhilHealth removed, purpose note and "c/o" removed, IDs merged into Records Management, dark-mode brand token, database design gaps on photos, ID history, health-condition access, time zones, derived values, account deletion and the audit table) are recorded in [07-Decisions.md](07-Decisions.md) and [06-Database-Map.md](06-Database-Map.md); they narrow D-24, D-26 and D-39 and open D-43 to D-48.
+
+---
+
+## Decisions already made (do not revert)
+
+**For AI assistants and new contributors: read this file first.** These are decisions the project owner already made. Do not bring back anything listed as removed, and do not "fix" a legacy item unless the owner asks. If you think a decision is wrong, say so and ask; never change it silently. Decisions are owner or assistant choices, **not client approvals**, unless a row says so.
+
+**Numbers are stable** (code, tests, other docs and the handover cite them as "decision N"). Where several decisions describe one thing that changed over time, they are folded into one entry that lists the numbers it covers; only the final state is kept. Synthetic data only: never write real names, ID numbers or photos into docs, code or tests. Open questions are in the first half of this file. Rules a code change must respect are in [05-Developer-Guide.md](05-Developer-Guide.md).
+
+### 1. Scope, records and screens
 
 1. New Issuance has **no "Optional extras" accordion, Purpose note or Referred by (c/o)**; nothing prints for them. **Remarks stays**. Residency "Additional statement" (saved in `issuances.additional_statement`, patch 68) and Indigency "Requested by" are inline fields.
 2. **PhilHealth Certification is not a document type** (other agencies' documents are out of scope).
@@ -14,7 +110,7 @@
 4. **No "Create Barangay ID" button.** IDs are issued in Issuance Management; row **Renew** and **Replace card** open `/issuances?resident=<id>&type=BARANGAY_ID`.
 5. The Residents table shows **only an ID status badge**, not the number (search still matches it). 6. The developer-style "ID Validity and Registration" notes box is gone; a "Residents with Valid ID" stat card replaced it.
 10. Management Reports always shows three summary cards (Documents Issued, Records Expiring, Masterlist Imports), zero until data exists, never a "No report data yet" message.
-11. **No sample e-mail addresses** (`name@example.com`) in placeholders or seed text. 12. The User Accounts table shows whatever the database holds, including the seeded first admin; to replace it, create a real admin, then delete the seed ([05](05-Roles-Security-and-Privacy.md)).
+11. **No sample e-mail addresses** (`name@example.com`) in placeholders or seed text. 12. The User Accounts table shows whatever the database holds, including the seeded first admin; to replace it, create a real admin, then delete the seed ([03](03-Security-and-Privacy.md)).
 41. **Subdivisions** are an editable list in Issuance settings (`/lookups/subdivisions`, table `subdivisions`, 1–150 characters, duplicates refused); not yet a field on addresses or issuances (a separate design; scope is an assumption). Records keeps Residents, Archived, Barangay IDs and Import Masterlist; the Family & Sector and Lookup Lists tabs are gone (`FamilySectorView.tsx` deleted, decision 44; `records.familySector.*` strings kept, Filipino is owner-reviewed draft text).
 46. Issuance Management shows "None yet" (Filipino "Wala pa") on a new installation; the "Latest issuance" query returns `null`, never `undefined`.
 58–59. **Resident List** columns: Resident (name with the Barangay ID number under it), Address, Birthdate / Age, Sex, Civil status, Occupation, Actions. No status filter (the Archived tab covers archived residents). **Occupation** is an optional free-text field (`residents.occupation`, up to 100 characters, migration `b4e8a2c6d153`), importable, never printed; Filipino "Hanapbuhay" is a draft.
@@ -22,10 +118,10 @@
 115. **View** on Barangay IDs opens the resident profile (like Records and Archived); the Activity Log, User Accounts, Backup and Reports tables have no View.
 117. **A death is a resident status, not an archive reason** (patch 327; D-49). `deceased` is a third status with a date (day, month, year or unknown), reported or verified, an optional source note and who recorded it, in `resident_deaths`. Nothing is deleted: a correction adds a row and voids the old one; a mistake is voided and the resident is active again. A deceased resident leaves population counts, the ID list and expiry lists, cannot be edited or archived, and gets no new document; issued documents can still be reprinted. Administrators only, no confirm step, **no cause of death**. Assumptions that may change.
 
-## 2. Look, interaction and layout
+### 2. Look, interaction and layout
 
 7. Dashboard **Quick Actions** use the theme colour only (solid navy, light on hover or focus), no subtitle, no per-card colours. Order (decision 67): Create an issuance, Find a resident, Review issuance history, View dashboard activity.
-8–9. Blue text, icons, tints, borders and rings use the **`brand` token**; `bg-primary text-primary-foreground` only for solid fills; **never `text-primary` for text**. Global tokens changed once (`--brand`; dark `--primary` raised to `oklch(0.42 0.1 252)`); do not change them again without a measured contrast problem ([03](03-Design-and-UI.md); approval open, D-47).
+8–9. Blue text, icons, tints, borders and rings use the **`brand` token**; `bg-primary text-primary-foreground` only for solid fills; **never `text-primary` for text**. Global tokens changed once (`--brand`; dark `--primary` raised to `oklch(0.42 0.1 252)`); do not change them again without a measured contrast problem ([02](02-Interface-and-Printing.md); approval open, D-47).
 43–45. **Add User and Edit User** keep the four name fields on one row in every language (three grid rows: label, input, message; labels at the bottom of their row); Edit User is as wide as Add User (`sm:max-w-3xl`) with the e-mail on its own full-width row; Role and Is active share the same grid. Phone layout is stacked. Specs: `edit-user-layout.spec.ts`.
 47, 107–109. **Tables fit their own box.** A container query on each table's box picks the layout: Records at **59rem and wider** shows all seven columns (900 px English, 929 px Filipino at 1280 px); **47–59rem** hides Civil status and Occupation (still in the profile; assumption); **under 47rem** every resident is a card. Archived, Barangay IDs and Issuance History use the shared helper `lib/cardTable.ts` (container `cards`, class strings written out in full; cards under 59rem, name/reference first, cells with `data-label`, buttons last, Actions not sticky). Cell padding is 12 px on Records and Issuance History, `px-2.5` with `RowActions compact` on Barangay IDs, Records address wraps to two lines (`line-clamp-2`). `table-fit.spec.ts` tries these at 1280, 1264, 1152, 1024, 776 and 390 px in both languages and **must use long names and street names**. Not covered: Activity Log, Reports, Officials, User Accounts and Backup tables (same sticky pattern, unmeasured). The New Issuance footer hint wraps on a phone; the settings tab row fades at its right edge (`phone-layout.spec.ts`).
 48–49. The **Issuance settings pop-up** has a vertical tab list on the left from 640 px (`sm:max-w-6xl`, fixed height so tabs do not resize it); phones keep a sideways strip. The **Add** button in every list is disabled only while saving; with an empty name it shows "Enter a name before adding it to the list." and focuses the box (the same rule as residents: do not disable Save for missing fields).
@@ -40,13 +136,13 @@
 102. Staff get **the same Issuance settings as administrators** (`LOOKUPS_MANAGE` is in the staff group of `core/permissions.py`). Toasts show only the message (no "Success!" heading), success 3 s, warning/error 6 s, 340 px wide.
 42. A **printed Management Report** sets its own paper rule while printing (Letter, 0.6 in margins, `reportPageRule()` in `lib/print/paperSizes.ts`), repeats the header on every page, never splits a row, prints the totals row once at the end, and forces a white page. Printed reports use the barangay letterhead (`barangayProfile.headerLines`), a serif bordered table and blank Prepared by / Noted by lines; nothing is signed. A dark theme still prints light.
 
-## 3. Dashboard (decisions 51–69)
+### 3. Dashboard (decisions 51–69)
 
 - The **Period filter** sits in the "Document Issuances Over Time" card (upper right; "Period" shows only from `2xl`) and drives the whole Dashboard. It opens on **This Year** (Overall stays in the list). **This Week** is Sunday to Saturday, one bar per day (`issuances_by_day`; the Dashboard's tiles become Total issued, Daily average, Busiest day); the shared `week` period of Management Reports still runs Monday to today (align only if asked, D-21).
 - **Population cards** under the charts (counts only, active residents, unaffected by the Period; `population` in `GET /dashboard/`, `core/population_queries.py`): Total Population, Total Registered Households, Total Registered Voters, Gender Breakdown, Age Brackets (0–17, 18–29, 30–49, 50–64, 65+), Population per Purok / Sitio, Civil Status Distribution, Sectoral Indicators. A **household** is a distinct street plus house number (no household record exists); a **voter** has `voter_registration = registered`; **children** are under 18; **senior citizens** are 60+ or in a sector whose name contains "senior"; **PWDs** and **solo parents** are residents in a sector whose name contains "disabilit"/"pwd" or "solo parent" (name-based: renaming those sectors changes the count). The arrow on the three number cards is the percent more than 30 days ago.
 - **Text and colour:** six soft stat colours (blue, green, amber, violet, rose, teal) as `--stat-*` variables in `index.css` (light and dark values, mapped through `lib/statTones.ts`) appear **only on graph parts and icon/label text**, never as card backgrounds; the "Document Issuances Over Time" bars cycle through them (replacing the accent-following bars of 57). Card titles of the larger section cards are semibold normal text; the five population chart cards and the number-card labels use `.stat-label` (small, medium, muted); stat numbers use `.stat-figure` (weight 700, −0.025em, line-height 1, lining and tabular digits; `text-3xl`, `text-4xl` from 1536 px). The three number cards keep icon and title at the left and the number and trend centred in the space below; the Gender ring is centred in its card (legend to its right from 20 rem). "Expiring IDs and Clearances" and "Recent Activities" share one row from 1280 px. Pointer-only hover effects (ring and legend highlighting, fading siblings, card lift) are removed under reduced motion.
 
-## 4. Accounts and sessions
+### 4. Accounts and sessions
 
 28. **No staff self-registration**: no Request Access, Pending page, badge or card; only an administrator creates accounts; no `status` column; `/users/signup` stays disabled (D-11).
 29. **Offline password reset** is the default password `ChangeThisPassword` set by an administrator and given in person, with forced change at next sign-in (changed from an administrator-typed password on Nov 10; D-12). No e-mail, no recovery codes.
@@ -56,13 +152,13 @@
 33. **The notification bell is fed by the audit log**, shared across computers, filtered by role (administrators see the whole catalog; staff only notices about their own account; residents and issuances stay in the Activity Log). Read state is per person in the database; **no "Clear all"** (audit rows are protected): only "mark as read" and "mark all as read". Toasts are separate and not stored; theme and language changes give no toast.
 103, 113. **Newest sign-in wins:** one account works on one computer at a time (`SINGLE_SESSION_PER_ACCOUNT`, on by default; only tests turn it off; **check the office `.env` does not set it to false**). `user.active_session_jti` (migration `a2f6c9e4b731`, never in `UserPublic`) holds the allowed token; any other gets 403 `{code: "signed_in_elsewhere"}` and is sent to `/login?elsewhere=1`. It is per account, not per network address. A sign-in that cuts off one still in use writes `auth.session_replaced`. Tested by `test_single_session.py` and `signed-in-elsewhere.spec.ts` (mocked); a real two-computer test is pending; the owner may prefer refusing the second sign-in. Confirmed wanted on Nov 27.
 
-## 5. Issuance settings and lookup lists (decisions 35–41, 102)
+### 5. Issuance settings and lookup lists (decisions 35–41, 102)
 
 Issuance settings (from patches 142–150) holds Printing setup and the editable lists: Valid IDs (50 characters), Sectors (100), Streets, Tricycle associations, Subdivisions, Purposes, Addressed offices and Educational attainment (1–150). Editable by staff and administrators (102). A name in use **cannot be deleted, only renamed**; audit actions `sector.*`, `issuance_purpose.*`, `addressed_office.*`, `educational_attainment.*` (`create`, `rename`, `delete`). The New Issuance form stores the **real id** of the chosen ID type, sector or purpose, and the print code finds names **by id** (`getPrintLookups`), never by list position, so adding, renaming or removing items cannot shift a name onto the wrong document. Renaming changes the label on older issuances and reports, because they point by id. Addressed-office and educational-attainment entries are **suggestions** (text snapshots, free text stays possible, issued certificates keep their saved text). Clearance and Indigency share the purposes list; Residency hides three assistance-purpose names (`residencyExcludedPurposes`: `Medical Assistance`, `Financial/Medical Assistance`, `Financial/Burial Assistance`; a test checks every excluded name is a seeded purpose); this shared list needs confirmation against the workbook (D-14). Civil statuses and other form-logic lists stay in code (they drive validation, translation and printing). E-mail addresses ending `.local`, `.localhost`, `.test`, `.invalid`, `.onion`, `.arpa` stay refused.
 
-## 6. Printing and documents
+### 6. Printing and documents
 
-13. Printing is **typed values on pre-printed forms only**; never print letterhead, labels, fixed text, signatures, the dry-seal label or the footer ([04](04-Documents-and-Printing.md)).
+13. Printing is **typed values on pre-printed forms only**; never print letterhead, labels, fixed text, signatures, the dry-seal label or the footer ([02](02-Interface-and-Printing.md)).
 14. **Seven templates exist** (Clearance, Franchise, Electrical/Water, Indigency, Assistance certification, Residency, Jobseeker); Barangay ID has none. The retired Marginalized Sector certificate was merged into the Assistance certification.
 15. Records created in the **old Issuances form** cannot print (no stored issuance id); only New Issuance records can.
 16. Photo: camera capture and "Upload photo", both with local background removal; resident photos never leave the computer.
@@ -75,7 +171,7 @@ Issuance settings (from patches 142–150) holds Printing setup and the editable
 124. **Oath layout** as in the Word file: no witness rule, no Date rule; the name on the "Witnessed by:" line; designation, label and Date at a 22 pt pitch; "First Time Jobseeker" centred on the signature rule; `templates.ts` Oath `witnessName` y 732, `witnessDesignation` y 753.5, `date` x 356 y 799.3. The new `font: "formRegular"` (Verdana regular) prints the date and designation on the Oath and Certification; the witness name stays Verdana Bold. **The Certification page still has its witness rule, Date rule and old spacing** (not asked).
 **Open Jobseeker items:** real Verdana on Windows, paper, and the 8.5 × 13 in vs 8.5 × 14 in size (the Word file is 14 in; the app uses 13 by owner decision). Other form images still have the LibreOffice seal clipping (Oath page 2 has no header; Residency unchecked); the real fix is Word-exported PDFs of the BLANK docx, then `scripts/build-print-forms.py` and re-measuring `templates.ts`.
 
-## 7. Security and data protection (decisions 93–101; details in [05](05-Roles-Security-and-Privacy.md))
+### 7. Security and data protection (decisions 93–101; details in [03](03-Security-and-Privacy.md))
 
 93. **Nov 23 review batch:** per-computer sign-in limit (20 failures per 15 minutes), real sign-out with a revoked `jti`, a Content-Security-Policy, `/docs` and `openapi.json` only in development, CSV formula neutralising, `bun audit fix` (23 advisories remain, mostly build tools, `zod` low risk). **Not done on purpose:** the backend container still runs as root (needs a build test on the second laptop so backups still write to `./backups`); only `health_condition` and photos are encrypted, names and addresses would break search. Open: the sign-in limit behind Docker Desktop's network translation was not tested.
 94. **Health condition encrypted** (`enc1:` + AES-GCM with HKDF key and random nonce; `EncryptedText` in `core/field_crypto.py`) under its **own** `DATA_ENCRYPTION_KEY` (never `MFA_ENCRYPTION_KEY`, so one lost key cannot damage the other data). Without a key values stay plain (a missing key must not stop clerks from issuing); `encrypt_existing` converts plain rows at every start (`migrate_on_start.py`) and never stops the program if it fails. An undecryptable value reads `[cannot be read]`; saving that row again would store that text, so retype it. Column is TEXT (migration `e8c3a5d1f726`). New installs get the key from `install.ps1`, installed copies from `scripts/ensure-data-key.ps1` (run by `update.ps1`; on the very first hop it was still the old script, so run it once by hand). The key sits in `.env` beside the database: it protects a dump or backup, not someone who controls the computer.
@@ -84,7 +180,7 @@ Issuance settings (from patches 142–150) holds Printing setup and the editable
 97. **Resident photos encrypted** (`EncryptedBytes`: `enc1:` + 12-byte nonce + AES-GCM, same key, own associated data so a text value cannot be moved into a photo; still BYTEA; `byte_size` unchanged). An undecryptable photo reads empty and `GET /residents/{id}/photo` answers 409; a new upload replaces it. Backups taken before this hold plain photos, later ones ciphertext (restore needs the `.env` key).
 101. **HTTPS is the default for a new installation** (owner's choice, patch 220). `install.ps1` sets `COMPOSE_PROFILES=https`, `HTTPS_HOST=<LAN address>` (`-HttpsHost` overrides), `APP_BIND=127.0.0.1`, `FORWARDED_ALLOW_IPS=*`, opens ports 443 and 80, and makes the shortcut `https://<address>`; `-NoHttps` keeps HTTP; rerunning never switches an installed computer (an existing `.env` decides). `scripts/enable-https.ps1` switches one (saves `.env.before-https-<time>`, changes only those lines, restarts, opens the firewall, saves the certificate; `-Off` goes back). Caddy's own authority (`tls internal`, no internet): **each office computer must trust the certificate once** (`export-https-root.ps1` on the server, `trust-office-https.ps1` on each computer), the server needs a reserved LAN address, and people sign in again once. Tested only by `test-office-scripts.sh`; not on a real install, with an IP, the firewall, or the update watcher. D-33 closes after the second-laptop check; no 80→443 redirect or HSTS yet. The bell's plain-HTTP reminder stays for HTTP computers.
 
-## 8. Release and operations (decisions 70–81, 86–89)
+### 8. Release and operations (decisions 70–81, 86–89)
 
 70, 86. **The office computer receives program files only.** `.gitattributes` marks everything `export-ignore` and puts back an allowlist (build inputs: `compose.yml`, lock files, `backend/Dockerfile`, `backend/app`, `backend/scripts/entrypoint.sh`, `frontend` source, `public` and build config, `deploy/Caddyfile`, office launchers and PowerShell scripts). GitHub's `archive/<commit>.zip` (downloaded by `auto-update.ps1`) and `git archive` honour it. **No documents, README or licence ship.** Also left out: tests, CI files, Word templates, development Compose files (`compose.override.yml` publishes Adminer on 8080), `packages/`, lint and client-generation config, developer scripts, `sample_data_cli.py`, alembic `README` and `script.py.mako`, `test-backup-restore.ps1`. **Kept on purpose:** the operator CLIs (`import_barangay_ids_cli`, `duplicate_report_cli`, `audit_cli`, `account_recovery_cli`, `rotate_secrets_cli`, `backup_cli`) and `api/routes/private.py` (`main.py` imports it; it mounts only with the development switches). A new top-level file or folder does not ship until listed. Messages an operator or user can see carry no pointers to the guides; code comments still name `docs/…` for developers. Check with `sh scripts/verify-release-archive.sh [--build]`.
 71. After `update.ps1 -From` copies a new version into an installed copy (never a Git clone), `scripts/prune-release.ps1` removes files no longer in the release (stale files in `backend\app`, `backend\scripts`, `frontend\src`, `frontend\public`, `deploy`, `scripts`; loose files in `backend` and `frontend`; development-only folders `backend\tests`, `frontend\tests`, `packages`, `.github`, `.vscode`, `docs`; development-only root files, `README.md`, `LICENSE`). It never touches `.env`, `.env.before-rotation-*`, `backups\`, `*.pem`, `*.crt`, `*.dump*`, `.installed-commit`, `node_modules`, `.venv`, `__pycache__` or `backend\app\frontend`, refuses a folder that is not a project folder, and a failure only warns. `-DryRun` lists first. CI: `.github/workflows/release-archive.yml` checks the archive, runs `scripts/test-prune-release.sh` and builds the image from the archive alone. `frontend/.env` is not in the release (a build with `VITE_API_URL` empty is byte-identical).
@@ -95,7 +191,7 @@ Issuance settings (from patches 142–150) holds Printing setup and the editable
 88. `auto-update.ps1` trusts `.installed-commit` first, then the full commit written into `frontend\build-info.json`; it ignores that commit when an earlier run recorded the same version as failed.
 89. **Updates install only at night; an administrator can install at once from the bell.** The program (in a container) and Windows talk through files in the shared `backups` folder: `update-state.json` (`up_to_date`, `available`, `updating`, `failed`), `update-watcher.json` (heartbeat every 20 s), `update-request.json`. `scripts/update-watcher.ps1` (started at sign-in by the task "Mayondon Auto Update", an at-log-on task with no time limit) installs inside the night window (`-NightFrom` default 02:00, `-NightHours` default 3; may cross midnight), otherwise only checks every 3 hours (`-CheckOnly -Record`), and on a request runs `-Now`. Outside the window `auto-update.ps1` ends as `waiting_for_night`. API: `GET /system/update`, `POST /system/update/request` (`system.update`, administrators; audited as `system.update_requested`; 409 when the watcher is not running, nothing is waiting or an update is under way). The bell's "soon" reminder shows only to administrators and only while the watcher is fresh; "updating" for over 45 minutes shows as failed. A computer with the old 12:30 task must run `register-update-task.ps1` once. **Open:** the real Windows run.
 
-## 9. Database design (settled Nov 5, 2026; wording in [09](09-Issuance-Form-Data-Map.md))
+### 9. Database design (settled Nov 5, 2026; wording in [06](06-Database-Map.md))
 
 20. **Resident photos are in the database** (`resident_photos`, `bytea`), no `photo_url`, no photo files (the backup only dumps PostgreSQL; photos must never leave the host).
 21. `residents.id_number` is the current number; each ID card (new, renewal, replacement) is its own issuance row with its own `id_number`; history is never overwritten.
@@ -103,21 +199,21 @@ Issuance settings (from patches 142–150) holds Printing setup and the editable
 23. Business dates are `date`; "today" is computed in `Asia/Manila`, not UTC (the Docker host runs on UTC). Age and ID status are computed, never stored.
 24. An account that issued a document is deactivated, never deleted (`ON DELETE RESTRICT`); `audit_log` is append only.
 25. Sex and civil status are `CHECK`-constrained text; residents use `suffix`.
-26. **`docs/09` is the authority for the schema.** The groupmate's SQL script is input only: its seed lists, one-to-one detail tables and multi-select tables are reused; its cascading deletes, file-path photos, server-date defaults and `r.*` view are not.
+26. **`docs/06` is the authority for the schema.** The groupmate's SQL script is input only: its seed lists, one-to-one detail tables and multi-select tables are reused; its cascading deletes, file-path photos, server-date defaults and `r.*` view are not.
 27. The first migration (`b4e8d2a61c37`) removed the template `item` table, cleared stale recovery rate-limit rows, and added `document_types`, `sectors`, `id_types`, `issuance_purposes`, `tricycle_associations`, `streets`, `officials` and the append-only `audit_log` (blocks UPDATE, DELETE and TRUNCATE except clearing `actor_user_id` when an account is deleted).
 104. **No index or query change for the Activity Log yet** (measured on 600,150 synthetic rows, about 8 years at 200 rows a day: Dashboard recent-activity and the default page about 0.1 s, `/notifications/` 0.03 s, a module filter 0.09 s, a word search `q` about 0.9 s on a fast machine without Docker Desktop's shared-folder layer; no real laptop timing yet). Keep the existing indexes (`occurred_at`, `record_type + record_id`) and the full `count(*)`. **Revisit when** the office reports slowness, the table passes about 1,000,000 rows, or a word search takes over 2 s; then, in this order: skip the count when `limit` is 5, index `actor_user_id` + `occurred_at`, last a trigram index for `q`.
 
-## 10. Process and testing
+### 10. Process and testing
 
-106. **Instrument B respondents: a working roster of 10** (D-41, Nov 25, 2026): the barangay head, the administrative assistant, the six clerical staff (night duty included) and two more the client names; group members never answer; each tries the system with fictional data first, then fills in a sheet alone. Roster in [Testing-Instruments.md](Testing-Instruments.md). A team plan, not a client approval. **The 12 statements are not written** and must be copied word for word from the Final Project Guide (D-07).
-116. Code rules live in [13-What-the-Code-Depends-On.md](13-What-the-Code-Depends-On.md) and the assistant sandbox recipe in section 10 of [07-Developer-Guide.md](07-Developer-Guide.md) (earlier files 13 and 14); new UI or code rules go to file 13, not the handover.
+106. **Instrument B respondents: a working roster of 10** (D-41, Nov 25, 2026): the barangay head, the administrative assistant, the six clerical staff (night duty included) and two more the client names; group members never answer; each tries the system with fictional data first, then fills in a sheet alone. Roster in [08 section I](08-Host-Checks-and-Testing.md). A team plan, not a client approval. **The 12 statements are not written** and must be copied word for word from the Final Project Guide (D-07).
+116. Code rules live in section 11, and the assistant sandbox recipe in section 10, of [05-Developer-Guide.md](05-Developer-Guide.md) (they were separate files 13 and 14 until patch 354); new UI or code rules go to section 11 there, not the handover.
 
-## 11. Legacy code: leave alone unless asked
+### 11. Legacy code: leave alone unless asked
 
 17. The old Issuances form (`routes/_layout/issuances.tsx`, `components/Issuances/config.ts`, `print-summary.ts`) still contains Purpose note and c/o. Do **not** copy these fields back into New Issuance; remove only if asked.
 18. The Welcome page and the Activity Log module filter still say "Resident Records" and "Barangay IDs"; ask before renaming (`tests/welcome.spec.ts` covers the Welcome copy).
 19. The barangay's Word forms (which contain real names) are **no longer in the repository or its history** (removed Nov 29, 2026); never add them back.
 
-## 12. Not verified yet (do not claim otherwise)
+### 12. Not verified yet (do not claim otherwise)
 
 Print under print media, on a physical printer (EPSON L3250) and on Long paper; background removal with a real face photo; the Clearance bottom block and the Franchise and Electrical/Water footer lines (calibrate with Printing setup); the look of the dashboard, popups, Records, ID tab and Reports cards in both themes in a real browser; real Verdana, Arial Narrow and Cambria on Windows; Filipino text; and everything listed under "Never verified" in the handover file. Open questions: ID numbering, ID card layout, reprint behaviour, real contact e-mail, approved palette (D-43 to D-47).

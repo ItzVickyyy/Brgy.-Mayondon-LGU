@@ -9,7 +9,7 @@ export const LABEL_FONT = "'Arial Narrow', 'Liberation Sans Narrow', 'Nimbus San
 /** The stamp box is Arial in the same workbook. */
 export const STAMP_FONT = "Arial, Helvetica, sans-serif"
 
-// Shared by PrintOverlay and CalibrationSheet. Typed values only (docs/04 section 3): no labels, borders, logos or signatures. No margins, 100% scale; the page size comes from the document (Short or Long).
+// Shared by PrintOverlay and CalibrationSheet. Typed values only (docs/02 section 3): no labels, borders, logos or signatures. No margins, 100% scale; the page size comes from the document (Short or Long).
 export const overlayCss = (size: PaperSize): string => `
 ${pageRule(size)}
 .print-overlay-root { display: none }

@@ -1,20 +1,196 @@
-# 13 · What the Code Depends On (rules a change must respect)
+# 07 · Developer Guide
 
-Moved here from the development handover (patch 325) so the handover stays short. **Read the part that matches the area you are about to change** before editing it. Each rule names the patch that set it; the decisions behind them are in [10](10-Decisions-Already-Made.md). Section names such as "§1" or "§6" in the text below refer to the development handover (`BMIRMS-V20.md`, kept outside the repository) and to the sandbox recipe in [07](07-Developer-Guide.md) section 10. Synthetic data only.
+How the team works: where to start, branching and releases, reviews, testing, database and API changes, running the system locally, the sample-data database, and the recipe an AI assistant uses to build patches. Open items carry a `(D-xx)` tag ([07-Decisions.md](07-Decisions.md)).
 
-## Security and data protection
+## 1. Where to start
+
+1. This index: [README.md](README.md). Project and scope: [01](01-Project-and-Scope.md). Architecture and the offline LAN deployment: [04](04-Architecture-and-Deployment.md).
+2. **Before changing anything, read [07-Decisions.md](07-Decisions.md)** (do not revert what it lists) and the rules for the area you touch in [05-Developer-Guide.md](05-Developer-Guide.md).
+3. The root [README](../README.md) has the short setup and project layout; section 8 below has the full local-run steps.
+
+**Team.** Vic John O. Salen Jr. (leader, full stack: coordination, deployment, authentication, technical decisions) · Justin Adrian P. Reboton (backend and technical writer: APIs, models, migrations, backend tests, accurate docs) · Jean Mervin G. Fajardo (full stack: UI/UX, responsive layouts, frontend behaviour, API integration). These are areas of ownership, not permission to ignore other code: discuss changes that cross frontend, backend, database or deployment **before** coding, tell Vic early if you fall behind, and be able to explain what you implemented.
+
+**Until the architecture is validated at the client site:** update the docs when a decision is confirmed, record open questions instead of guessing (host computer, LAN access, full-access accounts, backups), and never describe the LAN preparation as production-ready or verified.
+
+## 2. Branching and releases
+
+- **`master`** holds the application code **and** the documentation (since `draft/admin-portal` was merged into it on Nov 7, 2026, PR #9; D-08). The Version 1 demo runs from it. `draft/admin-portal` is fully merged and not ahead; it can be deleted.
+- **`Foundation`** is frozen as a read-only reference: do not commit to, rename or delete it, and do not merge it into `master` without an explicit team review.
+- **`Production`** (capital P, created Nov 16, 2026) is the release branch. **Installed barangay computers update themselves from it** at night, or at once when an administrator presses Update in the notification bell (`scripts/update-watcher.ps1`, `scripts/auto-update.ps1`; [08](08-Host-Checks-and-Testing.md) section H). A push to `Production` is a release to the real office: never push work in progress, never force-push, and record the commit.
+- **Working now:** cut a short-lived `feature/`, `fix/`, `hotfix/`, `docs/` or `chore/` branch from `master` (one task per branch), open a pull request, merge after the checks pass. Code and docs may change in the same PR. The owner's patch workflow (a `BMIRMS-Patch-<n>.patch` applied to a clone) is described in the handover file `BMIRMS-V20.md`, kept outside the repository.
+
+**Feature workflow:** check the task against client-approved requirements → start from the latest `master` → implement the smallest complete change with tests and docs → run the checks → open a PR (what, why, how tested, known limits) → a teammate reviews (never approve your own PR) → fix feedback, wait for CI, merge → resolve conflicts deliberately and re-run affected checks.
+
+**Release workflow:** confirm `master` matches client-approved requirements → run the full checks → move `Production` forward only (fast-forward, e.g. `git push origin master:Production`) → note the commit hash in the release record and be available that day. Avoid a migration in an update the office installs by itself at noon: a migration cannot be rolled back automatically. A branch named `Production` proves nothing is deployed; the first automatic update on a computer without `.installed-commit` reinstalls the approved version even if identical, so test a real second update ([08](08-Host-Checks-and-Testing.md) section H check n).
+
+**GitHub ruleset for `Production`** (re-created Nov 29, 2026): Active, with "Restrict deletions" and "Block force pushes" ticked. Do **not** tick "Require a pull request" or "Restrict updates" while the owner releases with the push above. Keep the GitHub accounts of everyone who may push to `Production` on two-factor.
+
+**Hotfix:** branch `hotfix/<name>` from `Production`, make and test the smallest safe fix, PR to `Production`, then make sure it is also in `master`. Not for unfinished features.
+
+**History and clones.** The repository history was rewritten on Nov 29, 2026 to remove a database dump, certificates, `.env` files and the barangay's Word forms. Every commit hash from before is gone; **re-clone, never `git pull`, any clone made earlier**, and find a patch by the number in its commit message `(patch n)`. Never commit dumps, backups, `.env*` (except the two examples), certificates, keys or Word/Excel/PDF files with resident data; search history by **file type**, not only by folder name. A leak means rewriting history again, which needs the owner's written approval.
+
+## 3. Review and pull-request checklist
+
+- Addresses a clear task, invents no client requirement, stays in scope.
+- Backend, frontend, integration and end-to-end tests added or updated.
+- Lint, type checks, builds and tests pass locally, and CI passes for the PR's **exact commit**.
+- Migrations and the regenerated API client are included when applicable.
+- Docs updated where behaviour, setup, decisions or workflows changed.
+- No secrets, real resident information or private client data.
+- The description explains the change and its test evidence. Do not merge on a failing check; fix it or document why it is unrelated and get the team's agreement.
+
+## 4. Testing
+
+```bash
+cd backend && uv run pytest                      # backend tests
+cd frontend && bun run lint && bun run build     # lint + type-check + build
+```
+
+`bun run lint` only reports; `bun run lint:fix` applies what Biome can fix (review the diff). A few very dense files (`formatter.includes` in `frontend/biome.json`) are not reformatted: edit them with small exact changes. The route tree is generated during the build, so **build first**, then `bunx tsc -p tsconfig.build.json --noEmit`; ignore pre-existing formatting noise on lines you did not touch. Run Docker Compose and Playwright checks when a change touches container setup, full-stack integration, authentication, routing or user workflows. Documentation-only changes need no build or tests.
+
+Print and form specs that need no login (`frontend/tests/`): `print-data`, `print-overlay`, `print-calibration`, `print-load`, `photo-upload`, `issuance-schema`; run with `bunx playwright test tests/<file>`.
+
+## 5. Database and API changes
+
+**Models:** review the impact on existing data, then
+```bash
+cd backend
+uv run alembic revision --autogenerate -m "describe the change"
+uv run alembic upgrade head
+```
+Autogenerate is a starting point: inspect the migration, test upgrades on a development database, coordinate schema changes, never test with real resident data. **API routes or schemas:** check callers, update tests, then from the repository root run `bash scripts/generate-client.sh` and review the diff.
+
+**Editable lookup lists.** Purposes, addressed offices, educational attainments, streets, associations, valid IDs and sectors are readable by any signed-in user; only users with `LOOKUPS_MANAGE` (staff and administrators) add, rename or delete. Names use `LookupNameIn` (trimmed, 1–150 characters). Each change writes an audit event (for example `issuance_purpose.create`, `.rename`, `.delete`). A purpose referenced by an issuance cannot be deleted (409); issuances store the purpose id, so a rename changes the label on existing records and reports. Clearance and Indigency share the purposes list; Residency hides three assistance-only names by name (`residencyExcludedPurposes`), so renaming one removes it from that exclusion. `AddressedOffice` (Indigency `addressedToOffice` combobox, still free text) and `EducationalAttainment` (Jobseeker select; six initial choices from the original form) are suggestions: `IssuanceIndigency.addressed_to_office` and `IssuanceFirstTimeJobseeker.educational_attainment` are text snapshots, so changing a list affects future forms only and never rewrites an issued certificate.
+
+## 6. Rules for contributors
+
+Never commit `.env`, credentials, tokens or production secrets (`.env.example` holds names and placeholders only). No real resident data, screenshots with personal data or client records in issues, fixtures, commits or docs; use clearly fictional data. Least privilege; validate input and enforce authorization **on the backend**. Follow the Data Privacy Act of 2012. Full checklist: [03](03-Security-and-Privacy.md). **Never paste passwords, `.env` contents or real resident data into an AI assistant.**
+
+## 7. Using an AI assistant
+
+Read [07](07-Decisions.md) first and paste only what is needed (this guide, [01](01-Project-and-Scope.md) for scope, [04](04-Architecture-and-Deployment.md) for technical work); state your milestone and role; paste the relevant file or error; check answers against the instructor's guide and the client-approved requirements. The assistant must not invent requirements, deadlines, rubrics or client facts (say what is unknown and ask), should explain and review rather than only dump code so students can defend their work, prefers small tested modules, and flags scope creep early. The sandbox recipe for assistants that deliver patches is section 10.
+
+## 8. Run the system locally (Windows PowerShell)
+
+For development with separate backend and frontend terminals. **Do not enter real resident information.**
+
+**Software:** Windows 10/11 64-bit; [Docker Desktop](https://www.docker.com/products/docker-desktop/) (start it first; WSL 2 backend); [Git for Windows](https://git-scm.com/download/win); [uv](https://docs.astral.sh/uv/getting-started/installation/) (the project needs Python 3.14; `uv` can provision it); [Bun](https://bun.sh/docs/installation); Edge or Chrome. No Node.js or separate PostgreSQL needed. Verify with `docker --version`, `uv --version`, `bun --version`, `git --version`.
+
+1. **Open the project.** `git clone https://github.com/ItzVickyyy/Brgy.-Mayondon-LGU.git`, open the folder, check `git branch --show-current` (use `master`) and `git status`.
+2. **Create `.env`** from the repository root if missing: `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`. The database URL and `POSTGRES_PASSWORD` must match. The `changethis` placeholders warn and are for local setup only.
+3. **Start PostgreSQL:** `docker compose up -d db`, then `docker compose ps`; wait for `db` to be healthy. A first-start "database `app` does not exist" followed by `CREATE DATABASE` and a healthy service is normal.
+4. **Backend dependencies** (second terminal): `Set-Location .\backend`, `uv sync`.
+5. **Migrate and create the admin** from `backend`: `uv run alembic upgrade head`, `uv run python app/initial_data.py` (admin from `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD`); check with `uv run alembic current`. (`uv run bash scripts/prestart.sh` may fail on Windows with `alembic: command not found`.)
+6. **Start the API:** `uv run fastapi dev`: API at `http://127.0.0.1:8000`, docs at `/docs`. Playwright and any two browsers sharing the admin login need `SINGLE_SESSION_PER_ACCOUNT=false` in `.env` (default is on: a newer sign-in signs the older one out; `compose.override.yml` and the backend tests already turn it off).
+7. **Start the frontend** (third terminal, repository root): `bun install`, `bun run dev`; open `http://localhost:5173/`.
+8. **Log in** with `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD`. There is no public sign-up. If something fails, check the browser Console (F12), both terminals and `http://localhost:8000/docs`.
+
+**Stop:** `Ctrl+C` in the terminals; `docker compose stop db` keeps data. **Never run `docker compose down -v`** unless you mean to delete the local database volume. Local development uses plain `docker compose` (loads `compose.override.yml`); the **client install must use `-f compose.yml`** ([04](04-Architecture-and-Deployment.md)).
+
+| Problem | What to do |
+|---|---|
+| Command not recognized | Finish installing, reopen PowerShell |
+| `alembic: command not found` | From `backend` run `uv run alembic upgrade head`, then `uv run python app/initial_data.py` |
+| Database connection error | Check `docker compose ps`, db logs and `.env` |
+| Frontend loads, API fails | Keep the backend running; check its terminal and the browser Console/Network tabs |
+| Port in use | Stop the other process; do not change ports without updating related config |
+| Migration error or multiple heads | Stop and share the full error; never delete migrations, reset the database or force a migration |
+
+## 9. The development database (sample data)
+
+The real system holds real residents. For development, testing and screenshots use a
+second, completely separate stack with made-up data. It has its own project name
+(`mayondon-dev`), database volume, image (`backend-dev`), backups folder
+(`backups-dev/`) and ports, so nothing you do there can reach the real data.
+
+| | Real system | Development stack |
+|---|---|---|
+| Compose project | `brgy-mayondon-lgu` | `mayondon-dev` |
+| Database | `app` on port 5432 | `app_dev` on port 5433 |
+| Address | `http://127.0.0.1:8001` / HTTPS | `http://127.0.0.1:8002` |
+| Settings file | `.env` | `.env.dev` (copy of `.env.dev.example`) |
+| Backups | `backups/` | `backups-dev/` |
+
+### Start it
+
+```powershell
+cd C:\Users\vocjo\Projects\Brgy.-Mayondon-LGU
+.\scripts\dev-db.ps1 up
+```
+
+If Windows says "running scripts is disabled on this system", start every `.ps1` in this file like this: `powershell -ExecutionPolicy Bypass -File .\scripts\dev-db.ps1 up`.
+
+The first run copies `.env.dev.example` to `.env.dev`, builds the `backend-dev` image,
+starts the database, creates the two sample accounts and adds the sample data
+(8 streets, 10 officials, 400 residents, about 6 in 100 archived). Open
+`http://127.0.0.1:8002`. Other commands: `down` (stop, keep the data), `reset` (delete the
+sample database and make a new one), `psql`, `logs`.
+
+### Rules
+
+- Never copy real resident data into this stack. Sample names are invented but common
+  names can match real people by chance.
+- `python -m app.sample_data_cli` refuses to run unless the database name ends in `_dev`,
+  and refuses when residents already exist.
+- Run the backend tests only against the development database. Their cleanup deletes all
+  residents, issuances and accounts. `tests/conftest.py` refuses a database that is not
+  named `*_dev` or `*_test` (the CI runner and `ALLOW_TESTS_ON_THIS_DATABASE=1` are the only
+  exceptions).
+
+### Work on the code against the sample database
+
+Anything you start on your own Windows computer reads the real `.env`, which points at
+the REAL database on port 5432. Override it in that PowerShell window first:
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:dev-sample-db-password@localhost:5433/app_dev"
+cd backend
+..\.venv\Scripts\python.exe -m pytest tests          # tests, on the sample database
+..\.venv\Scripts\python.exe -m fastapi dev app/main.py --port 8003   # a backend with hot reload
+```
+
+Add `$env:SINGLE_SESSION_PER_ACCOUNT = "false"` in the same window before starting a backend
+for browser tests: the rule "one account, one computer" is on by default and would sign the
+shared test login out whenever another browser signs in. The pytest run turns it off itself.
+
+For the Vite dev screen (`bun run dev` in `frontend`), set
+`$env:VITE_API_URL = "http://localhost:8003"` (or `8002` to use the Docker sample backend)
+in the window that starts it. Use the password from your `.env.dev` if you changed it.
+After changing code, `.\scripts\dev-db.ps1 up` rebuilds the sample backend image.
+
+## 10. AI assistant sandbox recipe
+
+For an AI assistant working in a throw-away Linux sandbox (wiped between sessions) that delivers patches; not part of the product. It assumes the repository was cloned over HTTPS and PostgreSQL 16 can be installed there.
+
+- **Setup:** clone over HTTPS (`git clone https://github.com/ItzVickyyy/Brgy.-Mayondon-LGU.git`; the repository is public); `npm i -g bun`; `uv sync --locked --package app` in `backend/`; `bun install --frozen-lockfile` in `frontend/`. PostgreSQL 16: `apt-get update`, `apt-get install -y postgresql postgresql-contrib`, `service postgresql start` (stops between turns); set the `postgres` password; create `apptest` (pytest) and `appdev` (Playwright server), both with `uuid-ossp`; run `alembic upgrade head` and `python app/initial_data.py` on `appdev`. Env: `DATABASE_URL`, `POSTGRES_*`, `FASTAPI_ENV=development`, `ENABLE_DEV_ROUTES=true`, **`ALLOW_TESTS_ON_THIS_DATABASE=1`**, `SECRET_KEY` (32+ bytes), `PROJECT_NAME`, `FIRST_SUPERUSER(_PASSWORD)`; keep them in a file and `. /path/env.sh` in **every** call. **Do not export `SMTP_HOST`/`EMAILS_FROM_EMAIL` when running pytest** (they enable e-mail, and `test_activity.py::test_account_changes_are_logged_without_passwords` and two other tests that patch `send_email` with `return_value=None` then fail with a `UserCreated` validation error); set them only for the Playwright API. `pwsh` for script tests: unpack `powershell-<v>-linux-x64.tar.gz` to `/opt/pwsh` and link it.
+- **Lessons:** Playwright browsers are preinstalled: `export PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` (`playwright install` does nothing). Start the API and servers with `setsid nohup <cmd> > log 2>&1 < /dev/null &` at the top level of a call, then `sleep`; never `pkill -f "vite --port"` (it kills the calling shell; use `pkill -f "[v]ite --port"`), and stop the API with `kill` of its pid. `frontend/.env` holds `VITE_API_URL=http://localhost:8000`, which a build bakes in and the page's CSP then blocks from `127.0.0.2` (breaks `plain-http-reminder`): build with `VITE_API_URL= bun run build`. The Vite dev server is too slow for the live-backend specs: test the production build served by the API with `PLAYWRIGHT_BASE_URL=http://localhost:8000`. `git stash -u` fails after `git add -N`; use `git worktree add` for a baseline copy (symlink `node_modules`). Backend CORS only allows port 5173. Reset the test database in its own call (`DROP DATABASE ... WITH (FORCE)`, create, `uuid-ossp`, `alembic upgrade head`, `initial_data.py`) and start the API in a separate call; doing both together times out. Never `cut -c` a log containing `›` or `─`; decode in Python.
+- **Processes:** background processes can die when the tool call ends; a `setsid nohup` full-suite run survived between calls in the last session (poll the log with `sleep`). Full backend suite takes 4–6.5 min.
+- **Frontend-only work:** mocked specs need only the built app on port 8000 (a tiny static server with `index.html` fallback is enough, decoding `%20` in file names). `bun run build` writes to `backend/app/frontend`; re-run after every frontend edit. Mocks: route `**/api/v1/**`; `/users/me` returns an admin; `/lookups/*` returns `[]`; `/dashboard` at least `{ total_issued: 0, by_document_type: [] }`; everything else `{ data: [], count: 0 }`; set `localStorage` `access_token`, `app-language`, `vite-ui-theme`. Run mocked specs with `--no-deps` (skips the login setup) and a root `.env` with `FIRST_SUPERUSER(_PASSWORD)`; `playwright/.auth/user.json` must exist. To check a print layout without a print dialog: stub `window.print`, then `page.pdf({ preferCSSPageSize: true })` or `emulateMedia({ media: "print" })`. Biome lives in the **root** `node_modules` (`../node_modules/.bin/biome`; `bunx` in a git worktree fetches another one). `tsc -p tsconfig.node.json` leaves an untracked `tsconfig.node.tsbuildinfo`: delete it.
+- **Playwright rules:** use `expect(page).toHaveURL`, not `waitForURL`, right after `goto`; custom Select via `tests/utils/select.ts` `chooseOption`; never wait on a locator with `.catch`. Full runs need `MFA_ENCRYPTION_KEY`, `LIVE_API_*` (46 `issuance-live` tests, which leave data behind: separate `apptest` and `appdev`) and Mailpit on 8025. A `ZZ test` item left by a failed test must be deleted from `apptest`. `test_rotate_secrets` fails only on a trust-authentication database.
+- **Playwright run recipe:** API on `appdev` with `SINGLE_SESSION_PER_ACCOUNT=false` (a bare `fastapi run` defaults to true and breaks the shared admin login): `uv run fastapi run app/main.py --port 8000` via `setsid nohup`, production build (`VITE_API_URL= bun run build`), then `PLAYWRIGHT_BASE_URL=http://localhost:8000 CI= bunx playwright test --project=chromium --workers=1`. Full suite ≈ 6 min at 2 workers on a clean database.
+- **Mailpit:** `curl -sL -o /opt/mp/mp.tgz https://github.com/axllent/mailpit/releases/latest/download/mailpit-linux-amd64.tar.gz`, unpack (bare `mailpit` binary), start `./mailpit --disable-version-check` with `setsid nohup` (SMTP 1025, UI 8025); the API needs `SMTP_HOST=localhost SMTP_PORT=1025 SMTP_TLS=false EMAILS_FROM_EMAIL=noreply@example.com`; then `reset-password.spec.ts` runs.
+- **Screenshots:** create `mayondon_dev` (uuid-ossp, `alembic upgrade head`, `initial_data.py`, `python -m app.sample_data_cli --residents 120`), run a second API on port 8001 against it (same production build, relative API address), sign in with `POST /api/v1/login/access-token`, put the token in `localStorage` `access_token` (plus `app-language`, `vite-ui-theme`) and shoot with Playwright from a script outside the repository (`createRequire('/tmp/<clone>/frontend/')` to load `@playwright/test`). Read PNGs with the image reader; build contact sheets with PIL. One page with `setViewportSize` is far faster than a new page per width. `app.sample_data_cli` needs a database name ending `_dev`; it makes residents, streets and officials but no issuances (a clearance needs a resident photo and a unique official receipt number).
+- **Client regeneration:** export `openapi.json` with the command in `scripts/generate-client.sh` (needs the full env), then `bun run generate-client`; `openapi.json` is gitignored.
+- **pip-audit:** `uv export --locked --format requirements.txt --no-hashes --no-dev --no-emit-project --package app --output-file /tmp/requirements.txt`, then `uvx --from pip-audit pip-audit -r /tmp/requirements.txt`.
+- **Patch file:** `git add -N <new files>`, `git diff --binary > BMIRMS-Patch-<n>.patch`; prove it with `git apply --check` on a clean tree. If the previous patch is not pushed, build on top of it and say so. End with the command block at the top. Synthetic load: insert rows into `audit_log` with `generate_series` from a `.sql` file (a heredoc to `psql` mangles quotes).
+
+## 11. Code rules a change must respect
+
+**Read the part that matches the area you are about to change** before editing it. Each rule names the patch that set it; the decisions behind them are in [07](07-Decisions.md). Section names such as "§1" or "§6" in the text below refer to the development handover (`BMIRMS-V20.md`, kept outside the repository) and to the sandbox recipe in [05](05-Developer-Guide.md) section 10. Synthetic data only.
+
+### Security and data protection
 - **Health condition encryption (213):** `core/field_crypto.py` `EncryptedText` (AES-GCM, HKDF, stored `enc1:` + base64url). Key `DATA_ENCRYPTION_KEY` in `.env` (32+ bytes, separate from `MFA_ENCRYPTION_KEY`). No key = plain text (a missing key must not stop issuing); unreadable value = `[cannot be read]`. `app/migrate_on_start.py` calls `protect_health_conditions()` (failure logged, never stops start-up). The key sits beside the database: it protects a copied database or dump, not someone controlling the computer. Backups hold ciphertext, so a restore needs the matching `.env`. Names, addresses and birthdates stay plain on purpose. Provisioning: `install.ps1` (new), `scripts/ensure-data-key.ps1` (old; also run by `update.ps1`); both are in `verify-release-archive.sh`'s must-exist list.
 - **Key rotation (215):** `rotate_secrets_cli --parts data-key` (by name only): checks every value opens, re-encrypts in one transaction, commits only after `.env` is replaced, rolls back on failure. After `apply` the OLD `.env` no longer opens health conditions; keep the old `.env` with older backups.
 - **Bell reminders** (`components/Common/useSetupReminders.tsx`, dialogs in `NotificationBell.tsx`; administrators only): `dataKey` (orange no key, red unreadable; `GET /system/data-protection` returns `key_configured`, `plain_count`, `unreadable_count`, `active_admin_count`; counts photos), `secondAdmin` (exactly 1), `plainHttp` (non-localhost `http:`, snooze 14 days), `backupStale` (orange 3 days, red 7 days or none; `BACKUP_STALE_DAYS`/`BACKUP_URGENT_DAYS`), `update` (only while the watcher is fresh). Permission `system.status` is admin-only (`ADMIN_ONLY` in `test_rbac.py`). Bell panel 25 rem; severity colors red / amber / blue with `data-severity` values unchanged.
 - **Sign-in:** per-account lockout (5 failures, 15 min) plus per-address limit (`core/login_throttle.py`, 20 per 15 min, 429). Default password `ChangeThisPassword` (`core/security.py` and `frontend/src/config/site.ts` must stay equal). Every authenticated route refuses a temporary-password user except `GET /users/me`, `PATCH /users/me/password`, the preferences endpoints and `POST /login/logout` (`test_temporary_password.py` `EXEMPT`).
-- **One account, one computer (259–264; decision 103):** newest sign-in wins. `user.active_session_jti` (migration `a2f6c9e4b731`, never in `UserPublic`) is set in `_finish_login` (also MFA); `get_current_user_allow_temporary` answers 403 `signed_in_elsewhere` for another `jti` when `SINGLE_SESSION_PER_ACCOUNT` (default true; NULL = no limit until next sign-in). Frontend `isSignedInElsewhere()` (`lib/queryClient.ts`) → `/login?elsewhere=1`. `compose.yml` true; `compose.override.yml` and `tests/conftest.py` off (browser tests share one admin; developers set it false, `docs/07` sections 8 and 9; `tests/test_single_session.py` turns it on). To simulate a pre-migration account clear the jti with a real `update(User)` then `expire_all()`. `_replaces_live_session()` logs `auth.session_replaced` (old jti not revoked and previous `auth.login` younger than `ACCESS_TOKEN_EXPIRE_MINUTES`). Open: owner may prefer "refuse the second sign-in".
+- **One account, one computer (259–264; decision 103):** newest sign-in wins. `user.active_session_jti` (migration `a2f6c9e4b731`, never in `UserPublic`) is set in `_finish_login` (also MFA); `get_current_user_allow_temporary` answers 403 `signed_in_elsewhere` for another `jti` when `SINGLE_SESSION_PER_ACCOUNT` (default true; NULL = no limit until next sign-in). Frontend `isSignedInElsewhere()` (`lib/queryClient.ts`) → `/login?elsewhere=1`. `compose.yml` true; `compose.override.yml` and `tests/conftest.py` off (browser tests share one admin; developers set it false, `docs/05` sections 8 and 9; `tests/test_single_session.py` turns it on). To simulate a pre-migration account clear the jti with a real `update(User)` then `expire_all()`. `_replaces_live_session()` logs `auth.session_replaced` (old jti not revoked and previous `auth.login` younger than `ACCESS_TOKEN_EXPIRE_MINUTES`). Open: owner may prefer "refuse the second sign-in".
 - **Real sign-out:** `POST /login/logout` stores the token `jti` in `revokedtoken` until expiry; frontend `lib/endSession.ts`. Tokens last 8 hours; idle sign-out 30 minutes (`IDLE_MINUTES`, build-time).
 - **CSP:** `_content_security_policy()` in `main.py`; the one inline script in `index.html` is allowed by hash (a new inline script or outside resource needs a console check). `/docs` and `openapi.json` only when `FASTAPI_ENV == "development"`. CSV export is formula-safe (`core/csv_safe.py`, `csvSafe()`).
 - **HTTPS (220, decision 101):** default for new installs; an existing `.env` decides (re-running never switches an installed computer). `scripts/enable-https.ps1` (`-HttpsHost`, `-Off`; tests use `-EnvFile -EnvOnly`) changes only `COMPOSE_PROFILES`, `HTTPS_HOST`, `APP_BIND`, `FORWARDED_ALLOW_IPS`, saves `.env.before-https-<time>`, restarts, opens ports 443/80, runs `export-https-root.ps1`; `trust-office-https.ps1 -CertFile` on each computer. Behind Caddy keep `FORWARDED_ALLOW_IPS=*`.
 - **Not done on purpose:** backend container runs as root (a safe design: start as root, fix `/backups` ownership, drop to an unprivileged user with `setpriv`; deliver only after a build test on the second laptop). No bell reminder for the `.env` USB copy. 23 `bun audit` advisories need major upgrades; `pip-audit` clean.
 - **Office side:** second administrator, two-factor for everyone who can push to `Production`, a proven restore (needs `.env` with the data key), who reads the Activity Log.
 
-## UI rules from patches 278–305
+### UI rules from patches 278–305
 - **New Issuance steps (297, 302, 303):** `blockDone(fields, roots)` in `NewIssuanceDialog.tsx` checks a block only with a chosen resident and closed resident form (`residentDone`), all required boxes filled, no errors, not empty, valid date (`issueDateValid`, `earliestIssueDate()`..today) and no rule issue under its roots (`hasRuleIssue`, silent `issuanceInputSchema.safeParse`). `photoDone` needs resident chosen and form closed. Step 1 is checked from the start by design. Specs `issuance-steps-officials-modal` (all eight types), `issuance-step-checks`.
 - **Add Official (297, 326):** position is the shared `Select` (`official-position`, `searchable={false}`), whose list is `floating` (placed from the button, so the pop-up edge no longer cuts it off); the pop-up has two `ModalSection`s (details, term of office) and a one-line elected/appointed hint.
 - **Accent colours (296, 297, 304):** default `purple` (`DEFAULT_PREFERENCES.accent`, `UserPreferences.accent`); `ACCENTS` order = swatch order (purple first, navy fourth). `applyAppearance` always sets `html[data-accent]`; `index.html` has `data-accent="purple"` (never edit its inline script without updating the CSP hash). **Navy is the `:root` colour with no hue rule** (`:where(:not([data-accent="navy"]))`); others derive from `--accent-hue`. Saved preferences are kept; never-saved accounts get purple. Dark blend: per-accent `--dk-s` (surface) and `--dk-p` (button/brand) chroma in `index.css` (navy, slate untouched; lightness unchanged; white on primary ≥ 5.58:1). A new accent needs `lib/preferences.ts` and `index.css` equal, plus its two numbers.
@@ -36,7 +212,7 @@ Moved here from the development handover (patch 325) so the handover stays short
 - **Table layouts (decisions 107–109):** Records fits 1280 px with real-sized data; `@container/records`: 59rem+ full table, 47–59rem hides Civil status and Occupation, under 47rem cards. Archived, Barangay IDs, Issuance History, Officials and Activity Log (321) use `lib/cardTable.ts` (cards under 59rem). A new wide list with a sticky Actions column should use it and be added to `table-fit.spec.ts`; **re-run `table-fit.spec.ts` (English and Filipino) after any column, button or heading change.**
 - **Static checks must stay clean:** `mypy app`, `ty check app` (`error-on-warning = true`), Ruff 0.16.9 (`check`, `format --check` on `app scripts tests`), Biome (`src`, `tests`), all three `tsc` configs (`tsconfig.json` also covers `tests/`: ES2020, so no `.at()`). Raw SQL: `session.connection().execute(text(...))`; `delete/update/select`: `session.exec`. `.gitattributes`: `frontend/** text eol=lf`, `*.png -text`.
 
-## Server-side sorting and report tables (314–316, 322)
+### Server-side sorting and report tables (314–316, 322)
 - **Server sort pattern:** the list endpoint takes `sort_by` (a whitelist, unknown value = 422) and `sort_dir` (`asc|desc`); empty values last; ties keep a fixed order; no `sort_by` = the old default order. Frontend `useServerSort(columns)` in `lib/useSort.ts` (same click cycle; `by`/`dir` go in the query and its key; `sort.key` resets to page 1; rows rendered as received). `types.gen.ts` was hand-edited for these parameters (a real regeneration should change nothing). Each new sorted list needs a backend test that the sort covers the whole result, not one page, and a mocked spec whose mock answers in an odd order.
 - **Activity Log (314):** `GET /activity/` `occurred_at|actor_email|action|module|record_id|outcome`, ties `occurred_at desc, id desc`. Action sorts by the raw key, not the translated title (Filipino order can differ).
 - **Records and Archived (315):** `GET /residents/` `name|address|birthdate|sex|civil_status|occupation|archived_at|archived_by|archive_reason`, `_sorted_residents()`; ties lower(last), lower(first), id. Name = last then first; Address = street name, house number, purok; Archived by = user's full name, else e-mail.
@@ -44,7 +220,7 @@ Moved here from the development handover (patch 325) so the handover stays short
 - **Card tables (310–312, 321):** `lib/cardTable.ts` `cardTable` (cards below 59rem) and `wideCardTable` (container `wide-cards`, cards below 80rem, i.e. a table only from a box of 1280 px, about a 1600 px screen): Backup History and User Accounts use the wide one (their sticky Actions column otherwise covered Role, Status or the Check capsule). Officials (`min-w-[760px]`) and Activity Log (`min-w-[820px]`, user cell wraps, detail lines `max-w-[16rem]`, Outcome cell not sticky in card mode) fit 1280 px. Rows keep `role=row` in card mode. Specs: `users-cards`, `backup-phone-cards`, `table-fit`.
 - **Management Reports tables (322):** long names, e-mails, file names and reference numbers wrap (`wrap` = `[overflow-wrap:anywhere]`, `max-w-[14rem]` to `[18rem]` on Imports and Accounts cells); `min-w` floors issuances 600, purpose 480, utilization 560, expiring and accounts 640, imports 600; Imports uses `thTight`/`tdTight`. **No cards on purpose:** these tables are also printed (`printAll`, `report-printing`), and a container query would turn the Letter page into cards. Spec `reports-table-fit`.
 
-## UI rules from patches 250–258, 262, 265
+### UI rules from patches 250–258, 262, 265
 - **Dashboard (256, 272):** `Donut` in `PopulationOverview.tsx` is `size-36 sm:size-40`. A ring and its legend sit side by side only when the card's own width allows it, decided by a container query on the `@container` wrapper, never by the viewport: Gender `@[14.75rem]:flex-row` (then `@[20rem]` grid), Civil Status `@[19.5rem]:flex-row`. Measured row needs: Gender 233–249 px, Civil Status 297 px (English) to 337 px (Filipino). Do not lower a threshold without re-running `dashboard-legend-fit.spec.ts`; at 1536 px Filipino Civil Status labels wrap to two lines inside the row (fits, by design).
 - **Dialogs and popups (257, 262):** `ui/dialog.tsx` `DialogContent` is `w-[calc(100%-2rem)] max-w-[calc(100%-2rem)]`; a width class must still be `sm:max-w-*`. `InfoDialogs.tsx` `widths.lg` = `sm:max-w-5xl` for Get help, Learn more, Terms, Privacy, Dev Note, About, Shortcuts (Version stays `md`); `HelpGroup` body is a two-column grid (non-`section` children `col-span-2`, so `applyHelpFilter` still works). Get help search (`HelpSearch`, `help-search`, English only): a topic is a `section` or `li` not nested in another, so keep each help topic in a `Section` or `Problem`; admin topics sit inside `isAdmin`; if an input rule changes update "Find a resident" and "Add or edit a resident".
 - **Phone layout (275, 277):** footer hints wrap at 390 px; the settings tab row has a right-edge fade (`settings-tabs-fade`, decoration only, `pointer-events: none`). `phone-layout.spec.ts` allows 2 px when comparing the fade edge to the row, because the pop-up may still be settling.
@@ -56,37 +232,37 @@ Moved here from the development handover (patch 325) so the handover stays short
 - **Password re-entry (253):** `restore-request` and `download` in `routes/backups.py` need `X-Confirm-Token` (`_confirmed(scope)`, `check_confirm_token` in `api/deps.py`) from `POST /login/confirm-password` (`CONFIRM_SCOPES` in `core/security.py`: `backup.restore`, `backup.download`; JWT `purpose=confirm`, one scope, `pwdv`, 120 s). Wrong password: 400, counts toward the 5-failure lock, audit `auth.confirm_failed`. A new risky action adds its scope, `ConfirmPasswordRequest`, a `_confirmed(...)` dependency and a client regeneration. Frontend `ConfirmPasswordDialog.tsx`; `handleApiError` must NOT sign out on `password_confirmation_required`. Report/issuance exports are not gated on purpose.
 - **Records table (265, 274):** cells `px-2`, Address cell wraps to two lines (`line-clamp-2`, `max-w-[8.5rem]`), Occupation `max-w-[5rem]`, row-button icons `max-2xl:hidden`, `RowActions compact` (gap 1.5, button `px-2.5`). Needs 900 px (English) / 929 px (Filipino) of its 972 px box at 1280 px. `table-fit.spec.ts` uses long street names and a long name and also tries Records at 1264 px; a mock with short addresses proves nothing. Re-run it if a column or button label grows.
 
-## Speed (patches 221, 255)
+### Speed (patches 221, 255)
 - **Back end (221):** fast (3–10 ms per endpoint, dashboard ~100 ms; Argon2 ~200 ms, deliberate, do not weaken). `field_crypto` streams photos; `protection_status_cached()` 300 s per worker (tests set 0). `main.py`: `CompressTextOnly` (gzip ≥ 1 KB; skips images, fonts, zip, `.enc`, `/photo`, `/api/v1/backups/`); hashed `/assets/` (`_HASHED_ASSET`) one-year `immutable` (keep fixed names out), HTML `no-cache`; `/vision/selfie-segmentation/*` cached a day only for a 200 non-HTML answer. `tests/test_speed_helpers.py`.
 - **Front end (255):** `lib/queryClient.ts` holds `queryClient`, `handleApiError`, `CURRENT_USER_KEY`, `currentUserQueryOptions` (`staleTime` 60 s), `loadCurrentUser()` (route guards; reads `/users/me` directly and must NOT use `fetchQuery`, whose 401 triggers a hard reload to `/login` and loops `login.spec.ts`) and `clearCurrentUser()`. `hooks/useDeferredStart.ts` (1000 ms) gates the bell query, `useSetupReminders`, `useDataProtection`. `routes/_layout/index.tsx` exports `dashboardQueryOptions(period)` and a prefetching `loader`. `main.tsx`: `defaultPreload: "intent"`, `defaultPendingMinMs` 120.
 - **Test rules learned:** measure a pop-up only after `waitUntilSettled(dialog)` (`tests/utils/settled.ts`); wait for the row and use `exact: true` ("Restore" matches "Prepare Restore"); after `goto`/`reload` wait for the User menu and page button before pressing keys; let pop-up motion settle or allow tolerance in geometry checks; measure text with `Range.getClientRects()` (`dashboard-legend-fit.spec.ts`), not element boxes; shared-admin specs (`login`, `idle-sign-out`, `user-settings`, `preferences`, `interactions`, `two-factor-banner`) clash in parallel: judge failures with `--workers=1` on a fresh database.
 - **Not done, by value:** (1) Activity Log queries: measured, no index yet (decision 104). (2) First visit loads ~25 tiny chunks. (3) Suspected: `GET /backups/` and `/system/update` read the shared folder, slow on Docker Desktop for Windows; ask the owner when slow sign-ins happen and which page. No other indexes or tuning before that.
 
-## Updates
+### Updates
 - Files in the shared `backups` folder connect the container to Windows: `update-state.json` (`up_to_date|available|updating|failed`), `update-watcher.json` (heartbeat 20 s), `update-request.json` (from `POST /system/update/request`). `scripts/update-watcher.ps1` (task "Mayondon Auto Update", at log-on) installs only in the night window (`-NightFrom` 02:00, `-NightHours` 3), checks GitHub every 3 hours, runs `auto-update.ps1 -Now` on a request. `auto-update.ps1` installs only what `Production` points to. `MAYONDON_CLOCK` and `MAYONDON_WAIT_FACTOR` are set only by tests.
 - Installed version = `.installed-commit` (only `auto-update.ps1` writes it), else `full` in `frontend\build-info.json`; ignored if equal to `failed_sha`. Not seen: GitHub's own archive zip filling `export-subst`.
 - Backend `routes/system.py` (`GET /system/update`, `POST /system/update/request`; 409 when the watcher is not running, nothing waiting or already updating), `core/update_state.py`, permission `system.update`, audit `system.update_requested`. Frontend `components/Updates/` (footer Close `data-testid="update-close"`).
 - `update.ps1` tags `backend:previous` only from a healthy backend; the way back is `docker tag backend:previous backend:latest` + `up -d --no-build --force-recreate backend`; after a healthy update it prunes images. For USB updates build the folder with `git archive`. The first hop from an old install still runs the old `update.ps1`. Open: whether 02:00–05:00 suits the barangay; no staff notice that the program is updating.
 
-## Release archive and Docker
+### Release archive and Docker
 - **Archive (decisions 70–86):** `.gitattributes` is an allowlist (`* export-ignore`, then `-export-ignore` for what ships); the office gets program files only (no `docs/`, `README.md`, `LICENSE`, `sample_data_cli.py`, alembic `README`/`script.py.mako`, `test-backup-restore.ps1`). A new top-level file or one needed outside an allowed folder must be added there. Operator CLIs (`backup_cli`, `audit_cli`, `account_recovery_cli`, `rotate_secrets_cli`, `import_barangay_ids_cli`, `duplicate_report_cli`) and `api/routes/private.py` ship on purpose. `sh scripts/verify-release-archive.sh --build` checks it (reads `HEAD`; a new office script goes into its must-exist list). `scripts/prune-release.ps1` runs after `update.ps1 -From` and never touches `.env*`, `backups\`, keys, certificates, dumps, `.installed-commit`, `node_modules`, `.venv`, `__pycache__`, `backend\app\frontend`. Nothing an operator sees may point to `docs/…`.
 - **Docker/Compose:** `backend/Dockerfile` uses `python:3.14-slim` (a dependency without a Linux wheel needs a build stage) and `bun install --frozen-lockfile` (after a frontend dependency change run `bun install` and commit `bun.lock`). `.dockerignore` keeps `frontend/tests`. `INSTALL_DEV_TOOLS` defaults `false`; `compose.override.yml` sets `true`; never run tests or linters in the office image. `compose.yml` `x-logging` (10 MB × 3) on `db`, `backend`, `caddy` (a new service needs `logging: *default-logging`); `db` `stop_grace_period: 60s`; `no-new-privileges:true` on `db` and `backend`. CI `release-archive.yml` runs the verify script, `test-prune-release.sh` and an archive-only stack test (it rewrites `.env` with `sed`; keep the `KEY=` lines of `.env.example`).
 - **Script tests:** `bash scripts/test-office-scripts.sh` and `bash scripts/test-auto-update.sh` (~35 s; fake GitHub, `docker`, `robocopy`); both need `pwsh`. If a script changes its `docker` calls, update the fake in both.
 
-## Deployment and data safety
+### Deployment and data safety
 - Office deployment: offline LAN, Windows 10/11, Docker Desktop; the office computer is an installed copy, not a clone. Generate new secrets per installation; **never copy `.env` between computers**; restore only from a verified encrypted backup.
 - Backups use public-key encryption when `backups/backup-public.pem` exists; the private key and passphrase are separate, never committed, never in `.env`, never in chat. The restore script stages the key and backup under `backups/` and removes plaintext in a `finally`.
 - Keep branch protections; accounts that can push to `Production` should use two-factor. The repository is public: two Word certification templates with real names still sit in history (blank copies exist since 194; remove the originals only with the owner's say-so). Do not delete, rewrite history or assume a committed database dump is safe without inspection. Synthetic data only in development and tests.
 - **Backups (228, 233, 234):** `create_backup` records a failure unless the file is in the folder after the move; page warns when a recorded backup has no file; "last backup"/`daysSinceGoodBackup` ignore `file_exists` false. `verify_backup` leaves status alone for an unseen file (`MISSING_FILE_MESSAGE`); `heal_missing_file_failures()` (in `GET /backups/`) restores rows failed only for that. Verify shows only for `ok` + `file_exists`. Suspected cause: Docker Desktop file sharing (unproven). **Open:** if "File no longer in the backup folder" shows, note the time and run `docker compose -f compose.yml exec backend ls /backups`. Premigrate files not listed by design.
 
-## Deceased residents (327; decision 117)
+### Deceased residents (327; decision 117)
 - `residents.status` is `active|archived|deceased`. **Never test `== "archived"` to mean "not usable"**: use `!= "active"` or handle both. A new list, count or report of residents or their documents must decide what it does with `deceased` (counts use `active`; `expiring_records` and `GET /barangay-ids/` leave deceased out). `_refuse_frozen()` and `_require_active()` are the guards; everything that changes a resident or issues to them locks and re-reads the row first (`_locked_or_404`, `issue()`, the masterlist update), and an `async` route does that in `run_in_threadpool` (a lock wait on the event loop can hang the server). The Barangay ID log import leaves deceased matches out.
 - `resident_deaths` rows are never updated except to void them; correct = void + new row (flush the void first, partial unique index `uq_resident_deaths_current`). `status = deceased` exactly while one row is in force; change both only in `routes/residents.py`. Permission `records.deceased` (admin only). Audit `resident.death_record|death_correct|death_void`; details hold codes and field names, never the date or note. Downgrading the migration is refused while rows exist.
 - **No cause of death**, also not as a hint to type it into `source_note` (it is returned in lists and not encrypted).
 - **Screen (328):** Records has a **Deceased** tab for everyone (`DeceasedResidentsView.tsx`, server sort `death_date|death_evidence|death_recorded_by`; age at death is computed, not sortable). Only administrators see Record death (row menu of an active resident and profile footer), Correct death record and Void death record (row menu and profile footer of a deceased one). `RecordDeathDialog.tsx` is a plain dialog with no password step (like Archive; decision 117): date known to day, month, year or not at all, Reported/Verified, optional source note (500 chars, no `<>` or line breaks), a reason when correcting, and Save stays disabled while nothing changed. `lib/deaths.ts` repeats the server's date rules and must stay equal to them. A void asks for a reason in `ConfirmDialog`. A deceased profile shows `deceased-banner`, a Death record section, no running age and no Edit; New Issuance blocks anything but `Active`. Never add a cause-of-death field to this dialog. Specs: `deceased-records.spec.ts`, `table-fit`, `selection-no-shift-tables` (Deceased is tab 2, Barangay IDs tab 3), `residents-sort-server`.
 - **Reports (329):** `GET /reports/deaths?period=` (admin, `core/death_queries.py`) returns counts only: total, Verified/Reported, sex, age group (the dashboard's five plus "unknown"), purok (only puroks with a death, plus "not recorded"), and two lines for deaths it cannot place. **Period placement rule:** a day-exact death counts in every period containing the day; a month-only date (stored as the 1st) counts in `month`, `quarter`, `3months`, `6months`, `year`, `overall` when that 1st is inside the period, never in `today` or `week`; a year-only date (stored as 1 Jan) counts only in `year` and `overall`; no date is in no period (`date_unknown`). A month or year date too general for the chosen period but overlapping it is shown as `date_too_general`, not counted. Age group only for a day-exact death with a birthdate (the profile rule). Voided records are never counted. No name, date, note or birthdate leaves the module (test checks the JSON). `records-overview` has `residents_deceased`; no screen reads it yet. The Management Reports Deaths type (`deathRows()` in `reports.tsx`, shared by table and saved files, always English) has no pagination and uses the tight padding so the counts show on a phone. Specs: `reports-deaths.spec.ts`, `reports-table-fit.spec.ts` (seven types). `sample_data_cli` records about 1 resident in 40 as deceased, after the resident loop.
 
-## Issuance, printing, dashboard
+### Issuance, printing, dashboard
 - **Print fonts and drafts (333):** a template field may set `font: "label"` (`LABEL_FONT` in `overlayStyles.ts`, used by `PrintOverlay` and `renderSheets`) or `font: "note"` (Arial 10 pt regular, the Indigency Addressed-to line, no colon, as in `Clearance Issuing.xls`); the default is the value font. Indigency SECTOR = `sectorLabel` + `sectorColon` (label font) + `sector` (value font); empty sector prints none. A saved draft never changes document type on the server, so `NewIssuanceDialog` deletes a draft whose type differs from the form (`dropStaleDraft`, `draftTypeRef`) before saving or issuing; correction drafts are never swapped.
 - **Issuing:** footer Cancel / Save draft and close / **Issue and Print** (`issue-submit`; Barangay ID has no template, so "Issue"). Success screen `issue-success`. Save as PDF/Word is the filled form as a page image (`lib/print/exportDocument.ts`, `renderSheets.ts`, `useExportIssuance.ts`); audit `POST /issuances/{id}/printed` with `mode` `pdf|docx`. History row reads **View | Edit | Print | ⋯** (281): Edit (blue) is Correct & edit for an issued row (voids the original) and Continue draft for a draft; Print (violet) only for issued rows and opens `PrintModeDialog.tsx` (Data only / Form and data, remembered); the menu holds Export (`IssuanceExportDialog.tsx`, Word or PDF), Archive, Restore, Void issuance, Discard draft (order pinned by `history-print-buttons.spec.ts`). Same-day duplicate needs `confirm_duplicate`. Printing an issued document must call `POST /issuances/{id}/printed`. `usePrintIssuance` keeps `busy` until the print dialog closes (released in `finally`; 500 ms timer fallback because `requestAnimationFrame` never fires in a background tab).
 - **Print pages and the `body *` rule:** `routes/_layout/issuances.tsx` injects `@media print { body * { visibility: hidden !important } }` for its own form overlay, so **any other print-only portal must force `visibility: visible !important` on itself and its children** (the Utilization Cert. does, patch 249).
@@ -108,5 +284,3 @@ Moved here from the development handover (patch 325) so the handover stays short
 - **Versioning:** version = `frontend/package.json` `version` (`0.1.0`, bump by hand at a release); Release = commit from `build-info.json` (a clone shows "Development copy").
 - **Users:** `POST /users/` returns `UserCreated` (`password_emailed`); the default password is emailed only when SMTP accepts, otherwise a one-time hand-over screen; the API never returns it. Jobseeker witness is set by the server from the issuing user; "Certified by" fills from initials (`lib/userNames.ts`).
 - **Other:** `cryptography` is 50.x (`>=50,<51`). `records.familySector.*` strings are unused and kept on purpose. `latestQuery` in `IssuanceHistory.tsx` returns `?? null` (React Query v5). Mock API `issuanceApi.mock.ts` uses deterministic ids and must not read lookups by position.
-
----

@@ -10,7 +10,7 @@
 # normally started by that sign-in, so a backup before sign-in cannot reach Docker anyway.
 # -StartWhenAvailable runs a missed backup as soon as the user is back.
 # -RunWhetherLoggedOn asks for the Windows password and runs the task without a sign-in;
-# it only works if Docker Desktop is also running then (see docs/11-Host-Checks.md).
+# it only works if Docker Desktop is also running then (see docs/08-Host-Checks-and-Testing.md).
 
 param(
     # Time of day, 24-hour, for example 17:00.
