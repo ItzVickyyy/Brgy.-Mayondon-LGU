@@ -15,7 +15,7 @@
 #
 # The task installs only the commit that the branch given by -Ref (default
 # "Production") points to. That branch holds approved releases only (docs/07
-# section 4); the team creates it on purpose with "git push origin master:Production"
+# section 2); the team creates it on purpose with "git push origin master:Production"
 # when a version is approved. Until it exists the task finds nothing to install.
 # Pointing -Ref at "master" would put every unreviewed change on the real computer.
 #

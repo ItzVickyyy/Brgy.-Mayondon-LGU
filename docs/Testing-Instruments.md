@@ -1,16 +1,28 @@
-# Instrument A — Test Case Form
+# Testing Instruments
+
+Working files for the two instruments the Final Project Guide requires in Week 16 (testing and technology transfer; D-07): **Instrument A**, the Test Case Form filled in by the group, and **Instrument B**, the User Evaluation Survey filled in by the client and real users. Scope and grading context: [01](01-Project-and-Scope.md) section 8; open items in [08](08-Open-Decisions.md) (D-07, D-41).
+
+**Rules**
+- Use **fictional data only**. Never put real resident data, passwords, tokens, two-factor codes, recovery answers or backup keys in a test case, result or screenshot.
+- Leave **Actual result** and **Pass/Fail** blank until the test is really run; never pre-fill. A test that was not run is not a pass.
+- Fix every failed test, retest, and record both results; keep failed attempts as history. Record each defect wherever the team tracks them (the repository's bug log was removed Nov 1, 2026) and reference it in Remarks.
+- The starter cases come from the Guide plus the safeguards the project added; the Guide is the authority, so correct these files if they differ.
+- Host, backup, restore, network and reboot checks have their own step-by-step sheet, [11-Host-Checks.md](11-Host-Checks.md); copy each result into Instrument A.
+- Automated tests (backend `pytest`, frontend checks, CI) show that the code still behaves as written. They do **not** replace Instrument A, which is a hand test of the running system by a person.
+
+---
+
+## Instrument A — Test Case Form
 
 Filled in by the group. Columns follow the Guide: test no., feature/module, test steps, expected result, actual result, pass/fail, remarks.
 
 **Status:** starter cases only. **No test has been run.** Steps and expected results are drafts to adapt to the screens as they now exist and to the client-approved fields. Fictional data only.
 
-Last updated: November 18, 2026
-
 Environment for each run (fill in when testing): date/time (Asia/Manila) · tester · branch and commit · host and browser · internet connected or not · seeded fictional data or a clean database.
 
 Roles used below: **Admin** is the System Administrator; **Staff** is a staff account. Whether the Admin/Staff split is approved is still open (D-10, D-25), so the expected results for Staff may change.
 
-## A. Starter cases from the Guide
+### A. Starter cases from the Guide
 
 | No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
 |---|---|---|---|---|---|---|
@@ -26,11 +38,11 @@ Roles used below: **Admin** is the System Administrator; **Staff** is a staff ac
 | A-10 | Responsiveness | Open main pages on a phone-width screen (375 px) | Pages usable; tables scroll or collapse | | | Desktop-first (D-29) |
 | A-11 | Logout | Log out, then open a protected page by URL or Back button | Redirected to login; protected data not shown | | | |
 
-## B. Additions required by the project's own safeguards
+### B. Additions required by the project's own safeguards
 
-These come from [../05-Roles-Security-and-Privacy.md](../05-Roles-Security-and-Privacy.md) and [../02-Requirements-and-Scope.md](../02-Requirements-and-Scope.md).
+These come from [05-Roles-Security-and-Privacy.md](05-Roles-Security-and-Privacy.md) and [01-Project-and-Scope.md](01-Project-and-Scope.md).
 
-### B1. Authentication and accounts
+#### B1. Authentication and accounts
 
 | No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
 |---|---|---|---|---|---|---|
@@ -41,7 +53,7 @@ These come from [../05-Roles-Security-and-Privacy.md](../05-Roles-Security-and-P
 | B-05 | Password recovery | Use "recover password" with the 3 security answers for a test account | New password accepted; one generic refusal when any answer is wrong; unknown e-mail gets the same kind of screen | | | Two-factor is still asked afterward |
 | B-06 | Sessions | Change a password, then use the old session or reset link | Old session and reset links stop working | | | |
 
-### B2. Authorization
+#### B2. Authorization
 
 | No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
 |---|---|---|---|---|---|---|
@@ -50,7 +62,7 @@ These come from [../05-Roles-Security-and-Privacy.md](../05-Roles-Security-and-P
 | B-09 | Authorization | As Staff, open the Backup and Restore, Activity Log and account-management pages by URL | Not available to Staff; nothing leaks in the page or the API reply | | | Per the access matrix in docs/05 |
 | B-10 | Notification bell | As Staff, open the bell after an admin changes that account | Staff sees only notices about their own account; no backups, imports or other people's accounts | | | |
 
-### B3. Data handling and issuance
+#### B3. Data handling and issuance
 
 | No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
 |---|---|---|---|---|---|---|
@@ -63,9 +75,9 @@ These come from [../05-Roles-Security-and-Privacy.md](../05-Roles-Security-and-P
 | B-17 | ID photo upload | Upload a valid image, then a disallowed file type and an oversized file | Valid image accepted; others rejected; nothing is executed | | | |
 | B-18 | Activity Log | Perform a sign-in, a record change and an issuance, then open the Activity Log as Admin | Each action appears with who and when; no passwords, codes or recovery answers are shown; rows cannot be edited or deleted | | | |
 
-### B4. Backup, offline use and restart
+#### B4. Backup, offline use and restart
 
-These need the real host. Step-by-step instructions and the result sheet are in [../11-Host-Checks.md](../11-Host-Checks.md); copy each outcome here.
+These need the real host. Step-by-step instructions and the result sheet are in [11-Host-Checks.md](11-Host-Checks.md); copy each outcome here.
 
 | No. | Feature / module | Test steps | Expected result | Actual result | Pass/Fail | Remarks |
 |---|---|---|---|---|---|---|
@@ -75,8 +87,88 @@ These need the real host. Step-by-step instructions and the result sheet are in 
 | B-22 | Offline use | Disconnect the internet, use the system from a second office PC over the LAN | Normal workflow works with no internet | | | Needs the real LAN (D-31, D-32) |
 | B-23 | Host restart | Reboot the host, sign in, wait for readiness | App and data come back with no data loss | | | Tests the D-34 plan |
 
-## C. Retest log
+### C. Retest log
 
 | Test no. | Failed on | Defect reference | Fixed in commit | Retest date | Retest result |
 |---|---|---|---|---|---|
 | | | | | | |
+
+---
+
+## Instrument B — User Evaluation Survey
+
+Answered by the client and real users after they try the system (Week 16). At least **[10]** respondents including the client; the number is unconfirmed (D-03), and who takes part is open (D-41).
+
+**Status:** respondents planned (see Participants; working plan of Nov 25, 2026, decision 106). **The 12 statements are still not in this repository and have not been written.** Copy them word for word from the Final Project Guide. Do not invent or paraphrase them.
+
+### Scale
+
+| Score | Meaning |
+|---|---|
+| 5 | Strongly Agree |
+| 4 | Agree |
+| 3 | Neutral |
+| 2 | Disagree |
+| 1 | Strongly Disagree |
+
+### Participants
+
+Working plan (decision 106, D-41). The client's names and the dates are still to be confirmed; the plan is not a client approval.
+
+| Respondent | Who |
+|---|---|
+| R1 | The client (the barangay head who signs the Certificate of Utilization) |
+| R2 | The administrative assistant |
+| R3–R8 | The six clerical staff, including the night-duty staff member |
+| R9–R10 | Two more barangay personnel the client names who would use or oversee the system |
+
+- **10 respondents**, the Guide's bracketed minimum (D-03). Fewer only with the instructor's agreement.
+- **The group never answers.** Its members built the system.
+- **When:** Week 16, after the training session, on the day of the try-out or the next day.
+- **How:** each person first uses the system with **fictional data** on the test computer (sign in, find a resident, issue and print a document, open a report, sign out), then fills in their own sheet alone, without discussing the answers. The group only helps if the person is stuck, and notes it.
+- Record the role and the date, never the person's name unless the barangay agrees (codes below).
+
+### Statements
+
+12 statements in five categories. Fill the text column from the Guide.
+
+| No. | Category | Statement (copy from the Guide) |
+|---|---|---|
+| 1–? | Functionality | |
+| ?–? | Usability | |
+| ?–? | Design | |
+| ?–? | Performance and Reliability | |
+| ?–? | Security | |
+
+The Guide decides how many statements fall in each category. Update the first column once it is copied.
+
+### Response sheet (one row per respondent)
+
+| Respondent | Role (e.g. clerk, admin assistant, barangay head) | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | S11 | S12 | Date |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R1 | client (barangay head) | | | | | | | | | | | | | |
+| R2 | administrative assistant | | | | | | | | | | | | | |
+| R3 | clerical staff | | | | | | | | | | | | | |
+| R4 | clerical staff | | | | | | | | | | | | | |
+| R5 | clerical staff | | | | | | | | | | | | | |
+| R6 | clerical staff | | | | | | | | | | | | | |
+| R7 | clerical staff | | | | | | | | | | | | | |
+| R8 | clerical staff | | | | | | | | | | | | | |
+| R9 | other personnel | | | | | | | | | | | | | |
+| R10 | other personnel | | | | | | | | | | | | | |
+
+Keep respondent names out of the repository if the barangay prefers; use codes.
+
+### Scoring
+
+Compute the mean per statement and per category. Interpret with:
+
+| Mean | Interpretation |
+|---|---|
+| 4.21 – 5.00 | Strongly Agree / Excellent |
+| 3.41 – 4.20 | Agree / Very Good |
+| 2.61 – 3.40 | Neutral / Good |
+| 1.81 – 2.60 | Disagree / Fair |
+| 1.00 – 1.80 | Strongly Disagree / Poor |
+
+Present the results in a table in the final report and explain what they mean. Do not fill in results before real respondents have answered.

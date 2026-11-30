@@ -13,7 +13,7 @@
 #
 # What it does:
 #   1. Asks GitHub which commit the APPROVED branch points to (default: "Production",
-#      the release branch of docs/07 section 4). Only that branch is ever installed,
+#      the release branch of docs/07 section 2). Only that branch is ever installed,
 #      never "master", so work in progress cannot reach the barangay computer.
 #   2. If that commit is already installed, or already failed here once, it stops.
 #   3. Otherwise it downloads exactly that commit as a ZIP into a temporary folder and

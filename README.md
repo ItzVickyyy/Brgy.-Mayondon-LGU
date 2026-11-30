@@ -13,7 +13,7 @@ Laguna State Polytechnic University – Los Baños Campus
 | [Justin Adrian P. Reboton](https://github.com/jOstin-7) | Backend Developer, Technical Writer |
 | [Jean Mervin G. Fajardo](https://github.com/JeanMervin) | Full Stack Developer |
 
-> **Status (November 1, 2026):** client interviews were conducted on October 19–20, and the Creative Brief is now final and was signed by the professor. The repository has an initial Docker-based self-hosted LAN path, but actual office deployment, offline workflows, backup/restore, security, automatic startup, and client-site operation remain unverified. See [06-Architecture-and-Deployment.md](docs/06-Architecture-and-Deployment.md), [02-Requirements-and-Scope.md](docs/02-Requirements-and-Scope.md), and [01-Project-and-Schedule.md](docs/01-Project-and-Schedule.md).
+> **Status:** the system runs from `master` and is released to barangay computers from the `Production` branch. Client interviews were held on October 19–20, 2026 and the Creative Brief is signed by the professor. The first real office installation, offline workflows, printing calibration and client sign-off are **not yet verified**. See [`docs/06-Architecture-and-Deployment.md`](docs/06-Architecture-and-Deployment.md), [`docs/01-Project-and-Scope.md`](docs/01-Project-and-Scope.md) and [`docs/README.md`](docs/README.md).
 
 ## Stack at a glance
 
@@ -27,7 +27,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) (Python environment and dependenc
 [Bun](https://bun.sh), and Docker for a local PostgreSQL database.
 
 For local development with separate backend/frontend terminals, follow
-[`docs/07-Developer-Guide.md`](docs/07-Developer-Guide.md) (section 9). For the proposed packaged LAN setup
+[`docs/07-Developer-Guide.md`](docs/07-Developer-Guide.md) (section 8). For the proposed packaged LAN setup
 that serves the frontend and API together, follow [`docs/06-Architecture-and-Deployment.md`](docs/06-Architecture-and-Deployment.md).
 The LAN deployment guide is a preparation guide, not proof of a verified client installation.
 
@@ -49,28 +49,14 @@ cd frontend && bun run lint && bun run build     # lint + type-check + build
 Read [`docs/07-Developer-Guide.md`](docs/07-Developer-Guide.md) for the full team workflow,
 branching strategy, review checklist, testing guidance, and developer roles.
 
-**Current branch policy (updated November 7, 2026):**
-- On November 7, 2026 `draft/admin-portal` was merged into `master` (pull request #9). **`master` now holds the application code and the documentation, and the Version 1 demo runs from it.**
-- `draft/admin-portal` is not ahead of `master`. Do not start new work on it unless the team decides to keep using it.
-- Until the team decides otherwise, make changes on a short-lived `feature/`, `fix/`, `docs/` or `chore/` branch cut from `master` and open a pull request.
+**Branches:**
+- `master` holds the application code and the documentation; make changes on a short-lived `feature/`, `fix/`, `hotfix/`, `docs/` or `chore/` branch cut from `master` and open a pull request.
+- `Production` is the release branch (capital P). Installed barangay computers update themselves from it, so only push tested, approved versions, never force-push it. See [`docs/07-Developer-Guide.md`](docs/07-Developer-Guide.md) section 2.
 - `Foundation` is frozen as a read-only reference. Do not commit to, rename or delete it.
-- `Production` is the release branch (capital P). Only push tested, approved
-  versions to it, never force-push it: installed barangay computers update
-  themselves from it. See
-  [`docs/07-Developer-Guide.md`](docs/07-Developer-Guide.md) section 4.
-
-**Planned branch policy after client approval and team review:**
-- `master` will be the integration branch for reviewed changes that pass the
-  required checks.
-- `Production` will contain only approved, tested releases intended for
-  deployment. Deployment remains unverified until the real hosting process is
-  tested.
-- Use short-lived `feature/`, `fix/`, `hotfix/`, `docs/`, and `chore/`
-  branches for individual tasks, with pull requests and teammate review.
 
 ### Database and API changes
 
-- Changed a model in `backend/app/models.py`? Create and inspect a migration:
+- Changed a model in `backend/app/models_*.py`? Create and inspect a migration:
   `cd backend && uv run alembic revision --autogenerate -m "what changed"`,
   then test it with `uv run alembic upgrade head`.
 - Changed an API route or schema? Regenerate the typed client with
@@ -83,7 +69,7 @@ branching strategy, review checklist, testing guidance, and developer roles.
 backend/    FastAPI app, database models, migrations, tests
 frontend/   React app (branding in src/config/site.ts)
 packages/   React Email templates for system emails
-docs/       Project, requirements, design, printing, security, deployment, developer guide, open decisions
+docs/       Project and scope, design, printing, security, deployment, developer guide, decisions
 scripts/    Client generation and test helpers
 ```
 

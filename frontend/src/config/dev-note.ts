@@ -1,6 +1,6 @@
 /**
  * People named in the "Dev Note" and "Get help" popups. Everything here comes from the project documents
- * (README.md, docs/01-Project-and-Schedule.md). Edit this file to add a person or change a role;
+ * (README.md, docs/01-Project-and-Scope.md). Edit this file to add a person or change a role;
  * the popups in components/Common/InfoDialogs.tsx read it and nothing else needs to change.
  */
 export type DevNotePerson = {

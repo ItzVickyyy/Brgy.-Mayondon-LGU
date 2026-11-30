@@ -1,8 +1,8 @@
 # 09 · Issuance Form → Database Map
 
-Maps every input in the **New Issuance** dialog to a proposed table and column, so the backend tables (not yet in `backend/app/models.py`) can be built straight from the form. Field names follow `frontend/src/components/Issuances/NewIssuance/schemas.ts`, which is the contract the mock API (`issuanceApi.ts`) already uses.
+Maps every input in the **New Issuance** dialog to its table and column. It is the **authority for the schema** (decision 26 in [10](10-Decisions-Already-Made.md)); the tables are built in `backend/app/models_*.py` with Alembic migrations. Field names follow `frontend/src/components/Issuances/NewIssuance/schemas.ts`.
 
-**Status:** proposal for team review, derived from the form and the client's sample documents. Required-field rules are still open **(D-14)**. Use synthetic data only. The gaps found in the database review were settled on Nov 5, 2026: see *Settled design decisions* and *Tables the first draft did not define* below.
+**Status:** required-field rules are still open (D-14). Settled design decisions (Nov 5, 2026) are below. Use synthetic data only.
 
 ## Design rules the form follows
 
