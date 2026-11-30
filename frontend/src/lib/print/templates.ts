@@ -105,36 +105,40 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "BARANGAY_CLEARANCE",
     paperSize: "short",
     paper,
+    // Patch 357: every position below is where Excel prints the barangay's own Clearance Issuing.xls (sheet BRGY CLEARANCE) on the real pre-printed paper,
+    // measured from its print preview (Letter, 95 %, +/- 0.6 pt; docs/02 section 4.1). `y` = baseline - 0.873 x size (the rule the old rows already followed:
+    // label baseline - 9.6 at 11 pt); sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4). The page image clearance-0.png comes from the Word form and does NOT
+    // match this paper (name 28 pt, date 21 pt, CTC block 14-18 pt lower on the paper), so it is no guide for Clearance values.
     fields: [
-      date(199),
-      { key: "name", x: 135, y: 308.3, w: 255 },
-      { key: "address", x: 135, y: 324.1, w: 255 },
-      { key: "age", x: 135, y: 340 },
-      { key: "birthdate", x: 135, y: 355.8 },
-      { key: "birthplace", x: 135, y: 371.7, w: 255 },
-      { key: "civilStatus", x: 135, y: 387.5 },
-      { key: "purpose", x: 135, y: 418.8, w: 255 },
-      // Clearance Issuing.xls: the note is Arial Narrow bold 14 pt in red (FF0000), REMARKS Cambria bold 14 pt; both sit on the lines below PURPOSE.
+      { key: "date", x: 451.7, y: 221, w: 200, align: "center", size: 11.4 }, // the xls right-aligns at x 525.7; the field has no right align, so it is centred on that date's middle
+      { key: "name", x: 153, y: 337, w: 235, size: 11.4 },
+      { key: "address", x: 153, y: 352.3, w: 235, size: 10.5 },
+      { key: "age", x: 153.8, y: 366.8, size: 11.4 },
+      { key: "birthdate", x: 153.8, y: 381.3, size: 11.4 },
+      { key: "birthplace", x: 153, y: 395.8, w: 235, size: 11.4 },
+      { key: "civilStatus", x: 153, y: 410.3, size: 11.4 },
+      { key: "purpose", x: 153, y: 442.6, w: 255, size: 10.5 },
+      // The note is Arial Narrow bold 14 pt in red (FF0000), REMARKS Cambria bold 14 pt (xls); both sit on the lines below PURPOSE.
       {
         key: "purposeNote",
-        x: 135,
-        y: 433,
+        x: 153.8,
+        y: 455.6,
         w: 320,
-        size: 14,
+        size: 13.3,
         font: "label",
         color: "#ff0000",
       },
-      { key: "remarks", x: 135, y: 448.5, w: 320, size: 14 },
-      // Bottom block: values go right of the colons at x 230.6 (measured on the page image of the barangay form).
-      // Width stops at x 393 so the values never run into the stamp box (x 400-580).
-      { key: "idType", x: 243, y: 608.9, w: 150, size: 11 },
-      { key: "idNumber", x: 243, y: 623.3, w: 150, size: 11 },
-      { key: "idPlace", x: 243, y: 637.7, w: 150, size: 11 },
-      { key: "idDate", x: 243, y: 652.1, w: 150, size: 11 },
-      { key: "orNumber", x: 243, y: 666.8, w: 150, size: 11 },
+      { key: "remarks", x: 154.7, y: 472.6, w: 320, size: 13.3 },
+      // Bottom block: the xls prints these five lines centred on x 284.6 (CTC, number, place, date, OR no.); the stamp box starts at x 362.8.
+      // The xls number is Arial 11 and the OR no. Arial 10 bold; the field fonts offer no Arial bold, so they print in Cambria Bold.
+      { key: "idType", x: 284.6, y: 619.2, w: 150, align: "center", size: 11.4 },
+      { key: "idNumber", x: 284.6, y: 637, w: 150, align: "center", size: 10.5 },
+      { key: "idPlace", x: 284.6, y: 649, w: 150, align: "center", size: 11.4 },
+      { key: "idDate", x: 284.6, y: 661.8, w: 150, align: "center", size: 11.4 },
+      { key: "orNumber", x: 284.6, y: 678.8, w: 150, align: "center", size: 9.5 },
     ],
-    stamp: { x: 400, y: 612, w: 180, h: 56 }, // right of the Valid I.D. block, below "DRY SEAL"
-    photo: { x: 402, y: 325, w: 82, h: 79 }, // inside the pre-printed photo box (x 400.8-485.4, y 324.3-405.3) so its border stays visible; thumbmark box and signature line stay blank
+    stamp: { x: 362.8, y: 625.8, w: 153, h: 43.4 }, // the xls box (visible ink)
+    photo: { x: 390.7, y: 355.5, w: 70.9, h: 68.2 }, // the xls picture (visible ink: x 390.7-461.6, y 355.5-423.7)
   },
   franchise: {
     id: "franchise",
