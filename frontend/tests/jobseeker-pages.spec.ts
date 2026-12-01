@@ -98,12 +98,13 @@ test.describe("First-Time Jobseeker: pre-printed Certification and page choice",
     )!
     const y = (key: string) =>
       certification.texts.find((t) => t.key === key)!.y
-    // Rule y on the paper (pt) minus 10.2 pt, minus the 1.5 pt lift of every Jobseeker value.
-    expect(y("name")).toBeCloseTo(253.5 - 10.2 - 1.5, 1)
-    expect(y("yearsNumber")).toBeCloseTo(273.6 - 10.2 - 1.5, 1)
-    expect(y("dayOrdinal")).toBeCloseTo(445.4 - 10.2 - 1.5, 1)
-    expect(y("witnessName")).toBeCloseTo(705.5 - 10.2 - 1.5, 1)
-    expect(y("date")).toBeCloseTo(773 - 10.2 - 1.5, 1)
+    // Patch 375: positions from the paper print at the right scale (text baseline about 1.5 pt above its rule), minus the 1.5 pt lift of every Jobseeker value.
+    expect(y("name")).toBeCloseTo(236.6 - 1.5, 1)
+    expect(y("yearsNumber")).toBeCloseTo(257.5 - 1.5, 1)
+    expect(y("dayOrdinal")).toBeCloseTo(429.9 - 1.5, 1)
+    expect(y("month")).toBeCloseTo(429.0 - 1.5, 1)
+    expect(y("witnessName")).toBeCloseTo(692.4 - 1.5, 1)
+    expect(y("date")).toBeCloseTo(757.4 - 1.5, 1)
     // The designation fits the 13 pt between the witness rule and its label (9 pt type).
     expect(
       certification.texts.find((t) => t.key === "witnessDesignation")!.size,
