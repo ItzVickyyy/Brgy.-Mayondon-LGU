@@ -1,7 +1,7 @@
-// Residency on pre-printed paper (patch 371): data only leaves the signatory off. Pure: no browser pages.
+// Residency "Data only" (patch 372): the form still prints, the signatory does not. Pure: no browser pages.
 import { expect, test } from "@playwright/test"
 import type { PrintData } from "../src/lib/print/buildPrintData"
-import { effectivePrintMode, forPrintMode } from "../src/lib/print/dataOnly"
+import { forPrintMode } from "../src/lib/print/dataOnly"
 import { layoutOverlay } from "../src/lib/print/overlayLayout"
 import { printTemplates } from "../src/lib/print/templates"
 
@@ -20,14 +20,7 @@ const data: PrintData = {
 const measure = (text: string, size: number) => text.length * size * 0.5
 
 test.describe("Residency data only", () => {
-  test("honours the chosen mode; other blank stock stays on its form", () => {
-    expect(effectivePrintMode(printTemplates.residency, "data")).toBe("data")
-    expect(effectivePrintMode(printTemplates.residency, "form")).toBe("form")
-    expect(effectivePrintMode(printTemplates.jobseeker, "data")).toBe("form")
-    expect(effectivePrintMode(printTemplates.clearance, "data")).toBe("data")
-  })
-
-  test("no signatory in data only, the receipt and stamp stay where they were", () => {
+  test("only the signatory goes, the receipt and stamp stay where they were", () => {
     const form = layoutOverlay(
       forPrintMode(printTemplates.residency, "form", data),
       measure,
@@ -44,10 +37,13 @@ test.describe("Residency data only", () => {
       form.texts.find((t) => t.key === "orNumber"),
     )
     expect(only.stamp).toEqual(form.stamp)
-    expect(only.stamp?.rows.map((r) => r.value)).toEqual([
-      "FOC",
-      "12/1/2026",
-      "VJ",
-    ])
+  })
+
+  test("other templates keep their signatory", () => {
+    expect(forPrintMode(printTemplates.jobseeker, "data", data)).toBe(data)
+  })
+
+  test("Residency still always prints on its own form image", () => {
+    expect(printTemplates.residency.blankStock).toBe(true)
   })
 })

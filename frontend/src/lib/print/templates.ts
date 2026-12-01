@@ -64,8 +64,8 @@ export type PrintTemplate = {
   paper: { widthPt: number; heightPt: number }
   /** True for a form that is not pre-printed stock (Residency, First-Time Jobseeker): it always prints with the blank form image, never as values only. */
   blankStock?: boolean
-  /** Residency (patch 371): the barangay also prints it on pre-printed paper, so a chosen "Data only" is honoured and the signatory is left off (the signature and name are already on that paper). */
-  dataOnlyPaper?: boolean
+  /** Residency (patch 372): it always prints its form image (letterhead, labels, footer); when "Data only" is chosen the signatory is left off, because the paper the barangay uses already carries the signature and name. */
+  unsignedDataOnly?: boolean
   fields: PrintFieldBox[]
   marks?: PrintMarkBox[]
   photo?: PrintPhotoBox
@@ -314,7 +314,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     paperSize: "short",
     paper,
     blankStock: true,
-    dataOnlyPaper: true,
+    unsignedDataOnly: true,
     fields: [
       ...residencyBodyLines(),
       {

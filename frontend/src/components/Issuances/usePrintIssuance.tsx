@@ -6,7 +6,7 @@ import { PrintOverlay } from "@/components/Issuances/PrintOverlay"
 import { printMessage } from "@/lib/issuanceLabels"
 import type { PrintData } from "@/lib/print/buildPrintData"
 import { getFieldOffsets, getOffset } from "@/lib/print/calibration"
-import { effectivePrintMode, forPrintMode } from "@/lib/print/dataOnly"
+import { forPrintMode } from "@/lib/print/dataOnly"
 import { formBackgrounds } from "@/lib/print/formBackgrounds"
 import { loadPrintData } from "@/lib/print/loadPrintData"
 import { getPrintMode, type PrintMode } from "@/lib/print/printMode"
@@ -85,10 +85,8 @@ export function usePrintIssuance(): {
         if (!result.ok) return printMessage(result.message, t)
         // A form that is not pre-printed stock always prints on its own blank form image: values alone on white paper would be an unfinished page.
         const template = printTemplates[result.data.templateId]
-        const printMode: PrintMode = effectivePrintMode(
-          template,
-          chosen ?? getPrintMode(),
-        )
+        const wanted: PrintMode = chosen ?? getPrintMode()
+        const printMode: PrintMode = template.blankStock ? "form" : wanted
         // The Activity Log must know about every print, so a print that cannot be recorded does not start.
         try {
           await IssuancesService.recordPrint({
@@ -101,7 +99,7 @@ export function usePrintIssuance(): {
         await new Promise<void>((resolve) => {
           done.current = resolve
           setMode(printMode)
-          setData(forPrintMode(template, printMode, result.data))
+          setData(forPrintMode(template, wanted, result.data))
         })
         return t("issuances.printing.notices.opened")
       } catch (error) {

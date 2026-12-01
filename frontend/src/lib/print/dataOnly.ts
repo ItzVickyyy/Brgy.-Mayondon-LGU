@@ -2,23 +2,15 @@ import type { PrintData } from "./buildPrintData"
 import type { PrintMode } from "./printMode"
 import type { PrintTemplate } from "./templates"
 
-/** The mode a template really prints in: blank stock always prints its form image, unless the template also runs on pre-printed paper (Residency, patch 371). */
-export function effectivePrintMode(
-  template: Pick<PrintTemplate, "blankStock" | "dataOnlyPaper">,
-  wanted: PrintMode,
-): PrintMode {
-  return template.blankStock && !template.dataOnlyPaper ? "form" : wanted
-}
-
 const SIGNATORY_KEYS = ["signatoryName", "signatoryPosition"]
 
-/** Data only on pre-printed paper: the signatory is already on the paper, so it is not printed again. Other templates and the form mode are unchanged. */
+/** "Data only" on a template with `unsignedDataOnly` (Residency, patch 372): the form image still prints, but without the signatory. `wanted` is the mode the person chose, not the mode the template is forced to. Other templates and "Form and data" are unchanged. */
 export function forPrintMode(
-  template: Pick<PrintTemplate, "dataOnlyPaper">,
-  mode: PrintMode,
+  template: Pick<PrintTemplate, "unsignedDataOnly">,
+  wanted: PrintMode,
   data: PrintData,
 ): PrintData {
-  if (mode !== "data" || !template.dataOnlyPaper) return data
+  if (wanted !== "data" || !template.unsignedDataOnly) return data
   return {
     ...data,
     values: Object.fromEntries(
