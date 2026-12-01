@@ -78,7 +78,7 @@ def test_statement_is_refused_on_other_documents_and_when_too_long(
     )
     assert r.status_code == 422
     r = _residency(
-        client, staff_token_headers, res["id"], additional_statement="a" * 501
+        client, staff_token_headers, res["id"], additional_statement="a" * 1501
     )
     assert r.status_code == 422
 
@@ -108,3 +108,38 @@ def test_correction_keeps_the_statement(
     )
     assert r.status_code in (200, 201), r.text
     assert r.json()["additional_statement"] == "Kept in the correction."
+
+
+def test_a_long_certificate_body_is_saved_updated_and_read(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    """Patch 365: the column holds a whole certificate body (up to 1500)."""
+    res = _resident(client, staff_token_headers, street_id)
+    body = "Invented paragraph one. " * 25 + "\n\n" + "Invented paragraph two. " * 25
+    body = body[:1200].strip()
+    assert 1000 < len(body) <= 1200
+    r = _residency(client, staff_token_headers, res["id"], additional_statement=body)
+    assert r.status_code == 201, r.text
+    draft = r.json()
+    assert draft["additional_statement"] == body
+
+    url = f"{ISS}/{draft['id']}"
+    assert (
+        client.get(url, headers=staff_token_headers).json()["additional_statement"]
+        == body
+    )
+
+    longer = body + " More." * 50
+    assert len(longer) <= 1500
+    r = client.patch(
+        url, headers=staff_token_headers, json={"additional_statement": longer}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["additional_statement"] == longer
+
+    exactly = "b" * 1500
+    r = client.patch(
+        url, headers=staff_token_headers, json={"additional_statement": exactly}
+    )
+    assert r.status_code == 200, r.text
+    assert len(r.json()["additional_statement"]) == 1500

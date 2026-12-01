@@ -50,7 +50,7 @@ const detailsSchemas = {
   }),
   RESIDENCY: z.object({
     type: z.literal("RESIDENCY"),
-    additionalStatement: z.string().max(500).optional(),
+    additionalStatement: z.string().max(1500).optional(),
   }),
   INDIGENCY: z.object({
     type: z.literal("INDIGENCY"),

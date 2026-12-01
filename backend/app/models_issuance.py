@@ -214,7 +214,7 @@ class Issuance(SQLModel, table=True):
     )
     remarks: str | None = Field(default=None, max_length=500)
     # Certification of Residency only: the clerk's extra sentence.
-    additional_statement: str | None = Field(default=None, max_length=500)
+    additional_statement: str | None = Field(default=None, max_length=1500)
     signatory_official_id: uuid.UUID | None = Field(
         default=None, foreign_key="officials.id", ondelete="RESTRICT"
     )
@@ -722,7 +722,7 @@ class IssuanceCreate(SQLModel):
     issue_date: date | None = None  # default: today (Manila)
     purpose_id: int | None = None
     remarks: str | None = Field(default=None, max_length=500)
-    additional_statement: str | None = Field(default=None, max_length=500)
+    additional_statement: str | None = Field(default=None, max_length=1500)
     signatory_official_id: uuid.UUID | None = None
     identification: IdentificationIn | None = None
     payment: PaymentIn | None = None
@@ -756,7 +756,7 @@ class IssuanceUpdate(SQLModel):
     issue_date: date | None = None
     purpose_id: int | None = None
     remarks: str | None = Field(default=None, max_length=500)
-    additional_statement: str | None = Field(default=None, max_length=500)
+    additional_statement: str | None = Field(default=None, max_length=1500)
     signatory_official_id: uuid.UUID | None = None
     identification: IdentificationIn | None = None
     payment: PaymentIn | None = None
