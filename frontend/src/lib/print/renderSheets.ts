@@ -152,7 +152,23 @@ export async function renderSheets(data: PrintData): Promise<RenderedDocument> {
             : `bold ${item.size * SCALE}px ${item.font === "label" ? LABEL_FONT : item.font === "form" ? FORM_FONT : FONT}`
       context.textAlign = item.align === "center" ? "center" : "left"
       context.fillStyle = item.color ?? "#000000"
-      if (item.wordSpacing === undefined || !item.text.includes(" "))
+      if (item.runs) {
+        // Line with bold words (patch 370): piece by piece, the gaps widened when the line is justified.
+        let cursor = item.x * SCALE
+        for (const run of item.runs) {
+          context.font = `${run.bold ? "bold " : ""}${item.size * SCALE}px ${FORM_FONT}`
+          for (const part of run.text.split(/( )/)) {
+            if (!part) continue
+            if (part === " ")
+              cursor +=
+                context.measureText(" ").width + (item.wordSpacing ?? 0) * SCALE
+            else {
+              context.fillText(part, cursor, (item.y + lineMiddle) * SCALE)
+              cursor += context.measureText(part).width
+            }
+          }
+        }
+      } else if (item.wordSpacing === undefined || !item.text.includes(" "))
         context.fillText(
           item.text,
           item.x * SCALE,

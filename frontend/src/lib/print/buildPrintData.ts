@@ -282,6 +282,10 @@ export function buildPrintData(
       })
     // Cut by character count here; `layoutOverlay` cuts it again by the measured width of the font (patch 369), from `bodyText`.
     values.bodyText = body
+    // The Word file prints the subject's name and the purpose in bold (patch 370).
+    values.bodyBold = JSON.stringify(
+      [printedName, values.purpose].filter((phrase) => phrase?.trim()),
+    )
     Object.assign(values, residencyBodyValues(body))
     values.issuedLine = issuedThisLine(
       values.dayOrdinal,
@@ -352,7 +356,7 @@ export function buildPrintData(
     ...template.fields.flatMap((f) => (f.justifyKey ? [f.justifyKey] : [])),
     ...(template.marks ?? []).map((m) => m.key),
     ...(template.stamp ? ["stampOr", "stampDate", "stampBy"] : []),
-    ...(templateId === "residency" ? ["bodyText"] : []),
+    ...(templateId === "residency" ? ["bodyText", "bodyBold"] : []),
   ])
   const filtered = Object.fromEntries(
     Object.entries(values).filter(([key]) => printed.has(key)),

@@ -362,7 +362,7 @@ export const documentConfig: Record<DocumentCode, DocumentConfig> = {
         group: "main",
       },
       ...identityFields.map((field) => ({ ...field, required: false })),
-      ...paymentFields.map((field) => ({ ...field, required: false })),
+      ...stampFields.map((field) => ({ ...field, required: false })),
     ],
   },
   INDIGENCY: {

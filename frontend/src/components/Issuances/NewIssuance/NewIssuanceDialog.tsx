@@ -67,6 +67,8 @@ const printedNameType: Record<DocumentCode, string> = {
   BARANGAY_ID: "Barangay ID",
 }
 const stampDocuments: DocumentCode[] = ["BARANGAY_CLEARANCE", "FRANCHISE_CLEARANCE", "UTILITY_CLEARANCE"]
+// Residency prints the same "Documentary Stamp Tax Paid" box under its footer rows (patch 369), so it also starts "Certified by" from the signed-in initials (patch 370).
+const certifiedDocuments: DocumentCode[] = [...stampDocuments, "RESIDENCY"]
 const identityDocuments: DocumentCode[] = stampDocuments
 type PaymentKey = "officialReceiptNo" | "isFree" | "dateOfPayment" | "certifiedBy"
 const paymentKeyOf = (fieldName: string): PaymentKey => (fieldName === "isFree" || fieldName === "dateOfPayment" || fieldName === "certifiedBy" ? fieldName : "officialReceiptNo")
@@ -213,7 +215,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   const signedInInitials = userInitials(signedInUser)
   useEffect(() => {
     if (!signedInInitials || certifiedByTouched.current) return
-    if (!payment || !stampDocuments.includes(documentType) || (payment.certifiedBy ?? "").trim()) return
+    if (!payment || !certifiedDocuments.includes(documentType) || (payment.certifiedBy ?? "").trim()) return
     form.setValue("payment", { ...payment, certifiedBy: signedInInitials } as never)
   }, [form, signedInInitials, documentType, payment])
 
@@ -270,9 +272,9 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       ? { idTypeId: nextCode === "BARANGAY_CLEARANCE" ? 0 : 1, idNumber: "", placeOfIssue: "Los Baños, Laguna", dateOfIssue: localIsoDate() }
       : undefined)
     // Between two stamp documents a value the clerk typed in "Certified by" is carried over; otherwise it restarts from the signed-in user's initials.
-    const carriedCertifiedBy = certifiedByTouched.current && current.payment && stampDocuments.includes(current.documentType as DocumentCode) ? current.payment.certifiedBy ?? "" : null
+    const carriedCertifiedBy = certifiedByTouched.current && current.payment && certifiedDocuments.includes(current.documentType as DocumentCode) ? current.payment.certifiedBy ?? "" : null
     certifiedByTouched.current = carriedCertifiedBy !== null
-    form.setValue("payment", stampDocuments.includes(nextCode)
+    form.setValue("payment", certifiedDocuments.includes(nextCode)
       ? { officialReceiptNo: "", isFree: false, dateOfPayment: localIsoDate(), certifiedBy: carriedCertifiedBy ?? userInitials(signedInUser) }
       : identityDocuments.includes(nextCode) ? { officialReceiptNo: "", isFree: false } : undefined)
     const signatoryDefault = documentConfig[nextCode].signatoryDefault

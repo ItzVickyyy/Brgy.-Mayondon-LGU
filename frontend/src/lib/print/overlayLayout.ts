@@ -3,7 +3,12 @@
  * No DOM, so it is unit tested. All positions are PostScript points from the top-left of the Letter page.
  */
 import type { PrintData } from "./buildPrintData"
-import { withMeasuredBody } from "./residencyLayout"
+import {
+  measureRuns,
+  parseRuns,
+  type Run,
+  withMeasuredBody,
+} from "./residencyLayout"
 import { printTemplates } from "./templates"
 
 export const DEFAULT_FONT_PT = 11 // the line box every `y` is measured against
@@ -30,6 +35,7 @@ export type OverlayText = {
   align: "left" | "center"
   font: "value" | "label" | "note" | "form" | "formRegular"
   color?: string
+  runs?: Run[] // the line in pieces of one weight, when part of it is bold (patch 370)
   wordSpacing?: number // pt added to every space of a justified line (patch 369)
 }
 export type OverlayStamp = {
@@ -116,11 +122,16 @@ export function layoutOverlay(
       const own = fieldOffsets[`${page}:${field.key}`]
       const indent = field.dxKey ? shiftOf(values[field.dxKey]) : 0
       const font = field.font ?? "value"
+      const runs = field.runsKey ? parseRuns(values[field.runsKey]) : undefined
+      // A line with bold words is measured piece by piece, so the width counts the bold letters as wider.
+      const lineMeasure: typeof measure = runs
+        ? (_text, runSize) => measureRuns(runs, runSize, measure)
+        : measure
       let size = fitFontSize(
         text,
         field.w,
         field.size ?? VALUE_FONT_PT,
-        measure,
+        lineMeasure,
         MIN_FONT_PT,
         font,
       )
@@ -136,10 +147,10 @@ export function layoutOverlay(
         const room = field.w - indent
         const wanted = field.size ?? VALUE_FONT_PT
         size = wanted
-        let spacing = (room - measure(text, size, font)) / gaps
+        let spacing = (room - lineMeasure(text, size, font)) / gaps
         if (spacing < -JUSTIFY_SQUEEZE_PT) {
-          size = fitFontSize(text, room, wanted, measure, MIN_FONT_PT, font)
-          spacing = (room - measure(text, size, font)) / gaps
+          size = fitFontSize(text, room, wanted, lineMeasure, MIN_FONT_PT, font)
+          spacing = (room - lineMeasure(text, size, font)) / gaps
         }
         if (spacing <= JUSTIFY_MAX_SPACE_PT) wordSpacing = spacing
       }
@@ -156,6 +167,7 @@ export function layoutOverlay(
         font,
         ...(field.color ? { color: field.color } : {}),
         ...(wordSpacing === undefined ? {} : { wordSpacing }),
+        ...(runs ? { runs } : {}),
         size,
       })
     }

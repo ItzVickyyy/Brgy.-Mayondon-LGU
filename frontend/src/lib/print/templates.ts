@@ -23,6 +23,7 @@ export type PrintFieldBox = {
   prefix?: string // words printed before a non-empty value, for a row the barangay's form leaves unlabelled
   dyKey?: string // value key holding a number of points added to `y` (the Residency lines under the body follow its length, patch 366)
   justifyKey?: string // value key that reads "1" when the line is stretched to the full width `w` (minus its `dxKey` indent) by widening the spaces, like the justified text of the Word file; the last line of a paragraph stays left aligned (patch 369)
+  runsKey?: string // value key holding the JSON runs of the line when part of it is bold (the Residency name and purpose, patch 370)
   dxKey?: string // value key holding a number of points added to `x` (the 36 pt first-line indent of a Residency paragraph, patch 368; not an em space, because values are trimmed)
 }
 export type PrintMarkBox = {
@@ -102,6 +103,7 @@ const residencyBodyLines = (): PrintFieldBox[] =>
     font: "formRegular" as const,
     dxKey: `bodyDx${line + 1}`,
     justifyKey: `bodyJustify${line + 1}`,
+    runsKey: `bodyRuns${line + 1}`,
   }))
 // Three lines for a complete address on the Jobseeker applicant sheet: the first starts after the label, the others use the ruled lines below it.
 const addressLines = (): PrintFieldBox[] => [

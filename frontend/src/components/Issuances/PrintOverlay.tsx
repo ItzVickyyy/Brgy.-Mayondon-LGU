@@ -174,7 +174,16 @@ export function PrintOverlay({
                   item.align === "center" ? "translateX(-50%)" : undefined,
               }}
             >
-              {item.text}
+              {item.runs
+                ? item.runs.map((run, runIndex) => (
+                    <span
+                      key={runIndex}
+                      style={run.bold ? { fontWeight: 700 } : undefined}
+                    >
+                      {run.text}
+                    </span>
+                  ))
+                : item.text}
             </span>
           ))}
           {page.marks.map((mark, index) => (
