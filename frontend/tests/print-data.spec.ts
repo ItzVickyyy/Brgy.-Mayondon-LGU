@@ -268,10 +268,11 @@ test.describe("buildPrintData", () => {
     expect(JSON.stringify(data.values)).not.toContain("Asthma")
   })
 
-  test("Residency: since, statement lines, FOC, ID presented, signatory", () => {
-    const statement = "He has lived in this barangay without a break. "
-      .repeat(8)
-      .trim()
+  test("Residency: body lines, issued line, footer rows, FOC, signatory", () => {
+    const body = [
+      "This is to certify that JUAN S. DELA CRUZ is a registered resident of 12 Rizal Street, Purok 2 since birth up to present.",
+      "He has lived in this barangay without a break.",
+    ].join("\n\n")
     const data = buildPrintData(
       make("RESIDENCY", {
         purposeId: 1,
@@ -283,36 +284,36 @@ test.describe("buildPrintData", () => {
           dateOfIssue: "2026-01-02",
         },
         payment: { officialReceiptNo: "OR-9", isFree: true },
-        details: { type: "RESIDENCY", additionalStatement: statement },
+        details: { type: "RESIDENCY", additionalStatement: body },
       }),
       lookups,
     )!
     expect(data.templateId).toBe("residency")
     expect(data.values).toMatchObject({
-      since: "2010",
-      purpose: "Employment",
-      dayOrdinal: "4th",
-      yearShort: "26",
       orNumber: "FOC",
       idPresented: "CTC: 123",
+      footerDate: "January 2, 2026",
+      issuedLine: "Issued this 4th day of November, 2026.",
       signatoryName: "HON. JUAN OFFICIAL",
       signatoryPosition: "Punong Barangay",
     })
-    const lines = Object.entries(data.values).filter(([key]) =>
-      key.startsWith("statement"),
+    // Typed text, not the old fixed blanks.
+    expect(data.values.since).toBeUndefined()
+    expect(data.values.statement1).toBeUndefined()
+    const lines = Object.entries(data.values)
+      .filter(([key]) => key.startsWith("bodyLine"))
+      .map(([, line]) => line)
+    expect(lines.join(" ").replace(/\s+/g, " ")).toBe(body.replace(/\s+/g, " "))
+    expect(Number(data.values.bodyShift)).toBeCloseTo(
+      (lines.length + 1) * 14.6 - 14.6,
+      5,
     )
-    expect(lines.length).toBeGreaterThan(1)
-    expect(lines.length).toBeLessThanOrEqual(6)
-    expect(lines.map(([, line]) => line).join(" ")).toBe(statement)
-    const since = buildPrintData(
-      {
-        ...make("RESIDENCY", { details: { type: "RESIDENCY" } }),
-        residentSnapshot: { ...resident, residentSinceBirth: true },
-      },
+    const noDate = buildPrintData(
+      make("RESIDENCY", { details: { type: "RESIDENCY" } }),
       lookups,
     )!
-    expect(since.values.since).toBe("birth")
-    expect(since.values.signatoryName).toBeUndefined() // no official chosen: left for handwriting
+    expect(noDate.values.footerDate).toBe("November 4, 2026") // no ID date typed: the day of issue
+    expect(noDate.values.signatoryName).toBeUndefined() // no official chosen: left for handwriting
     const paid = buildPrintData(
       make("RESIDENCY", {
         payment: { officialReceiptNo: "OR-9", isFree: false },
@@ -321,6 +322,39 @@ test.describe("buildPrintData", () => {
       lookups,
     )!
     expect(paid.values.orNumber).toBe("OR-9")
+  })
+
+  test("Residency: an empty body prints the standard wording from the record", () => {
+    const data = buildPrintData(
+      make("RESIDENCY", {
+        purposeId: 1,
+        details: { type: "RESIDENCY" },
+      }),
+      lookups,
+      { firstName: "Juan", middleName: "Santos", lastName: "Dela Cruz" },
+    )!
+    const text = Object.entries(data.values)
+      .filter(([key]) => key.startsWith("bodyLine"))
+      .map(([, line]) => line)
+      .join(" ")
+      .replace(/\s+/g, " ")
+    expect(text).toContain(
+      "is a registered resident of 12 Rizal Street, Purok 2",
+    )
+    expect(text).toContain("since 2010 up to present")
+    expect(text).toContain(
+      "to be used as one of the requirement for Employment",
+    )
+    const birth = buildPrintData(
+      {
+        ...make("RESIDENCY", { details: { type: "RESIDENCY" } }),
+        residentSnapshot: { ...resident, residentSinceBirth: true },
+      },
+      lookups,
+    )!
+    expect(
+      Object.values(birth.values).join(" ").replace(/\s+/g, " "),
+    ).toContain("since birth up to present")
   })
 
   test("Jobseeker: values for all three sheets, with the witness name and the Date line", () => {

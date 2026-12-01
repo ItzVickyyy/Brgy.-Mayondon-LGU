@@ -31,6 +31,7 @@ import { CheckField, ChoiceRow, ComboField, SelectField } from "./FormControls"
 import { IssuanceSection } from "./IssuanceSection"
 import { getMissingResidentFields, getResidentAddress, issuanceApi, type MockIssuance, PHOTO_ON_FILE, type QuickResidentInput, type ResidentPatch } from "./issuanceApi"
 import { PhotoCapture } from "./PhotoCapture"
+import { ResidencyWording } from "./ResidencyWording"
 import { popoverIsOpen } from "./popover"
 import { issuanceInputSchema, signatoryRules } from "./schemas"
 import { defaultDetails, localIsoDate, useNewIssuanceForm } from "./useNewIssuanceForm"
@@ -1322,7 +1323,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
                   {detailFields.filter((field) => field.name === "sector").map((field) => <div key={field.name} className="sm:col-span-2">{renderField(field)}</div>)}
                   {detailFields.filter((field) => field.name === "purpose" || field.name === "addressedToOffice" || field.name === "requestedBy").map(renderField)}
                 </div>
-              ) : <div className="grid items-start gap-4 sm:grid-cols-2">{detailFields.map(renderField)}</div> : <p className="text-sm text-muted-foreground">{t("issuances.new.detailsStep.noExtra")}</p>}
+              ) : <div className="grid items-start gap-4 sm:grid-cols-2">{detailFields.map((field) => documentType === "RESIDENCY" && field.name === "additionalStatement" ? <ResidencyWording key={field.name} value={String((details as unknown as Record<string, unknown>).additionalStatement ?? "")} onChange={(next) => setDetail("additionalStatement", next)} resident={selectedResident ? (() => { const source = { ...selectedResident, ...residentUpdates }; return { id: selectedResident.id, name: formatPrintedName(source.firstName, source.middleName, source.lastName, "", source.suffix).toUpperCase(), address: getResidentAddress(source), sinceBirth: Boolean(source.residentSinceBirth), sinceYear: source.residentSince || undefined } })() : null} purpose={String(form.watch("purposeText") ?? "")} /> : renderField(field))}</div> : <p className="text-sm text-muted-foreground">{t("issuances.new.detailsStep.noExtra")}</p>}
               <div className={fieldLabelClass}>
                 <label htmlFor="issuance-remarks">{fieldLabel("Remarks", t)}</label>
                 <input id="issuance-remarks" value={form.watch("remarks") ?? ""} onChange={(event) => form.setValue("remarks", event.target.value, { shouldDirty: true })} className={formControlClass} />

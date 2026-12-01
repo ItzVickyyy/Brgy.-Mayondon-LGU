@@ -66,6 +66,12 @@ export function fitFontSize(
   return Math.max(minSize, Math.floor(((size * maxWidth) / width) * 10) / 10)
 }
 
+/** A number of points held in a value (the Residency lines under the body move with its length); anything else is 0. */
+const shiftOf = (value: string | undefined): number => {
+  const points = Number(value)
+  return Number.isFinite(points) ? points : 0
+}
+
 /** Builds one entry per sheet that has content. Empty values print nothing; marks print only for the matching value. */
 export function layoutOverlay(
   data: PrintData,
@@ -95,7 +101,11 @@ export function layoutOverlay(
         key: field.key,
         text,
         x: field.x + offset.x + (own?.x ?? 0),
-        y: field.y + offset.y + (own?.y ?? 0),
+        y:
+          field.y +
+          offset.y +
+          (own?.y ?? 0) +
+          (field.dyKey ? shiftOf(data.values[field.dyKey]) : 0),
         align: field.align ?? "left",
         font: field.font ?? "value",
         ...(field.color ? { color: field.color } : {}),

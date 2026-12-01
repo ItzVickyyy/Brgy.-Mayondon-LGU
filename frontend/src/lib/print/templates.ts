@@ -21,6 +21,7 @@ export type PrintFieldBox = {
   font?: "value" | "label" | "note" | "form" | "formRegular" // "formRegular" = Verdana regular, for the Jobseeker Oath witness designation and Date (patch 349); "form" = Verdana Bold (the First-Time Jobseeker Word file is all Verdana); "label" = Arial Narrow bold; "note" = Arial regular 10 pt (the Addressed-to line); default "value" (Cambria Bold)
   color?: string // text colour, default black (the loan note of the Clearance is red in the xls)
   prefix?: string // words printed before a non-empty value, for a row the barangay's form leaves unlabelled
+  dyKey?: string // value key holding a number of points added to `y` (the Residency lines under the body follow its length, patch 366)
 }
 export type PrintMarkBox = {
   key: string
@@ -74,14 +75,17 @@ const longPaper = {
   widthPt: paperDimensions.long.widthPt,
   heightPt: paperDimensions.long.heightPt,
 }
-// The additional statement of a Residency certificate has no ruled lines: six typed lines in the blank space under the first paragraph.
-const statementLines = (): PrintFieldBox[] =>
-  [0, 1, 2, 3, 4, 5].map((line) => ({
-    key: `statement${line + 1}`,
+// The Residency body is typed text in 22 lines (patch 366): a line every 14.6 pt (Verdana 12 pt single spacing in the Word file) from y 198, under "To Whom It May Concern:".
+const RESIDENCY_BODY_TOP = 198
+const RESIDENCY_BODY_PITCH = 14.6
+const residencyBodyLines = (): PrintFieldBox[] =>
+  Array.from({ length: 22 }, (_, line) => ({
+    key: `bodyLine${line + 1}`,
     x: 72,
-    y: 275 + line * 16.1,
+    y: RESIDENCY_BODY_TOP + line * RESIDENCY_BODY_PITCH,
     w: 468,
-    size: 10.5,
+    size: 11,
+    font: "formRegular" as const,
   }))
 // Three lines for a complete address on the Jobseeker applicant sheet: the first starts after the label, the others use the ruled lines below it.
 const addressLines = (): PrintFieldBox[] => [
@@ -283,7 +287,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       { key: "for", when: "Someone else", x: 469, y: 374.2, page: 1 },
     ],
   },
-  // Certification of Residency, from the blank copy of the barangay's Word file (kept offline). The signatory has no line on the form: the typed name and position go in the space above the CTC rows.
+  // Certification of Residency (patch 366), on the blank form image made from the barangay's Word file: letterhead, title, "To Whom It May Concern:", the three label rows and the footer. The whole body is typed text (`residencyBody.ts`), then "Issued this ..." and the signatory; those three follow the length of the body (`bodyShift` = lines x 14.6 pt, added to `y` through `dyKey`, so the base `y` below is for an empty body). The ID, OR and Date values sit on the label rows (label tops 619.0, 631.1, 643.1, colons at x 217). Positions come from a LibreOffice render, never seen on paper: calibrate on the barangay's printer.
   residency: {
     id: "residency",
     documentCode: "RESIDENCY",
@@ -291,26 +295,60 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     paper,
     blankStock: true,
     fields: [
-      { key: "name", x: 285, y: 198.1, w: 164 },
-      { key: "address", x: 90, y: 230.3, w: 228 },
-      { key: "since", x: 259.4, y: 246.4, w: 68, align: "center" },
-      ...statementLines(),
-      { key: "purpose", x: 184, y: 391.8, w: 176 },
-      { key: "dayOrdinal", x: 194, y: 423.0, w: 34, align: "center" },
-      { key: "month", x: 325, y: 423.0, w: 130, align: "center" },
-      { key: "yearShort", x: 423, y: 423.0, w: 24, align: "center" },
-      { key: "signatoryName", x: 430, y: 476.0, w: 230, align: "center" },
+      ...residencyBodyLines(),
+      {
+        key: "issuedLine",
+        x: 72,
+        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH,
+        w: 468,
+        size: 11,
+        font: "formRegular",
+        dyKey: "bodyShift",
+      },
+      {
+        key: "signatoryName",
+        x: 430,
+        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH * 4,
+        w: 230,
+        align: "center",
+        size: 11,
+        font: "form",
+        dyKey: "bodyShift",
+      },
       {
         key: "signatoryPosition",
         x: 430,
-        y: 490,
+        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH * 4 + 13.8,
         w: 230,
         align: "center",
         size: 10,
+        font: "formRegular",
+        dyKey: "bodyShift",
       },
-      { key: "idPresented", x: 226, y: 516.8, w: 156, size: 10 },
-      { key: "orNumber", x: 226, y: 528.9, w: 156, size: 10 },
-      { key: "date", x: 226, y: 540.9, w: 156, size: 10 },
+      {
+        key: "idPresented",
+        x: 227,
+        y: 618.4,
+        w: 300,
+        size: 10,
+        font: "formRegular",
+      },
+      {
+        key: "orNumber",
+        x: 227,
+        y: 630.5,
+        w: 300,
+        size: 10,
+        font: "formRegular",
+      },
+      {
+        key: "footerDate",
+        x: 227,
+        y: 642.5,
+        w: 300,
+        size: 10,
+        font: "formRegular",
+      },
     ],
   },
   // First-Time Jobseeker packet on 8.5 x 13 in: page 0 Applicant sheet, page 1 Oath of Undertaking, page 2 Certification. The witness name and the Date line print as in the barangay's filled certifications (decision 118, patch 340; it replaces the old rule that the witness is never printed); the signature and thumbmark stay blank, and the applicant photo prints under the signature as in the barangay's Word file (patch 341) when the resident has one on file. `y` = rule y minus 10.2 pt, as the other values on these sheets; rule positions measured on jobseeker-1.png and jobseeker-2.png.

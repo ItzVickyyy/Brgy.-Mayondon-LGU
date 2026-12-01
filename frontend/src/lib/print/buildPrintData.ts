@@ -11,6 +11,13 @@ import {
   formatPrintedName,
   getDateParts,
 } from "@/lib/issuance-format"
+import {
+  buildResidencyBody,
+  emptyBodyInput,
+  issuedThisLine,
+  type ResidencySince,
+  wrapResidencyBody,
+} from "./residencyBody"
 import { type PrintTemplateId, printTemplates } from "./templates"
 
 export type PrintData = {
@@ -237,11 +244,6 @@ export function buildPrintData(
   }
 
   if (details.type === "RESIDENCY") {
-    values.since = resident?.residentSinceBirth
-      ? "birth"
-      : resident?.residentSinceYear
-        ? String(resident.residentSinceYear)
-        : ""
     // The barangay's own sample prints FOC where the receipt number goes when the certificate is free.
     values.orNumber = payload.payment?.isFree
       ? "FOC"
@@ -249,11 +251,33 @@ export function buildPrintData(
     values.idPresented = [values.idType, values.idNumber]
       .filter(Boolean)
       .join(": ")
-    // Up to 500 characters, typed in six lines because the form has no ruled lines there.
-    wrapLines(details.additionalStatement ?? "", [96], 6).forEach(
-      (line, index) => {
-        values[`statement${index + 1}`] = line
-      },
+    // "Date issued" of the footer: the date typed with the ID, else the day of issue.
+    values.footerDate = values.idDate || values.date
+    // The whole body is the text saved with the certificate (patch 366). An empty one prints the standard wording from the resident record.
+    const since: ResidencySince = resident?.residentSinceBirth
+      ? { kind: "birth" }
+      : resident?.residentSinceYear
+        ? { kind: "year", year: String(resident.residentSinceYear) }
+        : { kind: "none" }
+    const body =
+      (details.additionalStatement ?? "").trim() ||
+      buildResidencyBody("standard", {
+        ...emptyBodyInput(),
+        name: printedName,
+        address: resident?.addressLine ?? "",
+        since,
+        purpose: values.purpose,
+        notForLoan: /loan/i.test(values.purpose),
+      })
+    const bodyLines = wrapResidencyBody(body)
+    bodyLines.forEach((line, index) => {
+      values[`bodyLine${index + 1}`] = line
+    })
+    values.bodyShift = String(bodyLines.length * 14.6)
+    values.issuedLine = issuedThisLine(
+      values.dayOrdinal,
+      values.month,
+      issueDate.slice(0, 4),
     )
   }
   if (details.type === "FIRST_TIME_JOBSEEKER") {
@@ -308,6 +332,7 @@ export function buildPrintData(
   const template = printTemplates[templateId]
   const printed = new Set([
     ...template.fields.map((f) => f.key),
+    ...template.fields.flatMap((f) => (f.dyKey ? [f.dyKey] : [])),
     ...(template.marks ?? []).map((m) => m.key),
     ...(template.stamp ? ["stampOr", "stampDate", "stampBy"] : []),
   ])
