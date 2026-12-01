@@ -320,6 +320,7 @@ export function IssuanceHistory({
   onPrint: (
     item: IssuanceListItem,
     mode?: PrintMode,
+    pages?: number[],
     // biome-ignore lint/suspicious/noConfusingVoidType: the print callback may return nothing
   ) => Promise<string | void> | string | void
 }) {
@@ -1122,14 +1123,15 @@ export function IssuanceHistory({
         onOpenChange={(open) => {
           if (!open) setPrintItem(null)
         }}
-        onChoose={(mode) => {
+        documentCode={printItem?.document_type_code}
+        onChoose={(mode, pages) => {
           const target = printItem
           setPrintItem(null)
           if (!target) return
           setPrintMode(mode)
           void (async () => {
             try {
-              const message = await onPrint(target, mode)
+              const message = await onPrint(target, mode, pages)
               if (message) onNotice(message)
             } catch (error) {
               setErrorNotice(readApiError(error).message)

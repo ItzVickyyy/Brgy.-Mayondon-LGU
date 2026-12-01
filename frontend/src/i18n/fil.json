@@ -1560,10 +1560,23 @@
         "title": "I-print ang dokumento",
         "description": "Piliin kung paano i-print ang dokumentong ito.",
         "cancel": "Kanselahin",
+        "pages": {
+          "title": "Mga pahinang ipi-print",
+          "hint": "Alisan ng tsek ang pahinang hindi kailangan.",
+          "none": "Pumili ng kahit isang pahina na ipi-print.",
+          "sheets": {
+            "jobseeker": {
+              "0": "Pahina 1 - Aplikasyon para sa Barangay Certification",
+              "1": "Pahina 2 - Panunumpa (Oath of Undertaking)",
+              "2": "Pahina 3 - Sertipikasyon"
+            }
+          }
+        },
         "modes": {
           "data": {
             "name": "Data lamang",
-            "hint": "Ang mga nai-type na halaga lamang ang ipi-print, para sa naka-print nang mga form ng barangay."
+            "hint": "Ang mga nai-type na halaga lamang ang ipi-print, para sa naka-print nang mga form ng barangay.",
+            "hintSheets": "Ang mga nai-type na halaga lamang ang ipi-print sa mga naka-print nang form. Sa packet na ito, ang Aplikasyon at ang Panunumpa ay ipi-print pa rin kasama ang form; ang Sertipikasyon (naka-print at pirmado na) lamang ang halaga ang ipi-print."
           },
           "form": {
             "name": "Form at data",

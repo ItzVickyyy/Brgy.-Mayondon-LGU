@@ -90,12 +90,18 @@ const shiftOf = (value: string | undefined): number => {
   return Number.isFinite(points) ? points : 0
 }
 
-/** Builds one entry per sheet that has content. Empty values print nothing; marks print only for the matching value. */
+const NO_OFFSET: Offset = { x: 0, y: 0 }
+
+/**
+ * Builds one entry per sheet that has content. Empty values print nothing; marks print only for the matching value.
+ * `paperPages` (patch 373) names the sheets that go on the barangay's pre-printed paper: those use the `sheet: "paper"` positions and the calibration offsets, the other sheets use the `sheet: "form"` positions and no offsets (they print on their own form image). Left out, every sheet is a form sheet and the offsets apply to all, as before.
+ */
 export function layoutOverlay(
   data: PrintData,
   measure: (text: string, size: number, font?: string) => number,
-  offset: Offset = { x: 0, y: 0 },
-  fieldOffsets: FieldOffsets = {},
+  allOffset: Offset = NO_OFFSET,
+  allFieldOffsets: FieldOffsets = {},
+  paperPages?: readonly number[],
 ): OverlayPage[] {
   const template = printTemplates[data.templateId]
   // The Residency body is cut again by the real width of the font, so its lines can be justified (patch 369).
@@ -113,9 +119,16 @@ export function layoutOverlay(
   ].sort((a, b) => a - b)
 
   return pageNumbers.map((page) => {
+    const paper = paperPages?.includes(page) ?? false
+    // Calibration is for the pre-printed paper: a sheet printed on its own form image is never shifted.
+    const shifted = paperPages === undefined || paper
+    const offset = shifted ? allOffset : NO_OFFSET
+    const fieldOffsets = shifted ? allFieldOffsets : {}
     const texts: OverlayText[] = []
     for (const field of template.fields) {
       if ((field.page ?? 0) !== page) continue
+      if (field.sheet === "form" && paper) continue
+      if (field.sheet === "paper" && !paper) continue
       const value = (values[field.key] ?? "").trim()
       if (!value) continue
       const text = `${field.prefix ?? ""}${value}`

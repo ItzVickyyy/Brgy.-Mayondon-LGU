@@ -1560,10 +1560,23 @@
         "title": "Print document",
         "description": "Choose how to print this document.",
         "cancel": "Cancel",
+        "pages": {
+          "title": "Pages to print",
+          "hint": "Untick a page you do not need.",
+          "none": "Tick at least one page to print.",
+          "sheets": {
+            "jobseeker": {
+              "0": "Page 1 - Application for Barangay Certification",
+              "1": "Page 2 - Oath of Undertaking",
+              "2": "Page 3 - Certification"
+            }
+          }
+        },
         "modes": {
           "data": {
             "name": "Data only",
-            "hint": "Prints only the typed values, for the barangay's pre-printed forms."
+            "hint": "Prints only the typed values, for the barangay's pre-printed forms.",
+            "hintSheets": "Prints only the typed values on pre-printed forms. For this packet the Application and the Oath still print on their forms; only the Certification (already printed and signed) gets values alone."
           },
           "form": {
             "name": "Form and data",

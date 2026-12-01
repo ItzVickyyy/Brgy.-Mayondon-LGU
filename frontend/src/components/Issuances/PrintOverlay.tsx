@@ -10,6 +10,7 @@ import {
 } from "@/lib/print/overlayLayout"
 import { FORM_FONT, LABEL_FONT, overlayCss, STAMP_FONT, VALUE_FONT } from "@/lib/print/overlayStyles"
 import { paperDimensions } from "@/lib/print/paperSizes"
+import { onlySheets } from "@/lib/print/sheets"
 import { printTemplates } from "@/lib/print/templates"
 
 let canvas: HTMLCanvasElement | undefined
@@ -26,6 +27,8 @@ type Props = {
   offset?: Offset // calibration offset in pt (step 4)
   fieldOffsets?: FieldOffsets // per-line calibration offsets in pt (patch 358)
   backgrounds?: string[] // the barangay's own blank form, one image per sheet, printed behind the values ("form and data")
+  paperPages?: number[] // sheets that go on the pre-printed paper (no image, "paper" positions, calibration offsets), the rest print on their form image (patch 373)
+  onlyPages?: number[] // print just these sheets (0-based); left out = all of them (patch 373)
   preview?: boolean // show on screen for calibration/verification; never used for real printing
 }
 
@@ -35,29 +38,42 @@ export function PrintOverlay({
   offset,
   fieldOffsets,
   backgrounds,
+  paperPages,
+  onlyPages,
   preview = false,
 }: Props) {
   const pages = useMemo(() => {
-    const laid = layoutOverlay(data, measureText, offset, fieldOffsets)
-    if (!backgrounds?.length) return laid
+    const laid = layoutOverlay(
+      data,
+      measureText,
+      offset,
+      fieldOffsets,
+      paperPages,
+    )
+    // A sheet the person did not choose is left out completely (patch 373).
+    const chosen = <T extends { page: number }>(list: T[]): T[] =>
+      onlySheets(list, onlyPages)
+    if (!backgrounds?.length) return chosen(laid)
     // Every sheet that has a form image prints, also one without a typed value. An empty entry means "not part of this form".
     const sheets = new Set([
       ...laid.map((p) => p.page),
       ...backgrounds.flatMap((url, page) => (url ? [page] : [])),
     ])
-    return [...sheets]
-      .sort((x, y) => x - y)
-      .map(
-        (page) =>
-          laid.find((p) => p.page === page) ?? {
-            page,
-            texts: [],
-            marks: [],
-            photo: undefined,
-            stamp: undefined,
-          },
-      )
-  }, [data, offset, fieldOffsets, backgrounds])
+    return chosen(
+      [...sheets]
+        .sort((x, y) => x - y)
+        .map(
+          (page) =>
+            laid.find((p) => p.page === page) ?? {
+              page,
+              texts: [],
+              marks: [],
+              photo: undefined,
+              stamp: undefined,
+            },
+        ),
+    )
+  }, [data, offset, fieldOffsets, backgrounds, paperPages, onlyPages])
   const size = printTemplates[data.templateId].paperSize
   const { widthPt, heightPt } = paperDimensions[size]
   return createPortal(

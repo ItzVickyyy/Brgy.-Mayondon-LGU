@@ -422,6 +422,7 @@ test.describe("buildPrintData", () => {
       name: "JUAN S. DELA CRUZ",
       ageNumber: "26",
       yearsResident: "16 years",
+      yearsNumber: "16", // the pre-printed Certification already says "years/months" (patch 373)
       educationalAttainment: "College Graduate",
       course: "BS Biology",
       jobstart: "no",
@@ -486,8 +487,11 @@ test.describe("buildPrintData", () => {
     expect(isSamePerson("Ana Reyes", "Ana Cruz")).toBe(false)
     expect(isSamePerson("Reyes", "Reyes")).toBe(false)
     // Every Jobseeker value is 11 pt, as in the Word file.
+    // Except the designation on the pre-printed Certification, 9 pt to fit the 13 pt between the witness rule and its label (patch 373).
     for (const field of printTemplates.jobseeker.fields)
-      expect(field.size).toBe(11)
+      expect(field.size).toBe(
+        field.sheet === "paper" && field.key === "witnessDesignation" ? 9 : 11,
+      )
     // An older record kept an official instead of a name.
     expect(
       buildPrintData(

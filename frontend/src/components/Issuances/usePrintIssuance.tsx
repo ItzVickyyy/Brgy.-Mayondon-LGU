@@ -39,15 +39,20 @@ function waitForOverlayImages(): Promise<void> {
 
 /**
  * Prints a stored issuance: the values only (pre-printed paper) or the form with the values (blank paper).
- * Without `mode` the remembered choice is used. `print(id)` resolves to a short message for the screen (never throws). Render `overlay` once anywhere in the page.
+ * Without `mode` the remembered choice is used. `pages` (0-based sheets, patch 373) prints only those sheets of a multi-sheet form such as the First-Time Jobseeker packet; left out, every sheet prints. `print(id)` resolves to a short message for the screen (never throws). Render `overlay` once anywhere in the page.
  */
 export function usePrintIssuance(): {
-  print: (issuanceId: string, mode?: PrintMode) => Promise<string>
+  print: (
+    issuanceId: string,
+    mode?: PrintMode,
+    pages?: number[],
+  ) => Promise<string>
   overlay: ReactNode
 } {
   const { t } = useTranslation()
   const [data, setData] = useState<PrintData | null>(null)
   const [mode, setMode] = useState<PrintMode>("data")
+  const [pages, setPages] = useState<number[] | undefined>(undefined)
   const busy = useRef(false)
   const done = useRef<(() => void) | null>(null)
 
@@ -77,7 +82,7 @@ export function usePrintIssuance(): {
   }, [data])
 
   const print = useCallback(
-    async (issuanceId: string, chosen?: PrintMode) => {
+    async (issuanceId: string, chosen?: PrintMode, onlyPages?: number[]) => {
       if (busy.current) return t("issuances.printing.notices.busy")
       busy.current = true
       try {
@@ -86,7 +91,9 @@ export function usePrintIssuance(): {
         // A form that is not pre-printed stock always prints on its own blank form image: values alone on white paper would be an unfinished page.
         const template = printTemplates[result.data.templateId]
         const wanted: PrintMode = chosen ?? getPrintMode()
-        const printMode: PrintMode = template.blankStock ? "form" : wanted
+        // The First-Time Jobseeker packet (patch 373) honours the choice: its first two sheets always print on their form, only the pre-printed Certification follows "Data only".
+        const printMode: PrintMode =
+          template.blankStock && !template.paperSheets ? "form" : wanted
         // The Activity Log must know about every print, so a print that cannot be recorded does not start.
         try {
           await IssuancesService.recordPrint({
@@ -99,6 +106,7 @@ export function usePrintIssuance(): {
         await new Promise<void>((resolve) => {
           done.current = resolve
           setMode(printMode)
+          setPages(onlyPages)
           setData(forPrintMode(template, wanted, result.data))
         })
         return t("issuances.printing.notices.opened")
@@ -113,26 +121,38 @@ export function usePrintIssuance(): {
     [t],
   )
 
+  const template = data ? printTemplates[data.templateId] : undefined
+  const images = data ? formBackgrounds[data.templateId] : undefined
   return {
     print,
     overlay: data ? (
       mode === "form" ? (
         // The barangay's own form as the page, the typed values on top; the typeset copy only when that form has no image yet.
-        formBackgrounds[data.templateId] ? (
-          <PrintOverlay
-            data={data}
-            backgrounds={formBackgrounds[data.templateId]}
-          />
+        images ? (
+          <PrintOverlay data={data} backgrounds={images} onlyPages={pages} />
         ) : hasTypesetForm(data.templateId) ? (
           <PrintForm data={data} />
         ) : (
-          <PrintOverlay data={data} />
+          <PrintOverlay data={data} onlyPages={pages} />
         )
+      ) : template?.paperSheets && images ? (
+        // First-Time Jobseeker "Data only" (patch 373): the Application and the Oath print on their form, the Certification (already printed and signed) gets its values alone, with the calibration offsets.
+        <PrintOverlay
+          data={data}
+          backgrounds={images.map((url, page) =>
+            template.paperSheets?.includes(page) ? "" : url,
+          )}
+          paperPages={template.paperSheets}
+          offset={getOffset(data.templateId)}
+          fieldOffsets={getFieldOffsets(data.templateId)}
+          onlyPages={pages}
+        />
       ) : (
         <PrintOverlay
           data={data}
           offset={getOffset(data.templateId)}
           fieldOffsets={getFieldOffsets(data.templateId)}
+          onlyPages={pages}
         />
       )
     ) : null,

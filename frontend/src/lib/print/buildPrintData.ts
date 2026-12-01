@@ -303,6 +303,13 @@ export function buildPrintData(
       years === undefined || Number.isNaN(years)
         ? ""
         : yearsText(Math.max(0, years))
+    // The pre-printed Certification already says "years/months" after its blank, so that sheet gets the bare number (patch 373).
+    values.yearsNumber =
+      years === undefined || Number.isNaN(years)
+        ? ""
+        : years < 1
+          ? "Less than 1"
+          : String(years)
     values.sex = resident?.sex ?? ""
     values.educationalAttainment = details.educationalAttainment
     values.course = details.course

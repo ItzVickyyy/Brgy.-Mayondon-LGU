@@ -9,7 +9,11 @@ import {
   LINE_HEIGHT_RATIO,
   type Offset,
 } from "./overlayLayout"
-import { type PrintTemplateId, printTemplates } from "./templates"
+import {
+  dataOnlyFields,
+  type PrintTemplateId,
+  printTemplates,
+} from "./templates"
 
 export const CALIBRATION_STORAGE_KEY = "print-calibration-v1"
 export const MAX_OFFSET_PT = 36 // half an inch either way; a bigger shift means the template, not the printer, is wrong
@@ -106,21 +110,24 @@ export function calibrationTargets(id: PrintTemplateId): CalibrationTarget[] {
   const template = printTemplates[id]
   const seen = new Set<string>()
   const targets: CalibrationTarget[] = []
-  for (const field of template.fields) {
+  // A template with `paperSheets` (First-Time Jobseeker, patch 373) is calibrated on its pre-printed sheets only; the others print on their form image.
+  const onPaper = (page: number) =>
+    !template.paperSheets || template.paperSheets.includes(page)
+  for (const field of dataOnlyFields(template)) {
     const page = field.page ?? 0
     const targetId = fieldTargetId(field.key, page)
     if (seen.has(targetId)) continue
     seen.add(targetId)
     targets.push({ id: targetId, key: field.key, page })
   }
-  if (template.photo) {
+  if (template.photo && onPaper(template.photo.page ?? 0)) {
     targets.push({
       id: PHOTO_TARGET,
       key: PHOTO_TARGET,
       page: template.photo.page ?? 0,
     })
   }
-  if (template.stamp) {
+  if (template.stamp && onPaper(template.stamp.page ?? 0)) {
     targets.push({
       id: STAMP_TARGET,
       key: STAMP_TARGET,
@@ -240,12 +247,19 @@ export function layoutCalibrationSheet(
   const template = printTemplates[id]
   const { widthPt, heightPt } = template.paper
   const lineHeight = DEFAULT_FONT_PT * LINE_HEIGHT_RATIO
+  const onPaper = (page: number) =>
+    !template.paperSheets || template.paperSheets.includes(page)
+  const fieldList = dataOnlyFields(template)
   const pages = [
     ...new Set([
-      ...template.fields.map((f) => f.page ?? 0),
-      ...(template.marks ?? []).map((m) => m.page ?? 0),
-      ...(template.photo ? [template.photo.page ?? 0] : []),
-      ...(template.stamp ? [template.stamp.page ?? 0] : []),
+      ...fieldList.map((f) => f.page ?? 0),
+      ...(template.marks ?? []).map((m) => m.page ?? 0).filter(onPaper),
+      ...(template.photo && onPaper(template.photo.page ?? 0)
+        ? [template.photo.page ?? 0]
+        : []),
+      ...(template.stamp && onPaper(template.stamp.page ?? 0)
+        ? [template.stamp.page ?? 0]
+        : []),
     ]),
   ].sort((a, b) => a - b)
   const vLines = Array.from(
@@ -261,7 +275,7 @@ export function layoutCalibrationSheet(
     page,
     vLines,
     hLines,
-    fields: template.fields
+    fields: fieldList
       .filter((f) => (f.page ?? 0) === page)
       .map((f) => {
         const w = f.w ?? NO_WIDTH_BOX_PT

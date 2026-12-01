@@ -25,6 +25,7 @@ export type PrintFieldBox = {
   justifyKey?: string // value key that reads "1" when the line is stretched to the full width `w` (minus its `dxKey` indent) by widening the spaces, like the justified text of the Word file; the last line of a paragraph stays left aligned (patch 369)
   runsKey?: string // value key holding the JSON runs of the line when part of it is bold (the Residency name and purpose, patch 370)
   dxKey?: string // value key holding a number of points added to `x` (the 36 pt first-line indent of a Residency paragraph, patch 368; not an em space, because values are trimmed)
+  sheet?: "form" | "paper" // only on a template with `paperSheets`: "form" = prints when the sheet goes on its own form image, "paper" = prints when the sheet goes on the barangay's pre-printed paper ("Data only"); no value = both (patch 373)
 }
 export type PrintMarkBox = {
   key: string
@@ -66,6 +67,10 @@ export type PrintTemplate = {
   blankStock?: boolean
   /** Residency (patch 372): it always prints its form image (letterhead, labels, footer); when "Data only" is chosen the signatory is left off, because the paper the barangay uses already carries the signature and name. */
   unsignedDataOnly?: boolean
+  /** Sheets (0-based) of a multi-sheet form that the barangay has pre-printed AND signed (First-Time Jobseeker Certification, patch 373). In "Data only" those sheets print the values alone at the `sheet: "paper"` positions, without a signatory, while every other sheet still prints on its form image; "Form and data" prints all sheets on their images. */
+  paperSheets?: number[]
+  /** Number of sheets the person may choose from when printing (First-Time Jobseeker: 3). */
+  sheetCount?: number
   fields: PrintFieldBox[]
   marks?: PrintMarkBox[]
   photo?: PrintPhotoBox
@@ -394,6 +399,9 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     paperSize: "long",
     paper: longPaper,
     blankStock: true,
+    // Patch 373: the Certification (sheet 2) is the barangay's pre-printed, signed paper; the other two sheets always print with their form.
+    paperSheets: [2],
+    sheetCount: 3,
     // Every Jobseeker value is Verdana Bold, the font of the barangay's Word file (patch 344); Cambria looked small beside the Verdana form text.
     fields: ([
       { key: "name", x: 118, y: 210.3, w: 326, size: 11 },
@@ -534,10 +542,21 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
         size: 11,
         page: 2,
       },
+      // Certification on the barangay's PRE-PRINTED, already signed paper (patch 373; "Data only"). The paper is not the form image above: its lines sit 10 to 26 pt lower, so these are separate positions, measured on the owner's photo of the paper (2026-12-01, 0.242 pt per pixel, +/- 2 pt; photo slightly tilted): `y` = rule y minus 10.2 pt, as on the other sheets. Rules: Mr./Ms 253.5 (x 252-459), years 273.6 (x 323-379, the paper already prints "years/months" after it, so only the number is typed), day 445.4 (x 138-201), month 445.6 (x 243-402), "20__" 445.9 (x 424-444), witness 705.5 (x 305-535), Date 773.0 (x 344-539). There is no signatory: the paper carries the printed, signed name of the Punong Barangay. The paper has no room between the witness rule and its label "Barangay Official/Designation/Position" (13 pt), so the designation is a small 9 pt line there.
+      { key: "name", x: 255, y: 243.3, w: 202, size: 11, page: 2, sheet: "paper" },
+      { key: "yearsNumber", x: 351, y: 263.4, w: 54, align: "center", size: 11, page: 2, sheet: "paper" },
+      { key: "dayOrdinal", x: 170, y: 435.2, w: 60, align: "center", size: 11, page: 2, sheet: "paper" },
+      { key: "month", x: 322.5, y: 435.4, w: 156, align: "center", size: 11, page: 2, sheet: "paper" },
+      { key: "yearShort", x: 434, y: 435.5, w: 20, align: "center", size: 11, page: 2, sheet: "paper" },
+      { key: "witnessName", x: 420, y: 695.3, w: 226, align: "center", size: 11, page: 2, sheet: "paper" },
+      { key: "witnessDesignation", x: 420, y: 707, w: 226, align: "center", size: 9, page: 2, font: "formRegular", sheet: "paper" },
+      { key: "date", x: 347, y: 762.8, w: 188, size: 11, page: 2, font: "formRegular", sheet: "paper" },
     ] as PrintFieldBox[]).map((field) => ({
       ...field,
       y: Math.round((field.y - JOBSEEKER_LIFT) * 10) / 10,
       font: field.font ?? ("form" as const),
+      // The Certification sheet has two sets of positions (form image, pre-printed paper); the others have one.
+      ...(field.page === 2 ? { sheet: field.sheet ?? ("form" as const) } : {}),
     })),
     // Centres of the two check boxes on the applicant sheet; an X goes only in the chosen one.
     marks: [
@@ -547,4 +566,13 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     // Applicant photo: in the barangay's Word file it sits under "Signature of Applicant", left-aligned with the text block; x/y/w/h are the picture's visible edges measured on a 200 dpi render of that file (x 107.6-254.5, y 692.6-847.8). The form has no pre-printed box, so the photo is cropped to fill this one.
     photo: { x: 107.6, y: 692.6, w: 146.9, h: 155.2 },
   },
+}
+
+/** The fields that are printed on the pre-printed paper in "Data only" (the paper sheets of a template with `paperSheets`, without the form-image positions), or every field of a template without them. Used by the calibration screen. */
+export function dataOnlyFields(template: PrintTemplate): PrintFieldBox[] {
+  const sheets = template.paperSheets
+  if (!sheets) return template.fields
+  return template.fields.filter(
+    (field) => sheets.includes(field.page ?? 0) && field.sheet !== "form",
+  )
 }

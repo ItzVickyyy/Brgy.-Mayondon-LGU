@@ -120,8 +120,8 @@ function IssuancesManagement() {
           setInitialDraftId(id)
           setIsSimplifiedDialogOpen(true)
         }}
-        onPrint={async (item, mode) => {
-          const message = await printStoredIssuance(item.id, mode)
+        onPrint={async (item, mode, pages) => {
+          const message = await printStoredIssuance(item.id, mode, pages)
           // Only "opened the print dialog" is good news; every other answer
           // (busy, not found, voided, no template, not recorded) is a warning.
           if (message && message !== t("issuances.printing.notices.opened")) {

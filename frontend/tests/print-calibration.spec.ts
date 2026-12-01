@@ -72,8 +72,14 @@ test.describe("print calibration", () => {
     expect(new Set(clearance).size).toBe(clearance.length)
     expect(clearance.slice(-2)).toEqual(["photo", "stamp"])
     const jobseeker = calibrationTargets("jobseeker").map((t) => t.id)
-    expect(jobseeker).toContain("1:date")
-    expect(jobseeker).toContain("2:date") // same key on two sheets, two targets
+    // Patch 373: only the pre-printed Certification (sheet 2) is calibrated; the Application and the Oath print on their form image.
+    expect(jobseeker).toContain("2:date")
+    expect(jobseeker).toContain("2:witnessName")
+    expect(jobseeker).not.toContain("1:date")
+    expect(jobseeker).not.toContain("0:name")
+    expect(jobseeker).not.toContain("photo")
+    expect(jobseeker).not.toContain("2:signatoryName")
+    expect(new Set(jobseeker).size).toBe(jobseeker.length)
   })
 
   test("cleans and parses per-line offsets defensively", () => {
