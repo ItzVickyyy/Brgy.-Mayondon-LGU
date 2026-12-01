@@ -7,10 +7,6 @@ import {
   LINE_HEIGHT_RATIO,
   layoutOverlay,
   type Offset,
-  STAMP_FONT_PT,
-  STAMP_LINE,
-  STAMP_PAD,
-  STAMP_VALUE_DX,
 } from "@/lib/print/overlayLayout"
 import { FORM_FONT, LABEL_FONT, overlayCss, STAMP_FONT, VALUE_FONT } from "@/lib/print/overlayStyles"
 import { paperDimensions } from "@/lib/print/paperSizes"
@@ -112,36 +108,50 @@ export function PrintOverlay({
                 }}
               />
               {[{ label: page.stamp.title, value: "" }, ...page.stamp.rows].map(
-                (row, index) => (
-                  <Fragment key={row.label}>
-                    <span
-                      style={{
-                        left: `${page.stamp!.x + STAMP_PAD}pt`,
-                        top: `${page.stamp!.y + STAMP_PAD + index * STAMP_LINE}pt`,
-                        fontFamily: STAMP_FONT,
-                        fontWeight: 400,
-                        fontSize: `${STAMP_FONT_PT}pt`,
-                        lineHeight: `${STAMP_LINE}pt`,
-                      }}
-                    >
-                      {row.label}
-                    </span>
-                    {row.value && (
+                (row, index) => {
+                  const stamp = page.stamp!
+                  const top = stamp.y + stamp.padPt + index * stamp.linePt
+                  return (
+                    <Fragment key={row.label}>
                       <span
                         style={{
-                          left: `${page.stamp!.x + STAMP_VALUE_DX}pt`,
-                          top: `${page.stamp!.y + STAMP_PAD + index * STAMP_LINE}pt`,
+                          left: `${stamp.x + stamp.padXPt}pt`,
+                          top: `${top}pt`,
                           fontFamily: STAMP_FONT,
-                          fontWeight: 700,
-                          fontSize: `${STAMP_FONT_PT}pt`,
-                          lineHeight: `${STAMP_LINE}pt`,
+                          fontWeight: 400,
+                          fontSize: `${stamp.fontPt}pt`,
+                          lineHeight: `${stamp.linePt}pt`,
                         }}
                       >
-                        {row.value}
+                        {row.label}
                       </span>
-                    )}
-                  </Fragment>
-                ),
+                      {row.value && (
+                        <span
+                          style={{
+                            left: `${stamp.x + stamp.valueDx}pt`,
+                            top: `${top}pt`,
+                            fontFamily: STAMP_FONT,
+                            fontWeight: stamp.valueBold ? 700 : 400,
+                            fontSize: `${stamp.fontPt}pt`,
+                            lineHeight: `${stamp.linePt}pt`,
+                          }}
+                        >
+                          {row.value}
+                        </span>
+                      )}
+                      {stamp.rules && index > 0 && (
+                        <div
+                          style={{
+                            left: `${stamp.x + stamp.valueDx}pt`,
+                            top: `${top + stamp.linePt * 0.83}pt`,
+                            width: `${stamp.w - stamp.valueDx - 16}pt`,
+                            borderTop: "0.5pt solid #000",
+                          }}
+                        />
+                      )}
+                    </Fragment>
+                  )
+                },
               )}
             </>
           )}
@@ -156,6 +166,10 @@ export function PrintOverlay({
                 fontWeight: item.font === "note" || item.font === "formRegular" ? 400 : undefined,
                 color: item.color,
                 lineHeight: `${DEFAULT_FONT_PT * LINE_HEIGHT_RATIO}pt`,
+                wordSpacing:
+                  item.wordSpacing === undefined
+                    ? undefined
+                    : `${item.wordSpacing}pt`,
                 transform:
                   item.align === "center" ? "translateX(-50%)" : undefined,
               }}

@@ -314,6 +314,11 @@ test.describe("buildPrintData", () => {
     expect(data.values.bodyDx2).toBeUndefined()
     expect(data.values.bodyDx3).toBeUndefined()
     expect(data.values.bodyDx4).toBe("36")
+    // Justified like the Word file: a line is stretched only when the same paragraph goes on after it (patch 369).
+    expect(data.values.bodyJustify1).toBe("1")
+    expect(data.values.bodyJustify2).toBeUndefined() // last line of paragraph 1
+    expect(data.values.bodyJustify3).toBeUndefined() // blank line
+    expect(data.values.bodyJustify4).toBeUndefined() // paragraph 2 is one line
     // A long body: the signature name stops at line 18, "Issued this" follows the body.
     const long = buildPrintData(
       make("RESIDENCY", {
@@ -340,6 +345,25 @@ test.describe("buildPrintData", () => {
       lookups,
     )!
     expect(paid.values.orNumber).toBe("OR-9")
+    // The documentary stamp box under the footer rows (patch 369): numeric unpadded date, FOC when free.
+    const stamped = buildPrintData(
+      make("RESIDENCY", {
+        payment: {
+          officialReceiptNo: "0352587",
+          dateOfPayment: "2024-11-09",
+          certifiedBy: "BTE",
+          isFree: false,
+        },
+        details: { type: "RESIDENCY" },
+      }),
+      lookups,
+    )!
+    expect(stamped.values).toMatchObject({
+      stampOr: "0352587",
+      stampDate: "11/9/2024",
+      stampBy: "BTE",
+    })
+    expect(paid.values.stampOr).toBe("OR-9")
   })
 
   test("Residency: an empty body prints the standard wording from the record", () => {

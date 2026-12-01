@@ -15,17 +15,10 @@ import {
   buildResidencyBody,
   emptyBodyInput,
   issuedThisLine,
-  RESIDENCY_INDENT_PT,
   type ResidencySince,
-  startsParagraph,
-  wrapResidencyBody,
 } from "./residencyBody"
-import {
-  type PrintTemplateId,
-  printTemplates,
-  RESIDENCY_BODY_PITCH,
-  RESIDENCY_SIGNATORY_MAX_LINE,
-} from "./templates"
+import { residencyBodyValues } from "./residencyLayout"
+import { type PrintTemplateId, printTemplates } from "./templates"
 
 export type PrintData = {
   templateId: PrintTemplateId
@@ -261,6 +254,8 @@ export function buildPrintData(
     values.orNumber = payload.payment?.isFree
       ? "FOC"
       : (payload.payment?.officialReceiptNo ?? "")
+    // The documentary stamp box under the footer rows (patch 369) writes the date the way the Word file does: M/D/YYYY, unpadded.
+    values.stampDate = numericDate(payload.payment?.dateOfPayment)
     values.idPresented = [values.idType, values.idNumber]
       .filter(Boolean)
       .join(": ")
@@ -285,18 +280,9 @@ export function buildPrintData(
         purpose: values.purpose,
         notForLoan: /loan/i.test(values.purpose),
       })
-    const bodyLines = wrapResidencyBody(body)
-    bodyLines.forEach((line, index) => {
-      values[`bodyLine${index + 1}`] = line
-      if (startsParagraph(bodyLines, index))
-        values[`bodyDx${index + 1}`] = String(RESIDENCY_INDENT_PT)
-    })
-    // "Issued this" is one blank line under the body; the signature name 8 lines under it, never lower than line 18 so it stays above the footer rows (patch 368).
-    values.bodyShift = String((bodyLines.length + 1) * RESIDENCY_BODY_PITCH)
-    values.signatoryShift = String(
-      Math.min(bodyLines.length + 8, RESIDENCY_SIGNATORY_MAX_LINE) *
-        RESIDENCY_BODY_PITCH,
-    )
+    // Cut by character count here; `layoutOverlay` cuts it again by the measured width of the font (patch 369), from `bodyText`.
+    values.bodyText = body
+    Object.assign(values, residencyBodyValues(body))
     values.issuedLine = issuedThisLine(
       values.dayOrdinal,
       values.month,
@@ -363,8 +349,10 @@ export function buildPrintData(
     ...template.fields.map((f) => f.key),
     ...template.fields.flatMap((f) => (f.dyKey ? [f.dyKey] : [])),
     ...template.fields.flatMap((f) => (f.dxKey ? [f.dxKey] : [])),
+    ...template.fields.flatMap((f) => (f.justifyKey ? [f.justifyKey] : [])),
     ...(template.marks ?? []).map((m) => m.key),
     ...(template.stamp ? ["stampOr", "stampDate", "stampBy"] : []),
+    ...(templateId === "residency" ? ["bodyText"] : []),
   ])
   const filtered = Object.fromEntries(
     Object.entries(values).filter(([key]) => printed.has(key)),

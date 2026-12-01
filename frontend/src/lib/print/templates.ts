@@ -22,6 +22,7 @@ export type PrintFieldBox = {
   color?: string // text colour, default black (the loan note of the Clearance is red in the xls)
   prefix?: string // words printed before a non-empty value, for a row the barangay's form leaves unlabelled
   dyKey?: string // value key holding a number of points added to `y` (the Residency lines under the body follow its length, patch 366)
+  justifyKey?: string // value key that reads "1" when the line is stretched to the full width `w` (minus its `dxKey` indent) by widening the spaces, like the justified text of the Word file; the last line of a paragraph stays left aligned (patch 369)
   dxKey?: string // value key holding a number of points added to `x` (the 36 pt first-line indent of a Residency paragraph, patch 368; not an em space, because values are trimmed)
 }
 export type PrintMarkBox = {
@@ -45,6 +46,15 @@ export type PrintStampBox = {
   w: number
   h: number
   page?: number
+  /** Look of the box when it is not the Clearance one (patch 369: the Residency box of the Word print). Every field is optional; the defaults are the Clearance look. */
+  fontPt?: number // text size, default 8
+  linePt?: number // row pitch, default 11.5
+  padPt?: number // space above the title row, default 4
+  padXPt?: number // space left of the labels, default 4
+  valueDx?: number // left edge of the value column from the box's left edge, default 84
+  rules?: boolean // a thin rule under each value, as on the Residency sample (default false)
+  valueBold?: boolean // values in bold, default true
+  colonGap?: boolean // "Official Receipt No. :" with a space before the colon, default false
 }
 export type PrintTemplate = {
   id: PrintTemplateId
@@ -91,6 +101,7 @@ const residencyBodyLines = (): PrintFieldBox[] =>
     size: 12,
     font: "formRegular" as const,
     dxKey: `bodyDx${line + 1}`,
+    justifyKey: `bodyJustify${line + 1}`,
   }))
 // Three lines for a complete address on the Jobseeker applicant sheet: the first starts after the label, the others use the ruled lines below it.
 const addressLines = (): PrintFieldBox[] => [
@@ -355,6 +366,21 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
         font: "formRegular",
       },
     ],
+    // The "DOCUMENTARY STAMP TAX PAID" box of the Word print (patch 369), under the three footer rows: its left edge on the label column (x 72), top 15 pt under the Date issued row, Arial 9 pt, a row every 13.8 pt, the values on short rules from x 114 (read from the barangay's printed sample, 0.64 pt per pixel). Measured on a photo: still calibrate on the printer (the stamp box can be moved on its own in Printing setup).
+    stamp: {
+      x: 72,
+      y: 645,
+      w: 217,
+      h: 60,
+      fontPt: 9,
+      linePt: 13.8,
+      padPt: 1.5,
+      padXPt: 7,
+      valueDx: 114,
+      rules: true,
+      valueBold: false,
+      colonGap: true,
+    },
   },
   // First-Time Jobseeker packet on 8.5 x 13 in: page 0 Applicant sheet, page 1 Oath of Undertaking, page 2 Certification. The witness name and the Date line print as in the barangay's filled certifications (decision 118, patch 340; it replaces the old rule that the witness is never printed); the signature and thumbmark stay blank, and the applicant photo prints under the signature as in the barangay's Word file (patch 341) when the resident has one on file. `y` = rule y minus 10.2 pt, as the other values on these sheets; rule positions measured on jobseeker-1.png and jobseeker-2.png.
   jobseeker: {

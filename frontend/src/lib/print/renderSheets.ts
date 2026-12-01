@@ -9,10 +9,6 @@ import {
   DEFAULT_FONT_PT,
   LINE_HEIGHT_RATIO,
   layoutOverlay,
-  STAMP_FONT_PT,
-  STAMP_LINE,
-  STAMP_PAD,
-  STAMP_VALUE_DX,
 } from "./overlayLayout"
 import { FORM_FONT, LABEL_FONT, STAMP_FONT, VALUE_FONT } from "./overlayStyles"
 import { paperDimensions } from "./paperSizes"
@@ -128,13 +124,21 @@ export async function renderSheets(data: PrintData): Promise<RenderedDocument> {
       )
       context.textAlign = "left"
       ;[{ label: box.title, value: "" }, ...box.rows].forEach((row, index) => {
-        const middle =
-          (box.y + STAMP_PAD + index * STAMP_LINE + STAMP_LINE / 2) * SCALE
-        context.font = `${STAMP_FONT_PT * SCALE}px ${STAMP_FONT}`
-        context.fillText(row.label, (box.x + STAMP_PAD) * SCALE, middle)
+        const top = box.y + box.padPt + index * box.linePt
+        const middle = (top + box.linePt / 2) * SCALE
+        context.font = `${box.fontPt * SCALE}px ${STAMP_FONT}`
+        context.fillText(row.label, (box.x + box.padXPt) * SCALE, middle)
         if (row.value) {
-          context.font = `bold ${STAMP_FONT_PT * SCALE}px ${STAMP_FONT}`
-          context.fillText(row.value, (box.x + STAMP_VALUE_DX) * SCALE, middle)
+          context.font = `${box.valueBold ? "bold " : ""}${box.fontPt * SCALE}px ${STAMP_FONT}`
+          context.fillText(row.value, (box.x + box.valueDx) * SCALE, middle)
+        }
+        if (box.rules && index > 0) {
+          const ruleY = (top + box.linePt * 0.83) * SCALE
+          context.beginPath()
+          context.lineWidth = 0.5 * SCALE
+          context.moveTo((box.x + box.valueDx) * SCALE, ruleY)
+          context.lineTo((box.x + box.w - 16) * SCALE, ruleY)
+          context.stroke()
         }
       })
     }
@@ -145,10 +149,31 @@ export async function renderSheets(data: PrintData): Promise<RenderedDocument> {
           ? `${item.size * SCALE}px ${STAMP_FONT}`
           : item.font === "formRegular"
             ? `${item.size * SCALE}px ${FORM_FONT}`
-          : `bold ${item.size * SCALE}px ${item.font === "label" ? LABEL_FONT : item.font === "form" ? FORM_FONT : FONT}`
+            : `bold ${item.size * SCALE}px ${item.font === "label" ? LABEL_FONT : item.font === "form" ? FORM_FONT : FONT}`
       context.textAlign = item.align === "center" ? "center" : "left"
       context.fillStyle = item.color ?? "#000000"
-      context.fillText(item.text, item.x * SCALE, (item.y + lineMiddle) * SCALE)
+      if (item.wordSpacing === undefined || !item.text.includes(" "))
+        context.fillText(
+          item.text,
+          item.x * SCALE,
+          (item.y + lineMiddle) * SCALE,
+        )
+      else {
+        // Justified line (patch 369): each word at its natural place plus the extra space of the gaps before it.
+        const words = item.text.split(" ")
+        let before = ""
+        words.forEach((word, index) => {
+          const shift =
+            context.measureText(before).width +
+            index * item.wordSpacing! * SCALE
+          context.fillText(
+            word,
+            item.x * SCALE + shift,
+            (item.y + lineMiddle) * SCALE,
+          )
+          before += `${word} `
+        })
+      }
       context.fillStyle = "#000000"
     }
     context.font = `bold ${DEFAULT_FONT_PT * SCALE}px ${FONT}`

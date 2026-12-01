@@ -163,6 +163,132 @@ test.describe("print overlay layout", () => {
     expect(other.stamp).toBeUndefined()
   })
 
+  test("Residency: the stamp box sits under the footer rows with the Word look", () => {
+    const [page] = layoutOverlay(
+      {
+        templateId: "residency",
+        values: { stampOr: "0352587", stampDate: "11/9/2024", stampBy: "BTE" },
+      },
+      measure,
+    )
+    expect(page.stamp).toMatchObject({
+      x: 72,
+      y: 645,
+      rules: true,
+      valueBold: false,
+      valueDx: 114,
+    })
+    expect(page.stamp?.rows.map((row) => row.label)).toEqual([
+      "Official Receipt No. :",
+      "Date of Payment :",
+      "Certified by :",
+    ])
+    expect(page.stamp?.rows.map((row) => row.value)).toEqual([
+      "0352587",
+      "11/9/2024",
+      "BTE",
+    ])
+    // The box ends above the note at the foot of the form (centre y 714) and starts under the Date issued row (centre 630.9).
+    expect(page.stamp!.y).toBeGreaterThan(636)
+    expect(page.stamp!.y + page.stamp!.h).toBeLessThan(710)
+    // The Clearance box keeps its look.
+    const [clearance] = layoutOverlay(
+      { templateId: "clearance", values: {} },
+      measure,
+    )
+    expect(clearance.stamp).toMatchObject({
+      fontPt: 8,
+      linePt: 11.5,
+      padPt: 4,
+      valueDx: 84,
+      rules: false,
+      valueBold: true,
+    })
+    expect(clearance.stamp?.rows[0].label).toBe("Official Receipt No.:")
+  })
+
+  test("Residency: a justified line is stretched to the width left of its indent; others stay left aligned", () => {
+    const text =
+      "This is to certify that JUAN is a registered resident of this barangay" // 70 characters = 420 pt at 12 pt in the fake font
+    const widthOf = (size: number) => text.length * size * 0.5
+    const [page] = layoutOverlay(
+      {
+        templateId: "residency",
+        values: {
+          bodyLine1: text,
+          bodyDx1: "36",
+          bodyJustify1: "1",
+          bodyLine2: text,
+        },
+      },
+      measure,
+    )
+    const [first, second] = page.texts
+    expect(first.x).toBe(72 + 36)
+    expect(first.size).toBe(12)
+    const gaps = text.split(" ").length - 1
+    // 468 - 36 = 432 pt of room: the spaces share what the words leave over.
+    expect(first.wordSpacing).toBeCloseTo((432 - widthOf(12)) / gaps, 5)
+    expect(second.wordSpacing).toBeUndefined()
+    // A line that needs far too much extra space (a short line) is left aligned, not stretched.
+    const [short] = layoutOverlay(
+      {
+        templateId: "residency",
+        values: { bodyLine1: "a b c", bodyJustify1: "1" },
+      },
+      measure,
+    )
+    expect(short.texts[0].wordSpacing).toBeUndefined()
+    // A line a little too wide squeezes its spaces up to 1 pt before the font shrinks.
+    const tight = "x ".repeat(38).trim() // 75 chars = 450 pt at 12 pt in the fake font
+    const [snug] = layoutOverlay(
+      {
+        templateId: "residency",
+        values: {
+          bodyLine1: tight + " xxxxxxxx",
+          bodyDx1: "36",
+          bodyJustify1: "1",
+        },
+      },
+      measure,
+    )
+    expect(snug.texts[0].size).toBeLessThanOrEqual(12)
+    expect(snug.texts[0].wordSpacing).toBeGreaterThanOrEqual(-1.0001)
+  })
+
+  test("Residency: the body is cut again by measured width, so a line holds as many words as fit", () => {
+    const body =
+      "This is to certify that JUAN is a registered resident of this barangay with postal address at 12 Rizal St., Mayondon.\n\nThis certification is issued for whatever legal purposes it may serve."
+    const [page] = layoutOverlay(
+      {
+        templateId: "residency",
+        values: {
+          bodyText: body,
+          // a stale cut by character count, which must be replaced
+          bodyLine1: "stale",
+          bodyLine9: "stale",
+          bodyDx9: "36",
+        },
+      },
+      measure,
+    )
+    const line = (key: string) => page.texts.find((t) => t.key === key)
+    // Fake font: 6 pt per character at 12 pt, so 432 x 0.995 pt for the indented first line = 71 characters, 468 x 0.995 = 77 for the others.
+    expect(line("bodyLine1")?.text).toBe(
+      "This is to certify that JUAN is a registered resident of this barangay",
+    )
+    expect(line("bodyLine1")).toMatchObject({ x: 72 + 36 })
+    expect(line("bodyLine1")?.wordSpacing).toBeDefined()
+    expect(line("bodyLine2")?.text).toBe(
+      "with postal address at 12 Rizal St., Mayondon.",
+    )
+    expect(line("bodyLine2")?.wordSpacing).toBeUndefined() // last line of its paragraph
+    expect(line("bodyLine9")).toBeUndefined()
+    expect(line("bodyLine4")?.text).toContain("This certification")
+    expect(line("bodyLine4")).toMatchObject({ x: 72 + 36 })
+    expect(line("bodyLine5")).toBeUndefined() // four printed lines: two, a blank one, one
+  })
+
   test("the stamp box prints even before a receipt is typed, and follows the calibration offset", () => {
     const [page] = layoutOverlay(
       { templateId: "clearance", values: {} },
@@ -194,18 +320,36 @@ test.describe("print overlay layout", () => {
 
   test("the Indigency SECTOR line: label and colon in the label font, value in the value font", () => {
     const [page] = layoutOverlay(
-      { templateId: "indigency", values: { sectorLabel: "SECTOR", sectorColon: ":", sector: "Urban Poor" } },
+      {
+        templateId: "indigency",
+        values: {
+          sectorLabel: "SECTOR",
+          sectorColon: ":",
+          sector: "Urban Poor",
+        },
+      },
       measure,
     )
     const by = (key: string) => page.texts.find((t) => t.key === key)
-    expect(by("sectorLabel")).toMatchObject({ x: 51.9, y: 370.9, font: "label" })
-    expect(by("sectorColon")).toMatchObject({ x: 122.9, y: 370.9, font: "label" })
+    expect(by("sectorLabel")).toMatchObject({
+      x: 51.9,
+      y: 370.9,
+      font: "label",
+    })
+    expect(by("sectorColon")).toMatchObject({
+      x: 122.9,
+      y: 370.9,
+      font: "label",
+    })
     expect(by("sector")).toMatchObject({ x: 139.8, y: 371.7, font: "value" })
   })
 
   test("an empty sector prints no label or colon", () => {
     const [page] = layoutOverlay(
-      { templateId: "indigency", values: { name: "JUAN", sectorLabel: "", sectorColon: "", sector: "" } },
+      {
+        templateId: "indigency",
+        values: { name: "JUAN", sectorLabel: "", sectorColon: "", sector: "" },
+      },
       measure,
     )
     expect(page.texts.map((t) => t.key)).toEqual(["name"])

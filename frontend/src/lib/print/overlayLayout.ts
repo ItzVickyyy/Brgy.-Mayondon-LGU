@@ -3,6 +3,7 @@
  * No DOM, so it is unit tested. All positions are PostScript points from the top-left of the Letter page.
  */
 import type { PrintData } from "./buildPrintData"
+import { withMeasuredBody } from "./residencyLayout"
 import { printTemplates } from "./templates"
 
 export const DEFAULT_FONT_PT = 11 // the line box every `y` is measured against
@@ -13,6 +14,9 @@ export const STAMP_LINE = 11.5
 export const STAMP_VALUE_DX = 84 // value column, from the left edge of the box
 export const MIN_FONT_PT = 7
 export const LINE_HEIGHT_RATIO = 1.2 // `y` in templates.ts is the top of a line this tall
+/** A justified line may squeeze its spaces by this much (pt) before the font shrinks, and is left aligned when it would need more than the maximum (a short line before a long word). */
+export const JUSTIFY_SQUEEZE_PT = 1
+export const JUSTIFY_MAX_SPACE_PT = 8
 export type Offset = { x: number; y: number }
 /** Per-line shifts from the calibration screen (patch 358): `<sheet>:<key>` for a text field, `photo`, `stamp`. */
 export type FieldOffsets = Record<string, Offset>
@@ -26,6 +30,7 @@ export type OverlayText = {
   align: "left" | "center"
   font: "value" | "label" | "note" | "form" | "formRegular"
   color?: string
+  wordSpacing?: number // pt added to every space of a justified line (patch 369)
 }
 export type OverlayStamp = {
   x: number
@@ -34,6 +39,13 @@ export type OverlayStamp = {
   h: number
   title: string
   rows: { label: string; value: string }[]
+  fontPt: number
+  linePt: number
+  padPt: number
+  padXPt: number
+  valueDx: number
+  rules: boolean
+  valueBold: boolean
 }
 export type OverlayMark = { key: string; x: number; y: number }
 export type OverlayPhoto = {
@@ -80,6 +92,11 @@ export function layoutOverlay(
   fieldOffsets: FieldOffsets = {},
 ): OverlayPage[] {
   const template = printTemplates[data.templateId]
+  // The Residency body is cut again by the real width of the font, so its lines can be justified (patch 369).
+  const values =
+    data.templateId === "residency"
+      ? withMeasuredBody(data.values, measure)
+      : data.values
   const pageNumbers = [
     ...new Set([
       ...template.fields.map((f) => f.page ?? 0),
@@ -93,40 +110,58 @@ export function layoutOverlay(
     const texts: OverlayText[] = []
     for (const field of template.fields) {
       if ((field.page ?? 0) !== page) continue
-      const value = (data.values[field.key] ?? "").trim()
+      const value = (values[field.key] ?? "").trim()
       if (!value) continue
       const text = `${field.prefix ?? ""}${value}`
       const own = fieldOffsets[`${page}:${field.key}`]
+      const indent = field.dxKey ? shiftOf(values[field.dxKey]) : 0
+      const font = field.font ?? "value"
+      let size = fitFontSize(
+        text,
+        field.w,
+        field.size ?? VALUE_FONT_PT,
+        measure,
+        MIN_FONT_PT,
+        font,
+      )
+      let wordSpacing: number | undefined
+      const gaps = text.split(" ").length - 1
+      if (
+        field.justifyKey &&
+        field.w &&
+        gaps > 0 &&
+        values[field.justifyKey] === "1"
+      ) {
+        // Stretch the line to the full width like a justified Word paragraph: fit it to the width left of the indent, then share what is left among the spaces.
+        const room = field.w - indent
+        const wanted = field.size ?? VALUE_FONT_PT
+        size = wanted
+        let spacing = (room - measure(text, size, font)) / gaps
+        if (spacing < -JUSTIFY_SQUEEZE_PT) {
+          size = fitFontSize(text, room, wanted, measure, MIN_FONT_PT, font)
+          spacing = (room - measure(text, size, font)) / gaps
+        }
+        if (spacing <= JUSTIFY_MAX_SPACE_PT) wordSpacing = spacing
+      }
       texts.push({
         key: field.key,
         text,
-        x:
-          field.x +
-          offset.x +
-          (own?.x ?? 0) +
-          (field.dxKey ? shiftOf(data.values[field.dxKey]) : 0),
+        x: field.x + offset.x + (own?.x ?? 0) + indent,
         y:
           field.y +
           offset.y +
           (own?.y ?? 0) +
-          (field.dyKey ? shiftOf(data.values[field.dyKey]) : 0),
+          (field.dyKey ? shiftOf(values[field.dyKey]) : 0),
         align: field.align ?? "left",
-        font: field.font ?? "value",
+        font,
         ...(field.color ? { color: field.color } : {}),
-        size: fitFontSize(
-          text,
-          field.w,
-          field.size ?? VALUE_FONT_PT,
-          measure,
-          MIN_FONT_PT,
-          field.font ?? "value",
-        ),
+        ...(wordSpacing === undefined ? {} : { wordSpacing }),
+        size,
       })
     }
     const marks: OverlayMark[] = (template.marks ?? [])
       .filter(
-        (mark) =>
-          (mark.page ?? 0) === page && data.values[mark.key] === mark.when,
+        (mark) => (mark.page ?? 0) === page && values[mark.key] === mark.when,
       )
       .map((mark) => ({
         key: mark.key,
@@ -158,12 +193,25 @@ export function layoutOverlay(
             title: '"DOCUMENTARY STAMP TAX PAID"',
             rows: [
               {
-                label: "Official Receipt No.:",
-                value: data.values.stampOr ?? "",
+                label: `Official Receipt No.${stampBox.colonGap ? " :" : ":"}`,
+                value: values.stampOr ?? "",
               },
-              { label: "Date of Payment:", value: data.values.stampDate ?? "" },
-              { label: "Certified by:", value: data.values.stampBy ?? "" },
+              {
+                label: `Date of Payment${stampBox.colonGap ? " :" : ":"}`,
+                value: values.stampDate ?? "",
+              },
+              {
+                label: `Certified by${stampBox.colonGap ? " :" : ":"}`,
+                value: values.stampBy ?? "",
+              },
             ],
+            fontPt: stampBox.fontPt ?? STAMP_FONT_PT,
+            linePt: stampBox.linePt ?? STAMP_LINE,
+            padPt: stampBox.padPt ?? STAMP_PAD,
+            padXPt: stampBox.padXPt ?? STAMP_PAD,
+            valueDx: stampBox.valueDx ?? STAMP_VALUE_DX,
+            rules: stampBox.rules ?? false,
+            valueBold: stampBox.valueBold ?? true,
           }
         : undefined
     return { page, texts, marks, photo, stamp }
