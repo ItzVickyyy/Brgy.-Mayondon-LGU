@@ -328,7 +328,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       {
         key: "idPresented",
         x: 227,
-        y: 618.4,
+        y: 614.4,
         w: 300,
         size: 10,
         font: "formRegular",
@@ -336,7 +336,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       {
         key: "orNumber",
         x: 227,
-        y: 630.5,
+        y: 626.5,
         w: 300,
         size: 10,
         font: "formRegular",
@@ -344,7 +344,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       {
         key: "footerDate",
         x: 227,
-        y: 642.5,
+        y: 638.5,
         w: 300,
         size: 10,
         font: "formRegular",
