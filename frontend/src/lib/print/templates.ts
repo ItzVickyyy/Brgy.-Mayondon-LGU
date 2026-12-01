@@ -175,20 +175,22 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     // fine-tune per line (Printing setup). `y` = baseline - 0.873 x size; sizes are the xls sizes x 0.92 (Cambria 12 -> 11). The page image franchise-0.png comes
     // from the Word form and does NOT match this paper, so it is no guide for these values. The date is centred 50 pt left of the xls right edge (x 523.8)
     // because fields have no right align; the idNumber to orNumber rows are the xls CTC, place, date and OR lines.
+    // Patch 361: y moved down 16.5-25 pt (date 56 pt, x 483) after the 2026-12-01 paper test of 359 (photo of the print against the pre-printed labels, +/- 1-2 pt; stamp box lined up, unchanged).
+    // Measured deltas, not the model: 359 put the rows too high and about 7 % too tight at 92 %. Date x is centred on the form's Date line (x 482.7).
     fields: [
-      { key: "date", x: 475.4, y: 191.1, w: 200, align: "center", size: 11 },
-      { key: "name", x: 219, y: 322.3, w: 300, size: 11 },
-      { key: "address", x: 219, y: 338.3, w: 300, size: 11 },
-      { key: "association", x: 219, y: 359.6, w: 300, size: 11 },
-      { key: "make", x: 219, y: 390.3, size: 11 },
-      { key: "bodyType", x: 219, y: 404.3, size: 11 },
-      { key: "motorNumber", x: 219, y: 418.2, size: 11 },
-      { key: "color", x: 219, y: 432.2, size: 11 },
-      { key: "plateNumber", x: 219, y: 446.2, size: 11 },
-      { key: "idNumber", x: 219, y: 644.7, w: 135, size: 11 }, // width stops before the stamp box (x 359.8)
-      { key: "idPlace", x: 219, y: 658.7, w: 135, size: 11 },
-      { key: "idDate", x: 219, y: 672.7, w: 135, size: 11 },
-      { key: "orNumber", x: 219, y: 686.7, w: 135, size: 11 },
+      { key: "date", x: 483, y: 247.1, w: 200, align: "center", size: 11 },
+      { key: "name", x: 219, y: 343.8, w: 300, size: 11 },
+      { key: "address", x: 219, y: 359.8, w: 300, size: 11 },
+      { key: "association", x: 219, y: 376.1, w: 300, size: 11 },
+      { key: "make", x: 219, y: 407.3, size: 11 },
+      { key: "bodyType", x: 219, y: 422.8, size: 11 },
+      { key: "motorNumber", x: 219, y: 437.7, size: 11 },
+      { key: "color", x: 219, y: 453.7, size: 11 },
+      { key: "plateNumber", x: 219, y: 468.7, size: 11 },
+      { key: "idNumber", x: 219, y: 669.7, w: 135, size: 11 }, // width stops before the stamp box (x 359.8)
+      { key: "idPlace", x: 219, y: 683.2, w: 135, size: 11 },
+      { key: "idDate", x: 219, y: 695.7, w: 135, size: 11 },
+      { key: "orNumber", x: 219, y: 709.2, w: 135, size: 11 },
     ],
     stamp: { x: 359.8, y: 629.5, w: 167.8, h: 67.3 }, // the xls reserves the merged cells G47:I51 for it (no ink to measure)
   },
