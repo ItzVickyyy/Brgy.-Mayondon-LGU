@@ -24,8 +24,8 @@ test.describe("print overlay layout", () => {
     }
     const [page] = layoutOverlay(data, measure, { x: 2, y: -3 })
     expect(page.texts.map((t) => t.key)).toEqual(["date", "name"])
-    expect(page.texts[0]).toMatchObject({ x: 493, y: 217, align: "center" })
-    expect(page.texts[1]).toMatchObject({ x: 137, y: 340.6, align: "left" })
+    expect(page.texts[0]).toMatchObject({ x: 500.4, y: 211.5, align: "center" })
+    expect(page.texts[1]).toMatchObject({ x: 141.8, y: 295.2, align: "left" })
   })
 
   test("a per-line offset moves only that line, on top of the template offset", () => {
@@ -71,7 +71,7 @@ test.describe("print overlay layout", () => {
       key: "addressedTo",
       text: "Addressed to the office of CHED",
       font: "note",
-      size: 10,
+      size: 8.5,
     })
     const [empty] = layoutOverlay(
       { templateId: "indigency", values: { addressedTo: "  ", name: "X" } },
@@ -92,9 +92,9 @@ test.describe("print overlay layout", () => {
     }
     const [page] = layoutOverlay(data, measure)
     expect(page.marks).toEqual([
-      { key: "electric", x: 216.7, y: 345.7 },
-      { key: "connectionType", x: 330.1, y: 416.8 },
-      { key: "classification", x: 221.4, y: 435.6 },
+      { key: "electric", x: 215, y: 330.5 },
+      { key: "connectionType", x: 313.1, y: 409.6 },
+      { key: "classification", x: 214.3, y: 424 },
     ])
   })
 
@@ -116,10 +116,10 @@ test.describe("print overlay layout", () => {
     )
     expect(clearance[0].photo).toEqual({
       url: "data:image/png;base64,AAA",
-      x: 403,
-      y: 326,
-      w: 82,
-      h: 79,
+      x: 391.7,
+      y: 356.5,
+      w: 70.9,
+      h: 68.2,
     })
     // Jobseeker (patch 341): the photo goes on the Applicant sheet only, under the signature.
     const jobseeker = layoutOverlay(
@@ -169,7 +169,7 @@ test.describe("print overlay layout", () => {
       measure,
       { x: 2, y: -3 },
     )
-    expect(page.stamp).toMatchObject({ x: 400 + 2, y: 612 - 3 })
+    expect(page.stamp).toMatchObject({ x: 362.8 + 2, y: 625.8 - 3 })
     expect(page.stamp?.rows.every((row) => row.value === "")).toBe(true)
   })
 
@@ -183,7 +183,8 @@ test.describe("print overlay layout", () => {
     )
     const fonts = jobseeker.flatMap((p) => p.texts.map((t) => t.font))
     expect(fonts.length).toBeGreaterThan(0)
-    expect(new Set(fonts)).toEqual(new Set(["form"]))
+    // formRegular is the Oath and Certification date and designation (patch 349)
+    expect(new Set(fonts)).toEqual(new Set(["form", "formRegular"]))
     const residency = layoutOverlay(
       { templateId: "indigency", values: { name: "X" } },
       measure,
@@ -197,9 +198,9 @@ test.describe("print overlay layout", () => {
       measure,
     )
     const by = (key: string) => page.texts.find((t) => t.key === key)
-    expect(by("sectorLabel")).toMatchObject({ x: 51, y: 403.2, font: "label" })
-    expect(by("sectorColon")).toMatchObject({ x: 123.5, y: 403.2, font: "label" })
-    expect(by("sector")).toMatchObject({ x: 135, y: 402, font: "value" })
+    expect(by("sectorLabel")).toMatchObject({ x: 51.9, y: 370.9, font: "label" })
+    expect(by("sectorColon")).toMatchObject({ x: 122.9, y: 370.9, font: "label" })
+    expect(by("sector")).toMatchObject({ x: 139.8, y: 371.7, font: "value" })
   })
 
   test("an empty sector prints no label or colon", () => {

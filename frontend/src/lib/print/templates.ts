@@ -91,14 +91,6 @@ const addressLines = (): PrintFieldBox[] => [
 ]
 // Verdana Bold has descenders that a value sitting exactly on its rule would run into; every Jobseeker value is lifted this far (pt) off the rule (patch 344).
 const JOBSEEKER_LIFT = 1.5
-const date = (y: number): PrintFieldBox => ({
-  key: "date",
-  x: 491,
-  y,
-  w: 172,
-  align: "center",
-}) // centred above the pre-printed Date line (x 405-577)
-
 export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
   clearance: {
     id: "clearance",
@@ -145,48 +137,56 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "FRANCHISE_CLEARANCE",
     paperSize: "short",
     paper,
-    // Row `y` = label baseline minus 11 pt (a 12 pt Cambria line sits 11 pt below its `y`), so each value shares its label's baseline. Label baselines are measured on the form image public/assets/print-forms/franchise-0.png (Word's own export, 200 dpi); the LibreOffice render of the .docx spaces the rows differently (14.7 pt) and must not be used. Calibrate on paper (docs/02 section 6).
+    // Patch 359: positions follow where Excel prints the barangay's own Clearance Issuing.xls (sheet FRANCHISE: Letter, 92 %, margins L 1.78 cm, T 2.4 cm) on the
+    // pre-printed paper, as patch 357 did for the Clearance. MODELLED from the sheet's row heights and column widths with the constants fitted on the Clearance
+    // (rows x 0.965 of the print scale, columns x scale/95, bottom of the row minus 0.5 pt; docs/02 section 4.1), NOT read from a print preview: confirm on paper and
+    // fine-tune per line (Printing setup). `y` = baseline - 0.873 x size; sizes are the xls sizes x 0.92 (Cambria 12 -> 11). The page image franchise-0.png comes
+    // from the Word form and does NOT match this paper, so it is no guide for these values. The date is centred 50 pt left of the xls right edge (x 523.8)
+    // because fields have no right align; the idNumber to orNumber rows are the xls CTC, place, date and OR lines.
     fields: [
-      { ...date(210), size: 12 },
-      { key: "name", x: 207, y: 332.4, w: 330, size: 12 },
-      { key: "address", x: 207, y: 351.9, w: 330, size: 12 },
-      { key: "association", x: 207, y: 371.3, w: 330, size: 12 },
-      { key: "make", x: 207, y: 406.6, size: 12 },
-      { key: "bodyType", x: 207, y: 426.0, size: 12 },
-      { key: "motorNumber", x: 207, y: 445.5, size: 12 },
-      { key: "color", x: 207, y: 464.9, size: 12 },
-      { key: "plateNumber", x: 207, y: 484.4, size: 12 },
-      { key: "idNumber", x: 213, y: 629.8, w: 180, size: 12 }, // colons at x 201.6; width stops before the stamp box (x 400)
-      { key: "idPlace", x: 213, y: 645.3, w: 180, size: 12 },
-      { key: "idDate", x: 213, y: 661.1, w: 180, size: 12 },
-      { key: "orNumber", x: 213, y: 676.6, w: 180, size: 12 },
+      { key: "date", x: 475.4, y: 191.1, w: 200, align: "center", size: 11 },
+      { key: "name", x: 219, y: 322.3, w: 300, size: 11 },
+      { key: "address", x: 219, y: 338.3, w: 300, size: 11 },
+      { key: "association", x: 219, y: 359.6, w: 300, size: 11 },
+      { key: "make", x: 219, y: 390.3, size: 11 },
+      { key: "bodyType", x: 219, y: 404.3, size: 11 },
+      { key: "motorNumber", x: 219, y: 418.2, size: 11 },
+      { key: "color", x: 219, y: 432.2, size: 11 },
+      { key: "plateNumber", x: 219, y: 446.2, size: 11 },
+      { key: "idNumber", x: 219, y: 644.7, w: 135, size: 11 }, // width stops before the stamp box (x 359.8)
+      { key: "idPlace", x: 219, y: 658.7, w: 135, size: 11 },
+      { key: "idDate", x: 219, y: 672.7, w: 135, size: 11 },
+      { key: "orNumber", x: 219, y: 686.7, w: 135, size: 11 },
     ],
-    stamp: { x: 400, y: 628, w: 180, h: 56 },
+    stamp: { x: 359.8, y: 629.5, w: 167.8, h: 67.3 }, // the xls reserves the merged cells G47:I51 for it (no ink to measure)
   },
   utility: {
     id: "utility",
     documentCode: "UTILITY_CLEARANCE",
     paperSize: "short",
     paper,
+    // Patch 359: positions follow the sheet MERALCO of Clearance Issuing.xls (Letter, 95 %, margins L 1.9 cm, T 0.64 cm) on the pre-printed paper; modelled from its
+    // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4).
     fields: [
-      date(233),
-      { key: "name", x: 207, y: 373.8, w: 330 },
-      { key: "address", x: 207, y: 392.8, w: 330 },
-      { key: "location", x: 207, y: 451.8, w: 330 },
-      { key: "idNumber", x: 213, y: 629, w: 180 }, // colons at x 201.6; width stops before the stamp box (x 400)
-      { key: "idPlace", x: 213, y: 645, w: 180 },
-      { key: "idDate", x: 213, y: 661, w: 180 },
-      { key: "orNumber", x: 213, y: 677, w: 180 },
+      { key: "date", x: 456.2, y: 222.8, w: 200, align: "center", size: 11.4 }, // the xls date ends at x 506.2
+      { key: "name", x: 212.2, y: 354.2, w: 290, size: 11.4 },
+      { key: "address", x: 212.2, y: 368.6, w: 290, size: 11.4 },
+      { key: "location", x: 212.2, y: 438.1, w: 290, size: 11.4 },
+      { key: "idNumber", x: 223.5, y: 652, w: 100, size: 11.4 }, // width stops before the stamp box (x 327)
+      { key: "idPlace", x: 223.5, y: 666.4, w: 100, size: 11.4 },
+      { key: "idDate", x: 223.5, y: 678.8, w: 100, size: 11.4 },
+      { key: "orNumber", x: 223.5, y: 693.3, w: 100, size: 11.4 },
     ],
-    stamp: { x: 400, y: 627, w: 180, h: 56 },
-    // Centres of the small pre-printed squares (7.8 x 7 pt). A mark is printed only in the chosen square.
+    stamp: { x: 327, y: 650.8, w: 183, h: 52.9 }, // the xls reserves the merged cells H46:H49 for it (no ink to measure)
+    // Centres of the X the office types into the pre-printed squares in the xls (cells D17/G17, D25/G25, D26/G26 with their own alignment). A mark is printed only in the chosen square.
+    // Lowest-confidence part of patch 359: the xls types the right-hand X at three slightly different x, so check each square on paper.
     marks: [
-      { key: "electric", when: "yes", x: 216.7, y: 345.7 },
-      { key: "water", when: "yes", x: 330.1, y: 345.7 },
-      { key: "connectionType", when: "New", x: 221.4, y: 419.1 },
-      { key: "connectionType", when: "Reconnection", x: 330.1, y: 416.8 },
-      { key: "classification", when: "Residential", x: 221.4, y: 435.6 },
-      { key: "classification", when: "Commercial", x: 330.1, y: 435.6 },
+      { key: "electric", when: "yes", x: 215, y: 330.5 },
+      { key: "water", when: "yes", x: 319.3, y: 329.8 },
+      { key: "connectionType", when: "New", x: 214.3, y: 408.9 },
+      { key: "connectionType", when: "Reconnection", x: 313.1, y: 409.6 },
+      { key: "classification", when: "Residential", x: 214.3, y: 424 },
+      { key: "classification", when: "Commercial", x: 303.9, y: 424.7 },
     ],
   },
   indigency: {
@@ -194,24 +194,26 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "INDIGENCY",
     paperSize: "short",
     paper,
+    // Patch 359: positions follow the sheet INDIGENCY of Clearance Issuing.xls (Letter, 85 %, margins L 1.78 cm, T 3.86 cm) on the pre-printed paper; modelled from its
+    // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.85 (Cambria 12 -> 10.2, Arial 10 -> 8.5).
     fields: [
-      date(220),
-      { key: "name", x: 135, y: 343.6, w: 400 },
-      { key: "address", x: 135, y: 362.6, w: 400 },
-      { key: "age", x: 135, y: 382.6 },
-      // "SECTOR :" is NOT pre-printed (docs/02 section 4): the print builder supplies `sectorLabel` and `sectorColon` (label font, 1.2 pt lower than the value) and `sector` (value font).
-      { key: "sectorLabel", x: 51, y: 403.2, font: "label" },
-      { key: "sectorColon", x: 123.5, y: 403.2, font: "label" },
-      { key: "sector", x: 135, y: 402, w: 400 },
-      { key: "purpose", x: 135, y: 479.6, w: 400 },
+      { key: "date", x: 498.4, y: 214.5, w: 200, align: "center", size: 10.2 }, // the xls date ends at x 543.2
+      { key: "name", x: 139.8, y: 298.2, w: 390, size: 10.2 },
+      { key: "address", x: 139.8, y: 311.1, w: 390, size: 10.2 },
+      { key: "age", x: 139.8, y: 326.5, size: 10.2 },
+      // "SECTOR :" is NOT pre-printed (docs/02 section 4): the print builder supplies `sectorLabel` and `sectorColon` (label font) and `sector` (value font). In the xls the label sits in A29 (Arial 11 bold), the value in D29 (Arial 10 bold).
+      { key: "sectorLabel", x: 51.9, y: 370.9, font: "label", size: 9.35 },
+      { key: "sectorColon", x: 122.9, y: 370.9, font: "label", size: 9.35 },
+      { key: "sector", x: 139.8, y: 371.7, w: 390, size: 8.5 },
+      { key: "purpose", x: 139.8, y: 410.4, w: 390, size: 8.5 },
       {
         key: "addressedTo",
         prefix: "Addressed to the office of ",
         font: "note",
-        size: 10,
-        x: 135,
-        y: 498,
-        w: 400,
+        size: 8.5,
+        x: 139.8,
+        y: 423.4,
+        w: 390,
       },
     ],
   },
