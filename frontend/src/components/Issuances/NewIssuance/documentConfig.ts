@@ -487,8 +487,14 @@ export const documentConfig: Record<DocumentCode, DocumentConfig> = {
     onePerResident: true,
     signatoryMode: "select",
     signatoryDefault: "Punong Barangay",
-    // No "photo": the First-Time Jobseeker packet prints no photo (owner, patch 340), so the dialog never asks for one.
-    residentNeeds: ["birthDate", "residentSince", "sex", "civilStatus"],
+    // "photo" is back (patch 374): the Applicant sheet prints the resident's picture under "Signature of Applicant", so New Issuance shows the Photo step again (patch 340 had removed it).
+    residentNeeds: [
+      "birthDate",
+      "residentSince",
+      "sex",
+      "civilStatus",
+      "photo",
+    ],
     fields: [
       {
         name: "educationalAttainment",
