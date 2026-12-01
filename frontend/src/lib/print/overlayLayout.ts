@@ -66,7 +66,7 @@ export function fitFontSize(
   return Math.max(minSize, Math.floor(((size * maxWidth) / width) * 10) / 10)
 }
 
-/** A number of points held in a value (the Residency lines under the body move with its length); anything else is 0. */
+/** A number of points held in a value (the Residency lines under the body move with its length, a paragraph's first line moves right by its indent); anything else is 0. */
 const shiftOf = (value: string | undefined): number => {
   const points = Number(value)
   return Number.isFinite(points) ? points : 0
@@ -100,7 +100,11 @@ export function layoutOverlay(
       texts.push({
         key: field.key,
         text,
-        x: field.x + offset.x + (own?.x ?? 0),
+        x:
+          field.x +
+          offset.x +
+          (own?.x ?? 0) +
+          (field.dxKey ? shiftOf(data.values[field.dxKey]) : 0),
         y:
           field.y +
           offset.y +

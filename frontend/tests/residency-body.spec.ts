@@ -1,4 +1,4 @@
-// Unit tests for the Certification of Residency wording (patch 366). Invented names only.
+// Unit tests for the Certification of Residency wording (patches 366 and 368). Invented names only.
 import { expect, test } from "@playwright/test"
 import { issuanceInputSchema } from "../src/components/Issuances/NewIssuance/schemas"
 import { layoutOverlay } from "../src/lib/print/overlayLayout"
@@ -9,10 +9,17 @@ import {
   joinNames,
   RESIDENCY_BODY_LINES,
   RESIDENCY_BODY_MAX,
+  RESIDENCY_FIRST_LINE_CHARS,
+  RESIDENCY_LINE_CHARS,
   residencyBodyLineCount,
+  startsParagraph,
   wrapResidencyBody,
 } from "../src/lib/print/residencyBody"
-import { printTemplates } from "../src/lib/print/templates"
+import {
+  printTemplates,
+  RESIDENCY_BODY_PITCH,
+  RESIDENCY_BODY_TOP,
+} from "../src/lib/print/templates"
 
 const base = {
   ...emptyBodyInput(),
@@ -26,8 +33,22 @@ test.describe("Residency wording", () => {
   test("standard: registered resident since birth up to present, purpose sentence", () => {
     const text = flat(buildResidencyBody("standard", base))
     expect(text).toBe(
-      "This is to certify that JUAN S. DELA CRUZ is a registered resident of 12 Rizal Street, Purok 2, Barangay Mayondon, Los Baños, Laguna since birth up to present. This certification is issued upon request of the above-named person to be used as one of the requirement for Educational Assistance.",
+      "This is to certify that JUAN S. DELA CRUZ is a registered resident of this barangay with postal address at 12 Rizal Street, Purok 2, Mayondon, Los Baños, Laguna since birth up to present. This certification is issued upon request of the above-named person to be used as one of the requirement for Educational Assistance.",
     )
+  })
+
+  test("no address: 'of this barangay'; an address that names Mayondon is not doubled", () => {
+    expect(
+      flat(buildResidencyBody("standard", { ...base, address: "" })),
+    ).toContain("is a registered resident of this barangay since birth")
+    expect(
+      flat(
+        buildResidencyBody("standard", {
+          ...base,
+          address: "Purok 2, Mayondon, Los Baños, Laguna",
+        }),
+      ),
+    ).toContain("address at Purok 2, Mayondon, Los Baños, Laguna since birth")
   })
 
   test("options: not registered, a year, month and year, until death, up to a year", () => {
@@ -113,16 +134,21 @@ test.describe("Residency wording", () => {
     )
   })
 
-  test("wrapping keeps paragraphs apart, never breaks a word, and fits 1200 characters", () => {
-    const one = "word ".repeat(120).trim() // 599 characters
+  test("wrapping keeps paragraphs apart, never breaks a word, and fits a 700 character text", () => {
+    const one = "word ".repeat(70).trim() // 349 characters
     const text = `${one}\n\n${one}`
-    expect(text.length).toBeGreaterThan(1190)
+    expect(text.length).toBeGreaterThan(690)
     const lines = wrapResidencyBody(text)
     expect(lines.length).toBeLessThanOrEqual(RESIDENCY_BODY_LINES)
     expect(lines.filter((line) => line === "")).toHaveLength(1)
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(
-      72,
+      RESIDENCY_LINE_CHARS,
     )
+    // The first line of a paragraph is indented, so it holds fewer characters.
+    lines.forEach((line, index) => {
+      if (startsParagraph(lines, index))
+        expect(line.length).toBeLessThanOrEqual(RESIDENCY_FIRST_LINE_CHARS)
+    })
     expect(flat(lines.join(" "))).toBe(flat(text))
     expect(residencyBodyLineCount(text)).toBe(lines.length)
   })
@@ -136,49 +162,69 @@ test.describe("Residency wording", () => {
 
   test("the issued line", () => {
     expect(issuedThisLine("2nd", "October", "2026")).toBe(
-      "Issued this 2nd day of October, 2026.",
+      "Issued this 2nd day of October 2026.",
     )
     expect(issuedThisLine("", "October", "2026")).toBe("")
   })
 
-  test("the layout moves the lines under the body with its length", () => {
+  test("the layout follows the Word print: line pitch, indent, shifts", () => {
     const measure = (text: string, size: number) => text.length * size * 0.5
-    const run = (shift: string) =>
-      layoutOverlay(
-        {
-          templateId: "residency",
-          values: {
-            bodyLine1: "A",
-            issuedLine: "Issued",
-            signatoryName: "HON. X",
-            signatoryPosition: "Punong Barangay",
-            bodyShift: shift,
-          },
-        },
-        measure,
-      )[0].texts
-    const y = (texts: ReturnType<typeof run>, key: string) =>
-      texts.find((text) => text.key === key)?.y ?? Number.NaN
-    const none = run("0")
-    const six = run(String(6 * 14.6))
-    expect(y(six, "issuedLine") - y(none, "issuedLine")).toBeCloseTo(
-      6 * 14.6,
-      5,
-    )
-    expect(y(six, "signatoryName") - y(none, "signatoryName")).toBeCloseTo(
-      6 * 14.6,
-      5,
-    )
-    expect(y(six, "bodyLine1")).toBe(y(none, "bodyLine1")) // the body itself does not move
+    const run = (values: Record<string, string>) =>
+      layoutOverlay({ templateId: "residency", values }, measure)[0].texts
+    const find = (texts: ReturnType<typeof run>, key: string) =>
+      texts.find((text) => text.key === key)
+    const texts = run({
+      bodyLine1: "A",
+      bodyDx1: "36",
+      bodyLine2: "B",
+      bodyLine3: "C",
+      issuedLine: "Issued",
+      bodyShift: String(4 * RESIDENCY_BODY_PITCH),
+      signatoryName: "X",
+      signatoryPosition: "Punong Barangay",
+      signatoryShift: String(11 * RESIDENCY_BODY_PITCH),
+    })
+    // Line 0 centre 275.2 (template y + 6.6), pitch 16.77, first line indented 36 pt from x 72.
+    expect(find(texts, "bodyLine1")?.x).toBe(108)
+    expect(find(texts, "bodyLine2")?.x).toBe(72)
+    expect(find(texts, "bodyLine1")?.y).toBeCloseTo(268.6, 5)
     expect(
-      none.every((text) => text.font === "form" || text.font === "formRegular"),
-    ).toBe(true)
+      (find(texts, "bodyLine3")?.y ?? 0) - (find(texts, "bodyLine1")?.y ?? 0),
+    ).toBeCloseTo(2 * 16.77, 5)
+    expect(find(texts, "bodyLine1")?.size).toBe(12)
+    // "Issued this" starts at x 108 on line 4; the signature name on line 11, the position 17.5 pt under it, centred on x 450.
+    expect(find(texts, "issuedLine")?.x).toBe(108)
+    expect(find(texts, "issuedLine")?.y).toBeCloseTo(
+      RESIDENCY_BODY_TOP + 4 * 16.77,
+      5,
+    )
+    expect(find(texts, "signatoryName")?.y).toBeCloseTo(
+      RESIDENCY_BODY_TOP + 11 * 16.77,
+      5,
+    )
+    expect(
+      (find(texts, "signatoryPosition")?.y ?? 0) -
+        (find(texts, "signatoryName")?.y ?? 0),
+    ).toBeCloseTo(17.5, 5)
+    expect(find(texts, "signatoryName")?.x).toBe(450)
+    expect(find(texts, "signatoryName")?.align).toBe("center")
+    expect(find(texts, "signatoryName")?.font).toBe("form")
+    expect(find(texts, "signatoryPosition")?.font).toBe("form")
+    expect(find(texts, "signatoryPosition")?.size).toBe(12)
+    // The footer rows: Verdana 9 pt, value at x 223.5, row centres 605.3, 617.6, 630.9 (template y = centre - 6.6, 598.7 / 611.0 / 624.3).
+    const rows = run({ idPresented: "I", orNumber: "O", footerDate: "D" })
+    expect(rows.map((row) => [row.x, row.y, row.size])).toEqual([
+      [223.5, 598.7, 9],
+      [223.5, 611, 9],
+      [223.5, 624.3, 9],
+    ])
   })
 
-  test("the template keeps every body line, the footer rows and the last line above the labels", () => {
+  test("the template keeps every body line, the footer rows and the signature name above the labels", () => {
     const keys = printTemplates.residency.fields.map((field) => field.key)
     for (let line = 1; line <= RESIDENCY_BODY_LINES; line++)
       expect(keys).toContain(`bodyLine${line}`)
+    expect(keys).not.toContain(`bodyLine${RESIDENCY_BODY_LINES + 1}`)
     for (const key of [
       "issuedLine",
       "signatoryName",
@@ -188,13 +234,15 @@ test.describe("Residency wording", () => {
       "footerDate",
     ])
       expect(keys).toContain(key)
-    // The widest body (22 lines) plus the issued line and the signatory still ends above the first footer label (y 619).
-    const position = printTemplates.residency.fields.find(
-      (f) => f.key === "signatoryPosition",
+    // The last body line (15) leaves "Issued this" on line 16, and the signature name stops at line 18: its position line (+17.5) ends above the first footer label (top 601.3).
+    const lastLine =
+      RESIDENCY_BODY_TOP + (RESIDENCY_BODY_LINES - 1) * RESIDENCY_BODY_PITCH
+    expect(lastLine + 6.6 + RESIDENCY_BODY_PITCH).toBeLessThan(
+      RESIDENCY_BODY_TOP + 18 * RESIDENCY_BODY_PITCH + 6.6,
     )
-    expect((position?.y ?? 0) + RESIDENCY_BODY_LINES * 14.6 + 12).toBeLessThan(
-      619,
-    )
+    expect(
+      RESIDENCY_BODY_TOP + 18 * RESIDENCY_BODY_PITCH + 17.5 + 6.6 + 6,
+    ).toBeLessThan(601.3)
   })
 
   test("the saved text may be 1500 characters, not more", () => {

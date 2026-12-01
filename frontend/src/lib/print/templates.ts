@@ -22,6 +22,7 @@ export type PrintFieldBox = {
   color?: string // text colour, default black (the loan note of the Clearance is red in the xls)
   prefix?: string // words printed before a non-empty value, for a row the barangay's form leaves unlabelled
   dyKey?: string // value key holding a number of points added to `y` (the Residency lines under the body follow its length, patch 366)
+  dxKey?: string // value key holding a number of points added to `x` (the 36 pt first-line indent of a Residency paragraph, patch 368; not an em space, because values are trimmed)
 }
 export type PrintMarkBox = {
   key: string
@@ -75,17 +76,21 @@ const longPaper = {
   widthPt: paperDimensions.long.widthPt,
   heightPt: paperDimensions.long.heightPt,
 }
-// The Residency body is typed text in 22 lines (patch 366): a line every 14.6 pt (Verdana 12 pt single spacing in the Word file) from y 198, under "To Whom It May Concern:".
-const RESIDENCY_BODY_TOP = 198
-const RESIDENCY_BODY_PITCH = 14.6
+// The Residency body is typed text (patch 368, measured on the Word print): Verdana 12 pt, a line every 16.77 pt (12 pt x 1.15), the centre of line k at y 275.2 + 16.77 k, so the template `y` (line box 13.2, centre = y + 6.6) of line 0 is 268.6. The first line of every paragraph is indented 36 pt (`bodyDx<k>` through `dxKey`, set by `buildPrintData`). 15 lines are the most that fit above the signature name (capped at line 18) and the footer rows.
+export const RESIDENCY_BODY_TOP = 268.6
+export const RESIDENCY_BODY_PITCH = 16.77
+/** The signature name is never lower than this line (centre about y 577), so it stays above the footer rows (label tops 601.3). */
+export const RESIDENCY_SIGNATORY_MAX_LINE = 18
+export const RESIDENCY_BODY_FIELD_LINES = 15
 const residencyBodyLines = (): PrintFieldBox[] =>
-  Array.from({ length: 22 }, (_, line) => ({
+  Array.from({ length: RESIDENCY_BODY_FIELD_LINES }, (_, line) => ({
     key: `bodyLine${line + 1}`,
     x: 72,
     y: RESIDENCY_BODY_TOP + line * RESIDENCY_BODY_PITCH,
     w: 468,
-    size: 11,
+    size: 12,
     font: "formRegular" as const,
+    dxKey: `bodyDx${line + 1}`,
   }))
 // Three lines for a complete address on the Jobseeker applicant sheet: the first starts after the label, the others use the ruled lines below it.
 const addressLines = (): PrintFieldBox[] => [
@@ -287,7 +292,7 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       { key: "for", when: "Someone else", x: 469, y: 374.2, page: 1 },
     ],
   },
-  // Certification of Residency (patch 366), on the blank form image made from the barangay's Word file: letterhead, title, "To Whom It May Concern:", the three label rows and the footer. The whole body is typed text (`residencyBody.ts`), then "Issued this ..." and the signatory; those three follow the length of the body (`bodyShift` = lines x 14.6 pt, added to `y` through `dyKey`, so the base `y` below is for an empty body). The ID, OR and Date values sit on the label rows (label tops 619.0, 631.1, 643.1, colons at x 217). Positions come from a LibreOffice render, never seen on paper: calibrate on the barangay's printer.
+  // Certification of Residency (patch 368), on the blank form image made from the barangay's Word file: letterhead, title, "To Whom It May Concern:", the three label rows and the footer. The whole body is typed text (`residencyBody.ts`), then "Issued this ..." and the signatory; they follow the length of the body (`bodyShift` = (lines + 1) x 16.77 pt for "Issued this", `signatoryShift` = the signature name 8 lines under it but never lower than line 18, both added to `y` through `dyKey`, so the base `y` below is line 0). As in the Word print: no "HON.", name and position bold 12 pt centred on x 450, about 7 lines of room above the name for the wet signature. The ID, OR and Date values sit on the label rows (label centres 605.3, 617.6, 630.9; colon x 217, value x 223.5, Verdana 9 pt). Positions come from the Word print measured on paper (patch 368 analysis); still calibrate on the barangay's printer.
   residency: {
     id: "residency",
     documentCode: "RESIDENCY",
@@ -298,55 +303,55 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
       ...residencyBodyLines(),
       {
         key: "issuedLine",
-        x: 72,
-        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH,
-        w: 468,
-        size: 11,
+        x: 108,
+        y: RESIDENCY_BODY_TOP,
+        w: 432,
+        size: 12,
         font: "formRegular",
         dyKey: "bodyShift",
       },
       {
         key: "signatoryName",
-        x: 430,
-        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH * 4,
-        w: 230,
+        x: 450,
+        y: RESIDENCY_BODY_TOP,
+        w: 180,
         align: "center",
-        size: 11,
+        size: 12,
         font: "form",
-        dyKey: "bodyShift",
+        dyKey: "signatoryShift",
       },
       {
         key: "signatoryPosition",
-        x: 430,
-        y: RESIDENCY_BODY_TOP + RESIDENCY_BODY_PITCH * 4 + 13.8,
-        w: 230,
+        x: 450,
+        y: RESIDENCY_BODY_TOP + 17.5,
+        w: 180,
         align: "center",
-        size: 10,
-        font: "formRegular",
-        dyKey: "bodyShift",
+        size: 12,
+        font: "form",
+        dyKey: "signatoryShift",
       },
       {
         key: "idPresented",
-        x: 227,
-        y: 614.4,
-        w: 300,
-        size: 10,
+        x: 223.5,
+        y: 598.7,
+        w: 316,
+        size: 9,
         font: "formRegular",
       },
       {
         key: "orNumber",
-        x: 227,
-        y: 626.5,
-        w: 300,
-        size: 10,
+        x: 223.5,
+        y: 611.0,
+        w: 316,
+        size: 9,
         font: "formRegular",
       },
       {
         key: "footerDate",
-        x: 227,
-        y: 638.5,
-        w: 300,
-        size: 10,
+        x: 223.5,
+        y: 624.3,
+        w: 316,
+        size: 9,
         font: "formRegular",
       },
     ],

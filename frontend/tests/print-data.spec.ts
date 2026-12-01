@@ -292,9 +292,9 @@ test.describe("buildPrintData", () => {
     expect(data.values).toMatchObject({
       orNumber: "FOC",
       idPresented: "CTC: 123",
-      footerDate: "January 2, 2026",
-      issuedLine: "Issued this 4th day of November, 2026.",
-      signatoryName: "HON. JUAN OFFICIAL",
+      footerDate: "1/2/2026", // numeric, unpadded, as the Word file
+      issuedLine: "Issued this 4th day of November 2026.", // no comma
+      signatoryName: "JUAN OFFICIAL", // no "HON." on the Residency
       signatoryPosition: "Punong Barangay",
     })
     // Typed text, not the old fixed blanks.
@@ -304,15 +304,33 @@ test.describe("buildPrintData", () => {
       .filter(([key]) => key.startsWith("bodyLine"))
       .map(([, line]) => line)
     expect(lines.join(" ").replace(/\s+/g, " ")).toBe(body.replace(/\s+/g, " "))
-    expect(Number(data.values.bodyShift)).toBeCloseTo(
-      (lines.length + 1) * 14.6 - 14.6,
-      5,
-    )
+    // "Issued this" one blank line under the body; the signature name 8 lines under it, never lower than line 18.
+    // Paragraph 1 wraps to two lines (61 characters on the indented first line), then the blank line, then paragraph 2: 4 lines.
+    expect(lines).toHaveLength(4)
+    expect(Number(data.values.bodyShift)).toBeCloseTo(5 * 16.77, 5)
+    expect(Number(data.values.signatoryShift)).toBeCloseTo(12 * 16.77, 5)
+    // Only the first line of each paragraph is indented 36 pt; the blank line is not.
+    expect(data.values.bodyDx1).toBe("36")
+    expect(data.values.bodyDx2).toBeUndefined()
+    expect(data.values.bodyDx3).toBeUndefined()
+    expect(data.values.bodyDx4).toBe("36")
+    // A long body: the signature name stops at line 18, "Issued this" follows the body.
+    const long = buildPrintData(
+      make("RESIDENCY", {
+        details: {
+          type: "RESIDENCY",
+          additionalStatement: "word ".repeat(250).trim(),
+        },
+      }),
+      lookups,
+    )!
+    expect(Number(long.values.bodyShift)).toBeCloseTo(16 * 16.77, 5) // 15 lines + 1
+    expect(Number(long.values.signatoryShift)).toBeCloseTo(18 * 16.77, 5)
     const noDate = buildPrintData(
       make("RESIDENCY", { details: { type: "RESIDENCY" } }),
       lookups,
     )!
-    expect(noDate.values.footerDate).toBe("November 4, 2026") // no ID date typed: the day of issue
+    expect(noDate.values.footerDate).toBe("11/4/2026") // no ID date typed: the day of issue
     expect(noDate.values.signatoryName).toBeUndefined() // no official chosen: left for handwriting
     const paid = buildPrintData(
       make("RESIDENCY", {
@@ -339,7 +357,7 @@ test.describe("buildPrintData", () => {
       .join(" ")
       .replace(/\s+/g, " ")
     expect(text).toContain(
-      "is a registered resident of 12 Rizal Street, Purok 2",
+      "is a registered resident of this barangay with postal address at 12 Rizal Street, Purok 2, Mayondon, Los Baños, Laguna since 2010",
     )
     expect(text).toContain("since 2010 up to present")
     expect(text).toContain(

@@ -9,13 +9,17 @@
  * The standard sentences are an assumption (the barangay's own wording was not available), so every one stays editable.
  */
 
-import { barangayProfile } from "@/config/barangay-profile"
-
 export const RESIDENCY_BODY_MAX = 1500
-/** Characters per printed line: Verdana 11 pt on 468 pt of width. A longer line is shrunk by the printer. */
-export const RESIDENCY_LINE_CHARS = 72
-/** Printed lines the form has room for between "To Whom It May Concern:" and "Issued this" (a blank line between paragraphs counts as one). */
-export const RESIDENCY_BODY_LINES = 22
+/** Characters per printed line: Verdana 12 pt on 468 pt of width is 66 lowercase characters in the Word print (patch 368). A longer line is shrunk by the printer. */
+export const RESIDENCY_LINE_CHARS = 66
+/** The first line of a paragraph is indented 36 pt, about 5 characters less. */
+export const RESIDENCY_FIRST_LINE_CHARS = 61
+/** Points a paragraph's first line is indented, as in the Word file. */
+export const RESIDENCY_INDENT_PT = 36
+/** Printed lines the form has room for between "To Whom It May Concern:" and "Issued this" (a blank line between paragraphs counts as one): the signature name sits at most on line 18 (patch 368). */
+export const RESIDENCY_BODY_LINES = 15
+/** The office's address ending: "..., Mayondon, Los Baños, Laguna" (568 of 599 certificates; no word "Barangay"). */
+export const RESIDENCY_ADDRESS_TAIL = "Mayondon, Los Baños, Laguna"
 
 export type ResidencySince =
   | { kind: "birth" }
@@ -81,13 +85,11 @@ export const emptyBodyInput = (): ResidencyBodyInput => ({
 
 const clean = (value: string) => value.replace(/\s+/g, " ").trim()
 
-/** "Purok 1" -> "Purok 1, Barangay Mayondon, Los Baños, Laguna"; an address that already names the barangay is left as it is. */
+/** "Purok 1" -> "Purok 1, Mayondon, Los Baños, Laguna" (the office's ending); an address that already names the barangay is left as it is; no address = "". */
 export function addressWithBarangay(address: string): string {
   const base = clean(address)
-  if (!base) return barangayProfile.addressLine
-  return /mayondon/i.test(base)
-    ? base
-    : `${base}, ${barangayProfile.addressLine}`
+  if (!base) return ""
+  return /mayondon/i.test(base) ? base : `${base}, ${RESIDENCY_ADDRESS_TAIL}`
 }
 
 /** "Juan Dela Cruz and Maria Dela Cruz", "A, B and C". */
@@ -113,7 +115,7 @@ function untilText(until: ResidencyUntil): string {
   return "up to present"
 }
 
-/** The residency sentence: "NAME is a registered resident of ADDRESS since birth up to present." */
+/** The residency sentence, as the office writes it: "NAME is a registered resident of this barangay with postal address at ADDRESS, Mayondon, Los Baños, Laguna since birth up to present." Without an address: "... resident of this barangay since birth up to present." */
 export function residencySentence(input: ResidencyBodyInput): string {
   const several = input.names.map(clean).filter(Boolean).length > 1
   const who = several ? joinNames(input.names) : clean(input.name)
@@ -122,7 +124,9 @@ export function residencySentence(input: ResidencyBodyInput): string {
   const where = addressWithBarangay(input.address)
   const parts = [
     `${who} ${verb} ${kind}`,
-    where ? `of ${where}` : "",
+    where
+      ? `of this barangay with postal address at ${where}`
+      : "of this barangay",
     sinceText(input.since),
     untilText(input.until),
   ].filter(Boolean)
@@ -214,13 +218,14 @@ export function buildResidencyBody(
 }
 
 /**
- * Wraps the body for the form: paragraphs are kept apart by one blank line, words are never broken.
- * Whatever does not fit in `maxLines` stays on the last line, where the printer shrinks it to the box.
+ * Wraps the body for the form: paragraphs are kept apart by one blank line, words are never broken, the first line of a paragraph
+ * holds `firstLimit` characters (it is indented). Whatever does not fit in `maxLines` stays on the last line, where the printer shrinks it to the box.
  */
 export function wrapResidencyBody(
   text: string,
   limit = RESIDENCY_LINE_CHARS,
   maxLines = RESIDENCY_BODY_LINES,
+  firstLimit = RESIDENCY_FIRST_LINE_CHARS,
 ): string[] {
   const paragraphs = text
     .split(/\r?\n/)
@@ -230,10 +235,12 @@ export function wrapResidencyBody(
   paragraphs.forEach((paragraph, index) => {
     if (index > 0) lines.push("")
     let line = ""
+    let first = true
     for (const word of paragraph.split(/\s+/)) {
       const next = line ? `${line} ${word}` : word
-      if (line && next.length > limit) {
+      if (line && next.length > (first ? firstLimit : limit)) {
         lines.push(line)
+        first = false
         line = word
       } else line = next
     }
@@ -254,12 +261,16 @@ export function wrapResidencyBody(
 export const residencyBodyLineCount = (text: string): number =>
   wrapResidencyBody(text, RESIDENCY_LINE_CHARS, 1000).length
 
-/** "Issued this 2nd day of December, 2026." */
+/** "Issued this 2nd day of December 2026." (no comma, as in the Word file) */
 export function issuedThisLine(
   dayOrdinal: string,
   month: string,
   year: string,
 ): string {
   if (!dayOrdinal || !month || !year) return ""
-  return `Issued this ${dayOrdinal} day of ${month}, ${year}.`
+  return `Issued this ${dayOrdinal} day of ${month} ${year}.`
 }
+
+/** True for the lines that start a paragraph (they print indented). */
+export const startsParagraph = (lines: string[], index: number): boolean =>
+  Boolean(lines[index]) && (index === 0 || lines[index - 1] === "")

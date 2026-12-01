@@ -15,10 +15,17 @@ import {
   buildResidencyBody,
   emptyBodyInput,
   issuedThisLine,
+  RESIDENCY_INDENT_PT,
   type ResidencySince,
+  startsParagraph,
   wrapResidencyBody,
 } from "./residencyBody"
-import { type PrintTemplateId, printTemplates } from "./templates"
+import {
+  type PrintTemplateId,
+  printTemplates,
+  RESIDENCY_BODY_PITCH,
+  RESIDENCY_SIGNATORY_MAX_LINE,
+} from "./templates"
 
 export type PrintData = {
   templateId: PrintTemplateId
@@ -97,6 +104,12 @@ const cap = (value: string) =>
 function slashDate(iso?: string | null): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "")
   return match ? `${match[2]}/${match[3]}/${match[1]}` : ""
+}
+
+/** "2024-10-17" -> "10/17/2024": month and day unpadded, the way the Residency of the Word file writes "Date issued" (patch 368). */
+export function numericDate(iso?: string | null): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "")
+  return match ? `${Number(match[2])}/${Number(match[3])}/${match[1]}` : ""
 }
 
 /** 1 -> "1st", 22 -> "22nd", 13 -> "13th": the form reads "this ___ day of". */
@@ -252,7 +265,10 @@ export function buildPrintData(
       .filter(Boolean)
       .join(": ")
     // "Date issued" of the footer: the date typed with the ID, else the day of issue.
-    values.footerDate = values.idDate || values.date
+    // The Word file writes it numerically and unpadded: 10/17/2024 (patch 368).
+    values.footerDate = numericDate(
+      payload.identification?.dateOfIssue || issueDate,
+    )
     // The whole body is the text saved with the certificate (patch 366). An empty one prints the standard wording from the resident record.
     const since: ResidencySince = resident?.residentSinceBirth
       ? { kind: "birth" }
@@ -272,8 +288,15 @@ export function buildPrintData(
     const bodyLines = wrapResidencyBody(body)
     bodyLines.forEach((line, index) => {
       values[`bodyLine${index + 1}`] = line
+      if (startsParagraph(bodyLines, index))
+        values[`bodyDx${index + 1}`] = String(RESIDENCY_INDENT_PT)
     })
-    values.bodyShift = String(bodyLines.length * 14.6)
+    // "Issued this" is one blank line under the body; the signature name 8 lines under it, never lower than line 18 so it stays above the footer rows (patch 368).
+    values.bodyShift = String((bodyLines.length + 1) * RESIDENCY_BODY_PITCH)
+    values.signatoryShift = String(
+      Math.min(bodyLines.length + 8, RESIDENCY_SIGNATORY_MAX_LINE) *
+        RESIDENCY_BODY_PITCH,
+    )
     values.issuedLine = issuedThisLine(
       values.dayOrdinal,
       values.month,
@@ -323,7 +346,13 @@ export function buildPrintData(
     )
     if (official) {
       const upper = official.name.trim().toUpperCase()
-      values.signatoryName = /^HON\.?\s/.test(upper) ? upper : `HON. ${upper}`
+      // The Jobseeker forms print "HON. NAME"; the Residency of the Word file prints the bare name (patch 368).
+      values.signatoryName =
+        details.type === "RESIDENCY"
+          ? upper.replace(/^HON\.?\s+/, "")
+          : /^HON\.?\s/.test(upper)
+            ? upper
+            : `HON. ${upper}`
       values.signatoryPosition = official.position
     }
   }
@@ -333,6 +362,7 @@ export function buildPrintData(
   const printed = new Set([
     ...template.fields.map((f) => f.key),
     ...template.fields.flatMap((f) => (f.dyKey ? [f.dyKey] : [])),
+    ...template.fields.flatMap((f) => (f.dxKey ? [f.dxKey] : [])),
     ...(template.marks ?? []).map((m) => m.key),
     ...(template.stamp ? ["stampOr", "stampDate", "stampBy"] : []),
   ])
