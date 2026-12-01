@@ -201,26 +201,28 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     paper,
     // Patch 359: positions follow the sheet MERALCO of Clearance Issuing.xls (Letter, 95 %, margins L 1.9 cm, T 0.64 cm) on the pre-printed paper; modelled from its
     // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4).
+    // Patch 362: moved after the 2026-12-01 paper test of 359 (photo against the pre-printed labels, +/- 2 pt): name and address 24 pt, location 16.4, CTC rows 15-18, date 41.9 pt down (x 484),
+    // marks moved to the centres of the pre-printed squares. Only Water, New and Residential were seen printed; Electric, Reconnection and Commercial follow the same squares (unconfirmed).
     fields: [
-      { key: "date", x: 456.2, y: 222.8, w: 200, align: "center", size: 11.4 }, // the xls date ends at x 506.2
-      { key: "name", x: 212.2, y: 354.2, w: 290, size: 11.4 },
-      { key: "address", x: 212.2, y: 368.6, w: 290, size: 11.4 },
-      { key: "location", x: 212.2, y: 438.1, w: 290, size: 11.4 },
-      { key: "idNumber", x: 223.5, y: 652, w: 100, size: 11.4 }, // width stops before the stamp box (x 327)
-      { key: "idPlace", x: 223.5, y: 666.4, w: 100, size: 11.4 },
-      { key: "idDate", x: 223.5, y: 678.8, w: 100, size: 11.4 },
-      { key: "orNumber", x: 223.5, y: 693.3, w: 100, size: 11.4 },
+      { key: "date", x: 484, y: 264.7, w: 200, align: "center", size: 11.4 }, // centred on the form's Date line (x 483.9)
+      { key: "name", x: 212.2, y: 378.2, w: 290, size: 11.4 },
+      { key: "address", x: 212.2, y: 393, w: 290, size: 11.4 },
+      { key: "location", x: 212.2, y: 454.5, w: 290, size: 11.4 },
+      { key: "idNumber", x: 223.5, y: 668.5, w: 100, size: 11.4 }, // width stops before the stamp box (x 327)
+      { key: "idPlace", x: 223.5, y: 681.3, w: 100, size: 11.4 },
+      { key: "idDate", x: 223.5, y: 694.5, w: 100, size: 11.4 },
+      { key: "orNumber", x: 223.5, y: 708.6, w: 100, size: 11.4 },
     ],
     stamp: { x: 327, y: 650.8, w: 183, h: 52.9 }, // the xls reserves the merged cells H46:H49 for it (no ink to measure)
     // Centres of the X the office types into the pre-printed squares in the xls (cells D17/G17, D25/G25, D26/G26 with their own alignment). A mark is printed only in the chosen square.
     // Lowest-confidence part of patch 359: the xls types the right-hand X at three slightly different x, so check each square on paper.
     marks: [
-      { key: "electric", when: "yes", x: 215, y: 330.5 },
-      { key: "water", when: "yes", x: 319.3, y: 329.8 },
-      { key: "connectionType", when: "New", x: 214.3, y: 408.9 },
-      { key: "connectionType", when: "Reconnection", x: 313.1, y: 409.6 },
-      { key: "classification", when: "Residential", x: 214.3, y: 424 },
-      { key: "classification", when: "Commercial", x: 303.9, y: 424.7 },
+      { key: "electric", when: "yes", x: 219.1, y: 357.8 },
+      { key: "water", when: "yes", x: 328, y: 357.8 },
+      { key: "connectionType", when: "New", x: 219.1, y: 430.6 },
+      { key: "connectionType", when: "Reconnection", x: 328, y: 430.6 },
+      { key: "classification", when: "Residential", x: 219.1, y: 447.7 },
+      { key: "classification", when: "Commercial", x: 328, y: 446.3 },
     ],
   },
   indigency: {
