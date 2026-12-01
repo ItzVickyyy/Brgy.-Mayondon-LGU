@@ -116,10 +116,10 @@ test.describe("print overlay layout", () => {
     )
     expect(clearance[0].photo).toEqual({
       url: "data:image/png;base64,AAA",
-      x: 391.7,
-      y: 356.5,
-      w: 70.9,
-      h: 68.2,
+      x: 402.6,
+      y: 315.2,
+      w: 79.8,
+      h: 76.8,
     })
     // Jobseeker (patch 341): the photo goes on the Applicant sheet only, under the signature.
     const jobseeker = layoutOverlay(

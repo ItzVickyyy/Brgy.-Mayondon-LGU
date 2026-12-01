@@ -41,12 +41,12 @@ test.describe("print calibration", () => {
   test("outlines fields, marks and photo at the offset, centring centred fields", () => {
     const [page] = layoutCalibrationSheet("clearance", { x: 2, y: 3 })
     const date = page.fields.find((f) => f.label === "date")!
-    expect(date).toMatchObject({ x: 451.7 - 200 / 2 + 2, y: 221 + 3, w: 200 })
+    expect(date).toMatchObject({ x: 490 - 200 / 2 + 2, y: 193.4 + 3, w: 200 })
     expect(page.photo).toMatchObject({
-      x: 390.7 + 2,
-      y: 355.5 + 3,
-      w: 70.9,
-      h: 68.2,
+      x: 401.6 + 2,
+      y: 314.2 + 3,
+      w: 79.8,
+      h: 76.8,
     })
     const [utility] = layoutCalibrationSheet("utility")
     expect(utility.marks[0]).toMatchObject({

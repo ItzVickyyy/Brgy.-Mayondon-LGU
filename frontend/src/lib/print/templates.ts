@@ -97,40 +97,72 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "BARANGAY_CLEARANCE",
     paperSize: "short",
     paper,
-    // Patch 357: every position below is where Excel prints the barangay's own Clearance Issuing.xls (sheet BRGY CLEARANCE) on the real pre-printed paper,
-    // measured from its print preview (Letter, 95 %, +/- 0.6 pt; docs/02 section 4.1). `y` = baseline - 0.873 x size (the rule the old rows already followed:
-    // label baseline - 9.6 at 11 pt); sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4). The page image clearance-0.png comes from the Word form and does NOT
-    // match this paper (name 28 pt, date 21 pt, CTC block 14-18 pt lower on the paper), so it is no guide for Clearance values.
+    // Patch 360: positions follow a photo of a real test print on the pre-printed paper (2026-12-01, measured at 4.13 px/pt): every value baseline was moved onto the
+    // baseline of its pre-printed label. Patch 357 had used the xls print preview, whose row pitch (14.5 pt) is tighter than the paper's (15.75 pt), so the values sat
+    // 31-37 pt too low. The paper itself does NOT match clearance-0.png (labels about 4.5 pt higher at the top, 21.5 pt lower at the CTC block), so that image is no
+    // guide. Paper label baselines: NAME 313.6, ADDRESS 329.3, AGE 345.1, BIRTHDATE 360.9, BIRTHPLACE 376.6, CIVIL STATUS 392.3, PURPOSE 423.8, REMARKS 455.6; CTC block 640.4,
+    // 654.4, 669.1, 683.7, 697.9; date rule y 211, x 402-574.6. This printer lands every line about 3.7 pt (boxes 3.3 pt) below its `y`, already included: `y` = label baseline
+    // - 3.7 - 0.873 x size. Sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4).
     fields: [
-      { key: "date", x: 451.7, y: 221, w: 200, align: "center", size: 11.4 }, // the xls right-aligns at x 525.7; the field has no right align, so it is centred on that date's middle
-      { key: "name", x: 153, y: 337, w: 235, size: 11.4 },
-      { key: "address", x: 153, y: 352.3, w: 235, size: 10.5 },
-      { key: "age", x: 153.8, y: 366.8, size: 11.4 },
-      { key: "birthdate", x: 153.8, y: 381.3, size: 11.4 },
-      { key: "birthplace", x: 153, y: 395.8, w: 235, size: 11.4 },
-      { key: "civilStatus", x: 153, y: 410.3, size: 11.4 },
-      { key: "purpose", x: 153, y: 442.6, w: 255, size: 10.5 },
-      // The note is Arial Narrow bold 14 pt in red (FF0000), REMARKS Cambria bold 14 pt (xls); both sit on the lines below PURPOSE.
+      { key: "date", x: 490, y: 193.4, w: 200, align: "center", size: 11.4 }, // centred on the paper's Date rule (x 402-574.6), baseline just above it
+      { key: "name", x: 153, y: 299.9, w: 235, size: 11.4 },
+      { key: "address", x: 153, y: 316.4, w: 235, size: 10.5 },
+      { key: "age", x: 153.8, y: 331.4, size: 11.4 },
+      { key: "birthdate", x: 153.8, y: 347.3, size: 11.4 },
+      { key: "birthplace", x: 153, y: 363, w: 235, size: 11.4 },
+      { key: "civilStatus", x: 153, y: 378.6, size: 11.4 },
+      { key: "purpose", x: 153, y: 410.9, w: 255, size: 10.5 },
+      // The note is Arial Narrow bold 14 pt in red (FF0000) as in the xls; it sits midway between the PURPOSE and REMARKS rows (baseline 439.7), REMARKS Cambria bold 14 pt.
       {
         key: "purposeNote",
         x: 153.8,
-        y: 455.6,
+        y: 424.4,
         w: 320,
         size: 13.3,
         font: "label",
         color: "#ff0000",
       },
-      { key: "remarks", x: 154.7, y: 472.6, w: 320, size: 13.3 },
-      // Bottom block: the xls prints these five lines centred on x 284.6 (CTC, number, place, date, OR no.); the stamp box starts at x 362.8.
+      { key: "remarks", x: 154.7, y: 440.3, w: 320, size: 13.3 },
+      // Bottom block: five lines centred on x 284.6 (CTC, number, place, date, OR no.) on the paper's five label rows; the stamp box starts at x 362.8.
       // The xls number is Arial 11 and the OR no. Arial 10 bold; the field fonts offer no Arial bold, so they print in Cambria Bold.
-      { key: "idType", x: 284.6, y: 619.2, w: 150, align: "center", size: 11.4 },
-      { key: "idNumber", x: 284.6, y: 637, w: 150, align: "center", size: 10.5 },
-      { key: "idPlace", x: 284.6, y: 649, w: 150, align: "center", size: 11.4 },
-      { key: "idDate", x: 284.6, y: 661.8, w: 150, align: "center", size: 11.4 },
-      { key: "orNumber", x: 284.6, y: 678.8, w: 150, align: "center", size: 9.5 },
+      {
+        key: "idType",
+        x: 284.6,
+        y: 626.6,
+        w: 150,
+        align: "center",
+        size: 11.4,
+      },
+      {
+        key: "idNumber",
+        x: 284.6,
+        y: 641.4,
+        w: 150,
+        align: "center",
+        size: 10.5,
+      },
+      {
+        key: "idPlace",
+        x: 284.6,
+        y: 655.3,
+        w: 150,
+        align: "center",
+        size: 11.4,
+      },
+      { key: "idDate", x: 284.6, y: 670, w: 150, align: "center", size: 11.4 },
+      {
+        key: "orNumber",
+        x: 284.6,
+        y: 684.8,
+        w: 150,
+        align: "center",
+        size: 9.5,
+      },
     ],
-    stamp: { x: 362.8, y: 625.8, w: 153, h: 43.4 }, // the xls box (visible ink)
-    photo: { x: 390.7, y: 355.5, w: 70.9, h: 68.2 }, // the xls picture (visible ink: x 390.7-461.6, y 355.5-423.7)
+    // Four lines (title, OR no., date, Certified by) need 4 + 4 x 11.5 + 4 = 54 pt; the xls ink height (43.4) cut through "Certified by:".
+    stamp: { x: 362.8, y: 625.8, w: 153, h: 54 },
+    // The paper's PHOTO frame is x 399.4-483.6, y 316-397 on the sheet; the photo sits inside it with a 1.2 pt margin (same 1.04 ratio as before).
+    photo: { x: 401.6, y: 314.2, w: 79.8, h: 76.8 },
   },
   franchise: {
     id: "franchise",
