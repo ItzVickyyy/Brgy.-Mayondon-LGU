@@ -31,7 +31,7 @@ from sqlalchemy import (
 )
 from sqlmodel import Field, SQLModel
 
-from app.core.dates import today_manila
+from app.core.dates import receipt_date, today_manila
 from app.core.field_crypto import EncryptedText
 from app.models import get_datetime_utc
 
@@ -569,7 +569,7 @@ class IdentificationIn(SQLModel):
 class PaymentIn(SQLModel):
     is_free: bool = False
     official_receipt_no: str | None = Field(default=None, max_length=50)
-    date_of_payment: date | None = None  # default: today (Manila)
+    date_of_payment: date | None = None  # default: receipt_date()
     certified_by: str | None = Field(default=None, max_length=50)
 
     @field_validator("official_receipt_no", "certified_by")
@@ -580,8 +580,9 @@ class PaymentIn(SQLModel):
     @field_validator("date_of_payment")
     @classmethod
     def _not_future(cls, value: date | None) -> date | None:
-        if value is not None and value > today_manila():
-            raise ValueError("date_of_payment cannot be in the future")
+        # After the cut-off the receipt date itself is later than today.
+        if value is not None and value > receipt_date():
+            raise ValueError("date_of_payment cannot be after the receipt date")
         return value
 
     @model_validator(mode="after")

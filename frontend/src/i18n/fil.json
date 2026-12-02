@@ -1886,6 +1886,7 @@
         "validUntil": "Balido hanggang"
       },
       "fieldHelp": {
+        "receiptCutOff": "Tuwing Miyerkules at Biyernes mula 1:00 PM, ito ang susunod na araw ng trabaho.",
         "stampBox": "Ipi-print sa kahon ng selyo.",
         "witnessIssuer": "Ang taong nag-iisyu ng dokumentong ito.",
         "witnessDesignation": "Ipi-print sa itaas ng \"Barangay Official/Designation/Position\", halimbawa Barangay Clerk. Iwanang walang laman para isulat sa kamay.",

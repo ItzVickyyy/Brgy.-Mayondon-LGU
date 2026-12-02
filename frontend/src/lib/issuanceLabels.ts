@@ -83,6 +83,8 @@ export const fieldLabel = (label: string, t: TFunction) =>
 
 const fieldHelpKeys = {
   "Printed in the stamp box.": "issuances.new.fieldHelp.stampBox",
+  "Wednesday and Friday from 1:00 PM, this is the next working day.":
+    "issuances.new.fieldHelp.receiptCutOff",
   "The person who issues this document.":
     "issuances.new.fieldHelp.witnessIssuer",
   'Printed above "Barangay Official/Designation/Position", for example Barangay Clerk. Leave it empty to write it by hand.':

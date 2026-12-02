@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { receiptDate } from "@/lib/receiptDate"
 import type { DocumentCode } from "./documentConfig"
 import {
   type DocumentDetails,
@@ -77,7 +78,7 @@ export function defaultIssuanceInput(residentId = ""): IssuanceInput {
     payment: {
       officialReceiptNo: "",
       isFree: false,
-      dateOfPayment: localIsoDate(),
+      dateOfPayment: receiptDate(),
       certifiedBy: "",
     },
     details: defaultDetails("BARANGAY_CLEARANCE"),

@@ -23,6 +23,7 @@ import { formatLocaleDate, getLocaleOr } from "@/lib/locale"
 import { templateIdByDocumentCode } from "@/lib/print/buildPrintData"
 import type { ExportFormat } from "@/lib/print/exportDocument"
 import { civilStatusLabel, sexLabel } from "@/lib/residentLabels"
+import { receiptDate } from "@/lib/receiptDate"
 import { userFullName, userInitials } from "@/lib/userNames"
 import { cn } from "@/lib/utils"
 import { DateField } from "./DateField"
@@ -166,6 +167,17 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   const identification = form.watch("identification")
   const payment = form.watch("payment")
   const { user: signedInUser } = useAuth()
+  // A form left open across the receipt cut-off moves today's date of payment forward.
+  useEffect(() => {
+    if (!open) return
+    const timer = window.setInterval(() => {
+      const next = receiptDate()
+      if (next !== localIsoDate() && form.getValues("payment.dateOfPayment") === localIsoDate()) {
+        form.setValue("payment.dateOfPayment", next)
+      }
+    }, 15_000)
+    return () => window.clearInterval(timer)
+  }, [open, form])
   const seriesQuery = useQuery({ queryKey: ["id-series-status"], queryFn: async () => (await BarangayIdsService.idsSeriesStatus()).data, enabled: open && documentType === "BARANGAY_ID", staleTime: 10_000 })
   // With automatic numbering a new card needs no typed number; only an administrator may type one.
   const seriesOn = documentType === "BARANGAY_ID" && seriesQuery.data?.enabled === true
@@ -276,7 +288,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     const carriedCertifiedBy = certifiedByTouched.current && current.payment && certifiedDocuments.includes(current.documentType as DocumentCode) ? current.payment.certifiedBy ?? "" : null
     certifiedByTouched.current = carriedCertifiedBy !== null
     form.setValue("payment", certifiedDocuments.includes(nextCode)
-      ? { officialReceiptNo: "", isFree: false, dateOfPayment: localIsoDate(), certifiedBy: carriedCertifiedBy ?? userInitials(signedInUser) }
+      ? { officialReceiptNo: "", isFree: false, dateOfPayment: receiptDate(), certifiedBy: carriedCertifiedBy ?? userInitials(signedInUser) }
       : identityDocuments.includes(nextCode) ? { officialReceiptNo: "", isFree: false } : undefined)
     const signatoryDefault = documentConfig[nextCode].signatoryDefault
     const signatory = signatoryDefault ? currentOfficials.find((official) => official.status === "Current" && official.position === signatoryDefault) : undefined
@@ -484,7 +496,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     } else if (field.type === "textarea") {
       control = <textarea id={fieldId} value={String(value)} onChange={(event) => onValueChange(event.target.value)} className={cn(formControlClass, invalid && "border-destructive", "h-auto py-2")} aria-invalid={invalid} aria-describedby={describedBy} rows={2} />
     } else if (field.type === "date") {
-      control = <DateField id={fieldId} value={String(value)} min={field.group === "identity" || field.group === "payment" ? "1900-01-01" : undefined} max={field.group === "identity" || field.group === "payment" ? localIsoDate() : undefined} onChange={onValueChange as (next: string) => void} invalid={invalid} describedBy={describedBy} message={message} messageId={`${fieldId}-error`} />
+      control = <DateField id={fieldId} value={String(value)} min={field.group === "identity" || field.group === "payment" ? "1900-01-01" : undefined} max={field.name === "dateOfPayment" ? receiptDate() : field.group === "identity" || field.group === "payment" ? localIsoDate() : undefined} onChange={onValueChange as (next: string) => void} invalid={invalid} describedBy={describedBy} message={message} messageId={`${fieldId}-error`} />
     } else {
       control = <input id={fieldId} type="text" inputMode={field.type === "number" ? "numeric" : undefined} value={String(value)} onChange={(event) => onValueChange(field.type === "number" ? sanitize("digits", event.target.value) : event.target.value)} {...(field.rule ? ruleProps(field.rule, onValueChange) : {})} className={cn(formControlClass, invalid && "border-destructive")} aria-invalid={invalid} aria-describedby={describedBy} disabled={field.name === "officialReceiptNo" && Boolean(payment?.isFree)} readOnly={field.readOnly || (autoIdNumber && !canTypeIdNumber)} placeholder={autoIdNumber ? (canTypeIdNumber ? t("issuances.new.series.adminPlaceholder", { number: seriesQuery.data?.preview ?? "" }) : t("issuances.new.series.placeholder")) : undefined} />
     }

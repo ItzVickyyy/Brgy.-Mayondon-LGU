@@ -3,14 +3,15 @@
 import re
 import uuid
 from collections.abc import Generator
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, delete, select
 
+from app.core import dates
 from app.core.config import settings
-from app.core.dates import add_months, today_manila
+from app.core.dates import add_months, receipt_date, today_manila
 from app.models_foundation import (
     AuditLog,
     IdType,
@@ -303,7 +304,7 @@ def test_payment_rules(
         create({"official_receipt_no": "foc"}) == 422
     )  # FOC is only for free documents
     assert create({"is_free": True, "official_receipt_no": "OR-1"}) == 422
-    future = (today_manila() + timedelta(days=1)).isoformat()
+    future = (receipt_date() + timedelta(days=1)).isoformat()
     assert create({"official_receipt_no": "OR-2", "date_of_payment": future}) == 422
     r = client.post(
         f"{ISS}/",
@@ -1369,3 +1370,26 @@ def test_history_sorts_the_whole_result_not_one_page(
         f"{ISS}/", headers=staff_token_headers, params={"sort_by": "reference_no"}
     )
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize(("hour", "paid_on"), [(12, "2026-12-02"), (13, "2026-12-03")])
+def test_draft_issued_around_the_receipt_cut_off(
+    client: TestClient,
+    staff_token_headers: Headers,
+    street_id: int,
+    monkeypatch: pytest.MonkeyPatch,
+    hour: int,
+    paid_on: str,
+) -> None:
+    def at(h: int) -> None:
+        moment = datetime(2026, 12, 2, h, 50, tzinfo=dates.MANILA_TZ)  # Wednesday
+        monkeypatch.setattr(dates, "now_manila", lambda: moment)
+
+    at(12)
+    res = _resident(client, staff_token_headers, street_id)
+    draft = _clearance(client, staff_token_headers, res["id"])
+    assert draft["payment"]["date_of_payment"] == "2026-12-02"
+    at(hour)
+    issued = _issue(client, staff_token_headers, draft["id"])
+    assert issued["payment"]["date_of_payment"] == paid_on
+    assert issued["issue_date"] == "2026-12-02"
