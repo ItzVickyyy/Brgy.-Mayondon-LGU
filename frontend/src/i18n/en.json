@@ -2216,7 +2216,7 @@
         "validation": {
           "email": "Invalid email address",
           "passwordRequired": "Password is required",
-          "passwordMin": "Password must be at least 12 characters",
+          "passwordMin": "Password must be at least 8 characters",
           "confirmRequired": "Please confirm your password",
           "mismatch": "The passwords don't match",
           "firstName": "Enter the first name",
@@ -2915,7 +2915,7 @@
     "validation": {
       "required": "Password is required",
       "currentMin": "Password must be at least 8 characters",
-      "newMin": "New password must be at least 12 characters",
+      "newMin": "New password must be at least 8 characters",
       "confirmRequired": "Password confirmation is required",
       "mismatch": "The passwords don't match",
       "invalidEmail": "Invalid email address"

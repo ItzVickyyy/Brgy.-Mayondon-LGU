@@ -2216,7 +2216,7 @@
         "validation": {
           "email": "Hindi wastong email address",
           "passwordRequired": "Kailangan ang password",
-          "passwordMin": "Dapat hindi bababa sa 12 character ang password",
+          "passwordMin": "Dapat hindi bababa sa 8 character ang password",
           "confirmRequired": "Pakikumpirma ang iyong password",
           "mismatch": "Hindi magkatugma ang mga password",
           "firstName": "Ilagay ang pangalan",
@@ -2915,7 +2915,7 @@
     "validation": {
       "required": "Kailangan ang password",
       "currentMin": "Dapat may hindi bababa sa 8 character ang password",
-      "newMin": "Dapat may hindi bababa sa 12 character ang bagong password",
+      "newMin": "Dapat may hindi bababa sa 8 character ang bagong password",
       "confirmRequired": "Kailangang kumpirmahin ang password",
       "mismatch": "Hindi magkatugma ang mga password",
       "invalidEmail": "Hindi wastong email address"

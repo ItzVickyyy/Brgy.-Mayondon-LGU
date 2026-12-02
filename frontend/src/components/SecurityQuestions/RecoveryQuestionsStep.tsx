@@ -64,7 +64,7 @@ export function RecoveryQuestionsStep({ email, questionIds, onBack }: Props) {
   })
 
   const answersMissing = answers.some((a) => a.trim().length === 0)
-  const passwordShort = password.length < 12
+  const passwordShort = password.length < 8
   const mismatch = password !== confirm
 
   const submit = (event: React.FormEvent) => {

@@ -41,18 +41,10 @@ test("temporary password forces a change before the user can access the system",
   await page.goto("/records")
   await expect(page).toHaveURL(/\/change-password$/)
 
-  await page.getByTestId("current-password-input").fill(temporaryPassword)
+  await expect(page.getByTestId("current-password-input")).toHaveCount(0)
   await page.getByTestId("new-password-input").fill(newPassword)
   await page.getByTestId("confirm-password-input").fill(newPassword)
   await page.getByRole("button", { name: "Update Password" }).click()
-  await page.waitForURL(/\/login\?passwordChanged=1$/)
-  await expect(
-    page.getByText("Your password has been changed. Sign in again."),
-  ).toBeVisible()
-
-  await page.getByTestId("email-input").fill(email)
-  await page.getByTestId("password-input").fill(newPassword)
-  await page.getByRole("button", { name: /sign in/i }).click()
   await page.waitForURL("/")
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
 })

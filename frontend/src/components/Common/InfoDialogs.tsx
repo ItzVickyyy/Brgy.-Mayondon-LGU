@@ -1055,8 +1055,8 @@ export function HelpDialog(props: DialogProps) {
             <p>
               If the System Administrator gave you a temporary password, the
               system asks you to set a new one before you continue. The new
-              password must have at least 12 characters. After saving it, sign
-              in again with the new password.
+              password must have at least 8 characters. Type it twice and save;
+              you are then signed in.
             </p>
           </Section>
           <Section title="Signing out">

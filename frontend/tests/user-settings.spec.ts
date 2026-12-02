@@ -194,7 +194,7 @@ test.describe("Change password validation", () => {
     await dialog.getByRole("button", { name: "Update Password" }).click()
 
     await expect(
-      dialog.getByText("New password must be at least 12 characters"),
+      dialog.getByText("New password must be at least 8 characters"),
     ).toBeVisible()
   })
 

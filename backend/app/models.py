@@ -72,7 +72,7 @@ class UserBase(SQLModel):
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):
-    password: str = Field(min_length=12, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
     @model_validator(mode="after")
     def _sync_role(self) -> Self:
@@ -92,7 +92,7 @@ class UserCreateByAdmin(UserBase):
 
 class UserRegister(SQLModel):
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=12, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
     full_name: str | None = Field(default=None, max_length=255)
 
 
@@ -108,7 +108,7 @@ class UserUpdate(SQLModel):
     middle_name: str | None = Field(default=None, max_length=100)
     last_name: str | None = Field(default=None, max_length=100)
     extension_name: str | None = Field(default=None, max_length=20)
-    password: str | None = Field(default=None, min_length=12, max_length=128)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
     # Administrator only, for another account: back to the default password,
     # with a forced change at the next sign-in.
     reset_to_default_password: bool = False
@@ -160,8 +160,10 @@ class UserPreferences(SQLModel):
 
 
 class UpdatePassword(SQLModel):
-    current_password: str = Field(min_length=12, max_length=128)
-    new_password: str = Field(min_length=12, max_length=128)
+    # Not asked while a temporary password is being replaced: the person has just
+    # signed in with it. The route requires it in every other case.
+    current_password: str | None = Field(default=None, min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 # Database model, database table inferred from class name
@@ -323,7 +325,7 @@ class PasswordRecoveryRequest(SQLModel):
 
 class NewPassword(SQLModel):
     token: str
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 # Foundation tables (lookups, officials, audit log). Imported last so they can

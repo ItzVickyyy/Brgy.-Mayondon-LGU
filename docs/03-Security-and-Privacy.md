@@ -41,7 +41,7 @@ If "six accounts, full access" is kept, still review whether deletion, export, a
 **Account lifecycle.**
 - The API refuses to demote, deactivate or delete the last active admin. The first administrator comes from `FIRST_SUPERUSER` in `.env`, an optional first staff from `FIRST_STAFF` and `FIRST_STAFF_PASSWORD` (both or neither; created only if missing). **Before real use, create a real admin and delete the seed account.**
 - Individual accounts only, never shared. Disable access when staff leave; an account that issued a document **cannot be deleted** (API answers 409), deactivate it.
-- No SMTP offline, so set-up and reset are local (D-12): the administrator creates the account or resets it to the default password `ChangeThisPassword`, in person; the default stops working at first sign-in. A temporary password sets a forced-change flag: every page and API operation except reading the own account and changing the password is refused until it is changed, then the user signs in again. The events `user.temp_password_set` and `user.password_change` never contain the password.
+- No SMTP offline, so set-up and reset are local (D-12): the administrator creates the account or resets it to the default password `ChangeThisPassword`, in person; the default stops working at first sign-in. A temporary password sets a forced-change flag: every page and API operation except reading the own account and changing the password is refused until it is changed. That first change does not ask for the temporary password again, needs 8 characters or more, and then signs the user in (decision 137). The events `user.temp_password_set` and `user.password_change` never contain the password.
 - Who holds the administrator role in the office is for the client to name.
 
 ---

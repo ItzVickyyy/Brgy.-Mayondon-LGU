@@ -60,7 +60,7 @@ const buildSchema = (t: TFunction) =>
       extension_name: z.string().optional(),
       password: z
         .string()
-        .min(12, { message: t("admin.users.form.validation.passwordMin") })
+        .min(8, { message: t("admin.users.form.validation.passwordMin") })
         .optional()
         .or(z.literal("")),
       confirm_password: z.string().optional(),

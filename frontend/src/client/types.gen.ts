@@ -3177,7 +3177,7 @@ export type UpdatePassword = {
     /**
      * Current Password
      */
-    current_password: string;
+    current_password?: string | null;
     /**
      * New Password
      */

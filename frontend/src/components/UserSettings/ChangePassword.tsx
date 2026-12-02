@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
-import { type UpdatePassword, UsersService } from "@/client"
+import { LoginService, type UpdatePassword, UsersService } from "@/client"
 import {
   Form,
   FormControl,
@@ -22,17 +22,19 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { formatLocaleDate } from "@/lib/locale"
 import { handleError } from "@/utils"
 
-const buildSchema = (t: TFunction) =>
+const buildSchema = (t: TFunction, askCurrent: boolean) =>
   z
     .object({
-      current_password: z
-        .string()
-        .min(1, { message: t("password.validation.required") })
-        .min(8, { message: t("password.validation.currentMin") }),
+      current_password: askCurrent
+        ? z
+            .string()
+            .min(1, { message: t("password.validation.required") })
+            .min(8, { message: t("password.validation.currentMin") })
+        : z.string(),
       new_password: z
         .string()
         .min(1, { message: t("password.validation.required") })
-        .min(12, { message: t("password.validation.newMin") }),
+        .min(8, { message: t("password.validation.newMin") }),
       confirm_password: z
         .string()
         .min(1, { message: t("password.validation.confirmRequired") }),
@@ -54,6 +56,8 @@ const ChangePassword = ({
 }) => {
   const { t } = useTranslation()
   const { user } = useAuth()
+  // The first change of a temporary password: the person has just typed it to sign in.
+  const askCurrent = !forced || expired
   const expiresOn = user?.password_expires_at
     ? formatLocaleDate(new Date(user.password_expires_at), {
         month: "long",
@@ -62,7 +66,7 @@ const ChangePassword = ({
         timeZone: "Asia/Manila",
       })
     : null
-  const formSchema = useMemo(() => buildSchema(t), [t])
+  const formSchema = useMemo(() => buildSchema(t, askCurrent), [t, askCurrent])
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -75,11 +79,33 @@ const ChangePassword = ({
     },
   })
 
+  // The old token stops working with the old password, so sign in again with the
+  // new one. If that is not possible (two-factor, network), use the sign-in page.
+  const signInAgain = async (password: string) => {
+    try {
+      if (!user) return false
+      const { data } = await LoginService.loginAccessToken({
+        body: { username: user.email, password },
+      })
+      if (!data.access_token) return false
+      localStorage.setItem("access_token", data.access_token)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   const mutation = useMutation({
-    mutationFn: (data: UpdatePassword) =>
-      UsersService.updatePasswordMe({ body: data }),
-    onSuccess: () => {
+    mutationFn: async (data: UpdatePassword) => {
+      await UsersService.updatePasswordMe({ body: data })
+      return forced ? signInAgain(data.new_password) : false
+    },
+    onSuccess: (signedIn) => {
       if (forced) {
+        if (signedIn) {
+          window.location.assign("/")
+          return
+        }
         localStorage.removeItem("access_token")
         window.location.assign("/login?passwordChanged=1")
         return
@@ -91,7 +117,10 @@ const ChangePassword = ({
   })
 
   const onSubmit = async (data: FormData) => {
-    mutation.mutate(data)
+    mutation.mutate({
+      new_password: data.new_password,
+      current_password: askCurrent ? data.current_password : null,
+    })
   }
 
   return (
@@ -133,24 +162,26 @@ const ChangePassword = ({
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-4"
         >
-          <FormField
-            control={form.control}
-            name="current_password"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <FormLabel>{t("password.current")}</FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    data-testid="current-password-input"
-                    placeholder="••••••••"
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {askCurrent && (
+            <FormField
+              control={form.control}
+              name="current_password"
+              render={({ field, fieldState }) => (
+                <FormItem>
+                  <FormLabel>{t("password.current")}</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      data-testid="current-password-input"
+                      placeholder="••••••••"
+                      aria-invalid={fieldState.invalid}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           <FormField
             control={form.control}

@@ -39,7 +39,7 @@ const buildSchema = (t: TFunction) =>
       new_password: z
         .string()
         .min(1, { message: t("password.validation.required") })
-        .min(12, { message: t("password.validation.newMin") }),
+        .min(8, { message: t("password.validation.newMin") }),
       confirm_password: z
         .string()
         .min(1, { message: t("password.validation.confirmRequired") }),

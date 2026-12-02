@@ -212,10 +212,13 @@ def update_password_me(
     """
     Update own password.
     """
-    verified, _ = verify_password(body.current_password, current_user.hashed_password)
-    if not verified:
+    if body.current_password is None:
+        if not current_user.must_change_password:
+            raise HTTPException(status_code=400, detail="Incorrect password")
+    elif not verify_password(body.current_password, current_user.hashed_password)[0]:
         raise HTTPException(status_code=400, detail="Incorrect password")
-    if body.current_password == body.new_password:
+    # Checked against the stored hash, so it holds without a typed current password.
+    if verify_password(body.new_password, current_user.hashed_password)[0]:
         raise HTTPException(
             status_code=400, detail="New password cannot be the same as the current one"
         )

@@ -272,3 +272,25 @@ def test_reset_link_clears_the_flag(
     assert r.status_code == 200, r.text
     db.refresh(user)
     assert user.must_change_password is False
+
+
+def test_temporary_password_is_replaced_without_typing_it_again(
+    client: TestClient, superuser_token_headers: Headers
+) -> None:
+    _, email, password = _create_temp_user(client, superuser_token_headers)
+    headers = user_authentication_headers(client=client, email=email, password=password)
+    url = f"{API}/users/me/password"
+    # Keeping the temporary password is refused, and so is anything under 8.
+    r = client.patch(url, headers=headers, json={"new_password": password})
+    assert r.status_code == 400
+    r = client.patch(url, headers=headers, json={"new_password": "Seven77"})
+    assert r.status_code == 422
+    r = client.patch(url, headers=headers, json={"new_password": "Eight888"})
+    assert r.status_code == 200, r.text
+
+    # Once it is a personal password, the current one is required again.
+    headers = user_authentication_headers(
+        client=client, email=email, password="Eight888"
+    )
+    r = client.patch(url, headers=headers, json={"new_password": "Another888"})
+    assert r.status_code == 400

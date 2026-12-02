@@ -68,7 +68,7 @@ class RecoveryQuestions(SQLModel):
 class RecoveryReset(SQLModel):
     email: str = Field(min_length=3, max_length=255)
     answers: list[SecurityAnswerIn] = Field(min_length=3, max_length=3)
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 # ----- two-factor sign-in (step 14) ------------------------------------------
