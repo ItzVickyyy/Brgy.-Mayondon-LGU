@@ -479,12 +479,7 @@ export const issuanceApi = {
     return updated
   },
 
-  async voidIssuance(id: string, reason: string, role: "staff" | "admin") {
-    if (role !== "admin")
-      throw Object.assign(
-        new Error("Only the System Administrator can void an issuance."),
-        { status: 403 },
-      )
+  async voidIssuance(id: string, reason: string) {
     if (!reason.trim()) throw new Error("A void reason is required.")
     const record = issuances.find((item) => item.id === id)
     if (record?.status !== "issued")

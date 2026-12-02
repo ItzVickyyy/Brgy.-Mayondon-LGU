@@ -155,7 +155,7 @@ test("unknown, voided and template-less documents return a message instead of th
     details: { type: "BARANGAY_CLEARANCE" },
     status: "issued",
   })
-  await issuanceApi.voidIssuance(clearance.id, "test", "admin")
+  await issuanceApi.voidIssuance(clearance.id, "test")
   expect(await loadPrintData(clearance.id, issuanceApi)).toMatchObject({
     ok: false,
     message: expect.stringContaining("voided"),

@@ -1008,7 +1008,6 @@ export function IssuanceHistory({
                                     className="size-4"
                                   />
                                 ),
-                                adminOnly: true,
                                 hidden: isDraft || isArchived,
                                 onSelect: () =>
                                   setPending({ item, action: "archive" }),
@@ -1021,7 +1020,6 @@ export function IssuanceHistory({
                                     className="size-4"
                                   />
                                 ),
-                                adminOnly: true,
                                 hidden: !isArchived,
                                 onSelect: () =>
                                   setPending({ item, action: "restore" }),
@@ -1034,7 +1032,6 @@ export function IssuanceHistory({
                                     className="size-4"
                                   />
                                 ),
-                                adminOnly: true,
                                 hidden: !isIssued,
                                 destructive: true,
                                 onSelect: () =>

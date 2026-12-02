@@ -2,13 +2,13 @@
 
 Supported document types are listed in ``DOCUMENT_RULES`` (models_issuance.py);
 a type without an entry answers 501.
-Every route needs ISSUANCE_WRITE (Staff and System Administrator), except void
-and archive/restore, which need ISSUANCE_VOID and ISSUANCE_ARCHIVE (System
-Administrator only). Barangay ID drafts also
+Every route needs ISSUANCE_WRITE (Staff and System Administrator); void and
+archive/restore need ISSUANCE_VOID and ISSUANCE_ARCHIVE, which Staff and System
+Administrator both hold (since patch 385). Barangay ID drafts also
 need ID_WRITE (docs/03), checked once the document type is known.
 
 Life of a document:
-  draft  --issue-->  issued  --void (admin, reason)-->  voided
+  draft  --issue-->  issued  --void (reason)-->  voided
 An issued row is never edited or deleted. ``POST /{id}/correct`` makes a new
 draft that points back at the issued one; issuing that draft completes the
 correction. Drafts can be edited and discarded freely and are not audited;

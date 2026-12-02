@@ -743,7 +743,7 @@ def test_only_an_issued_document_can_be_corrected(
     assert r.status_code == 409
 
 
-def test_void_needs_admin_and_a_reason(
+def test_void_needs_a_reason_and_staff_may_void(
     client: TestClient,
     staff_token_headers: Headers,
     superuser_token_headers: Headers,
@@ -758,15 +758,10 @@ def test_void_needs_admin_and_a_reason(
         _clearance(client, staff_token_headers, res["id"], payment=receipt)["id"],
     )
     url = f"{ISS}/{issued['id']}/void"
-    assert (
-        client.post(
-            url, headers=staff_token_headers, json={"reason": "Mistake"}
-        ).status_code
-        == 403
-    )
+    assert client.post(url, headers=staff_token_headers, json={}).status_code == 422
     assert client.post(url, headers=superuser_token_headers, json={}).status_code == 422
     r = client.post(
-        url, headers=superuser_token_headers, json={"reason": "Issued by mistake"}
+        url, headers=staff_token_headers, json={"reason": "Issued by mistake"}
     )
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "voided"

@@ -1,5 +1,5 @@
 # ruff: noqa: F811  (fixtures imported from test_issuances are used as parameters)
-"""Archiving an issuance: admin only, nothing deleted, status never changed."""
+"""Archiving an issuance: staff and admin, nothing deleted, status never changed."""
 
 from datetime import timedelta
 
@@ -47,7 +47,7 @@ def _listed(client: TestClient, headers: Headers, **params: object) -> set[str]:
     return {row["id"] for row in r.json()["data"]}
 
 
-def test_archive_is_admin_only_and_needs_a_reason(
+def test_staff_can_archive_and_restore_and_a_reason_is_needed(
     client: TestClient,
     staff_token_headers: Headers,
     superuser_token_headers: Headers,
@@ -60,23 +60,32 @@ def test_archive_is_admin_only_and_needs_a_reason(
         _clearance(client, staff_token_headers, res["id"])["id"],
     )
     url = f"{ISS}/{issued['id']}"
-    assert _archive(client, staff_token_headers, issued["id"]).status_code == 403
-    assert client.post(f"{url}/restore", headers=staff_token_headers).status_code == 403
-    assert (
-        client.post(
-            f"{url}/archive", headers=superuser_token_headers, json={}
-        ).status_code
-        == 422
-    )
-    assert (
-        client.post(
-            f"{url}/archive", headers=superuser_token_headers, json={"reason": " a "}
-        ).status_code
-        == 422
-    )
+    for headers in (staff_token_headers, superuser_token_headers):
+        assert (
+            client.post(f"{url}/archive", headers=headers, json={}).status_code == 422
+        )
+        assert (
+            client.post(
+                f"{url}/archive", headers=headers, json={"reason": " a "}
+            ).status_code
+            == 422
+        )
     # Nothing happened.
     body = client.get(url, headers=staff_token_headers).json()
     assert body["archived_at"] is None and body["status"] == "issued"
+    # Staff archive and restore; the status is never altered.
+    r = _archive(client, staff_token_headers, issued["id"], "Filed by staff")
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "issued" and r.json()["archived_by_name"]
+    r = client.post(f"{url}/restore", headers=staff_token_headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["archived_at"] is None and r.json()["status"] == "issued"
+    # An administrator still can too.
+    assert _archive(client, superuser_token_headers, issued["id"]).status_code == 200
+    assert (
+        client.post(f"{url}/restore", headers=superuser_token_headers).status_code
+        == 200
+    )
 
 
 def test_archive_keeps_the_record_and_its_status(

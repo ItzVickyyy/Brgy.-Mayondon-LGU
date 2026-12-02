@@ -24,6 +24,8 @@ class Permission(StrEnum):
     ID_WRITE = "id.write"  # barangay ID create, renew, print
     ACTIVITY_VIEW_OWN = "activity.view_own"
     LOOKUPS_MANAGE = "lookups.manage"  # editable issuance, address and suggestion lists
+    ISSUANCE_VOID = "issuance.void"
+    ISSUANCE_ARCHIVE = "issuance.archive"  # hide and restore, never delete
 
     # System Administrator only
     USERS_MANAGE = "users.manage"  # user accounts, roles, access
@@ -32,8 +34,6 @@ class Permission(StrEnum):
     RECORDS_IMPORT = "records.import"  # import masterlist
     RECORDS_ARCHIVE = "records.archive"
     RECORDS_DECEASED = "records.deceased"  # record, correct and void a death
-    ISSUANCE_VOID = "issuance.void"
-    ISSUANCE_ARCHIVE = "issuance.archive"  # hide and restore, never delete
     ID_OVERRIDE = "id.override"  # override ID validity rules
     ACTIVITY_VIEW_ALL = "activity.view_all"
     REPORTS_VIEW = "reports.view"
@@ -49,6 +49,8 @@ _STAFF_PERMISSIONS = frozenset(
         Permission.ID_WRITE,
         Permission.ACTIVITY_VIEW_OWN,
         Permission.LOOKUPS_MANAGE,
+        Permission.ISSUANCE_VOID,
+        Permission.ISSUANCE_ARCHIVE,
     }
 )
 

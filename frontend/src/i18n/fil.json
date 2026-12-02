@@ -1530,7 +1530,7 @@
         "title": "Walang nahanap na talaan",
         "description": "Subukan ang ibang paghahanap o uri ng dokumento, o gumawa ng bagong isyu.",
         "archivedTitle": "Walang naka-archive na talaan",
-        "archivedDescription": "Dito iniingatan ang mga talaang ina-archive ng administrator. Walang binubura."
+        "archivedDescription": "Dito iniingatan ang mga naka-archive na talaan. Walang binubura."
       },
       "actions": {
         "view": "Tingnan",
@@ -1732,7 +1732,7 @@
         "proofOfIdentity": "Patunay ng pagkakakilanlan",
         "payment": "Bayad"
       },
-      "duplicate": "May naisyu nang sertipiko ng First-Time Jobseeker: {{reference}}, may petsang {{date}}. Kailangan itong i-void ng administrator bago makapag-isyu ng isa pa.",
+      "duplicate": "May naisyu nang sertipiko ng First-Time Jobseeker: {{reference}}, may petsang {{date}}. I-void ito bago makapag-isyu ng isa pa.",
       "preview": "Preview ng ipi-print",
       "footer": {
         "stillNeeded_one": "{{count}} aytem pa ang kailangan. Pumunta sa susunod",

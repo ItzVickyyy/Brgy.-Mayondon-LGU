@@ -1530,7 +1530,7 @@
         "title": "No records found",
         "description": "Try a different search or document type, or create a new issuance.",
         "archivedTitle": "No archived records",
-        "archivedDescription": "Records an administrator archives are kept here. Nothing is ever deleted."
+        "archivedDescription": "Archived records are kept here. Nothing is ever deleted."
       },
       "actions": {
         "view": "View",
@@ -1732,7 +1732,7 @@
         "proofOfIdentity": "Proof of identity",
         "payment": "Payment"
       },
-      "duplicate": "An issued First-Time Jobseeker certificate already exists: {{reference}}, dated {{date}}. An administrator must void it before another can be issued.",
+      "duplicate": "An issued First-Time Jobseeker certificate already exists: {{reference}}, dated {{date}}. Void it before another can be issued.",
       "preview": "Preview of what will print",
       "footer": {
         "stillNeeded_one": "{{count}} item still needed. Go to next",

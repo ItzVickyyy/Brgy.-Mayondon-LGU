@@ -271,14 +271,11 @@ test("mock void is admin-only and requires a reason", async () => {
     details: { type: "BARANGAY_CLEARANCE" },
     status: "issued",
   })
+  await expect(issuanceApi.voidIssuance(record.id, "")).rejects.toThrow(
+    "A void reason is required.",
+  )
   await expect(
-    issuanceApi.voidIssuance(record.id, "Not authorized", "staff"),
-  ).rejects.toMatchObject({ status: 403 })
-  await expect(
-    issuanceApi.voidIssuance(record.id, "", "admin"),
-  ).rejects.toThrow("A void reason is required.")
-  await expect(
-    issuanceApi.voidIssuance(record.id, "Synthetic correction reason", "admin"),
+    issuanceApi.voidIssuance(record.id, "Synthetic correction reason"),
   ).resolves.toMatchObject({ status: "voided" })
   mockIssuanceStore.reset()
 })

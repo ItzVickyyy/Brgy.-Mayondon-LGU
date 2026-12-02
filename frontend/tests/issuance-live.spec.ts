@@ -405,14 +405,12 @@ test("staff: an unknown tricycle association gets the same clear message", async
   })
 })
 
-test("staff: cannot void an issued document", async () => {
+test("staff: can void an issued document", async () => {
   useToken(staffToken)
   const id = issuedIds.BARANGAY_CLEARANCE
   expect(id).toBeTruthy()
-  expect(
-    await statusOf(issuanceApi.voidIssuance(id, "Staff should not void")),
-  ).toBe(403)
-  expect((await issuanceApi.getIssuance(id))?.status).toBe("issued")
+  const voided = await issuanceApi.voidIssuance(id, "Staff void (live test)")
+  expect(voided.status).toBe("voided")
 })
 
 test("staff: cannot add officials or streets", async () => {
