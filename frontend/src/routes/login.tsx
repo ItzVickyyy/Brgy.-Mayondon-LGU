@@ -6,9 +6,10 @@ import {
 } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
 import { Lock, LockKeyhole, Mail } from "lucide-react"
-import { type CSSProperties, useMemo, useState } from "react"
+import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 import { z } from "zod"
 
 import type { Body_login_login_access_token as AccessToken } from "@/client"
@@ -27,6 +28,7 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import { pageTitle } from "@/config/site"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { readSignOutNotice, SIGN_OUT_TOAST_ID } from "@/lib/signOutNotice"
 
 type FormData = { username: string; password: string }
 
@@ -102,10 +104,20 @@ function Login() {
     : null
   const passwordChangedNotice =
     new URLSearchParams(window.location.search).get("passwordChanged") === "1"
-  const idleNotice =
-    new URLSearchParams(window.location.search).get("idle") === "1"
-  const elsewhereNotice =
-    new URLSearchParams(window.location.search).get("elsewhere") === "1"
+  // Why the person was signed out (idle, or the same account elsewhere): a toast that stays until
+  // it is closed or they sign in again. The address stays plain /login.
+  useEffect(() => {
+    const reason = readSignOutNotice()
+    if (!reason) return
+    toast.info(
+      t(reason === "idle" ? "login.idleSignedOut" : "login.signedInElsewhere"),
+      {
+        id: SIGN_OUT_TOAST_ID,
+        duration: Number.POSITIVE_INFINITY,
+        closeButton: true,
+      },
+    )
+  }, [t])
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     mode: "onSubmit",
@@ -163,25 +175,6 @@ function Login() {
               className="animate-in fade-in-0 rounded-md border border-brand/20 bg-brand/10 px-3 py-2 text-sm text-foreground duration-200"
             >
               {t("login.passwordChanged")}
-            </p>
-          ) : null}
-
-          {idleNotice ? (
-            <p
-              role="status"
-              className="animate-in fade-in-0 rounded-md border border-brand/20 bg-brand/10 px-3 py-2 text-sm text-foreground duration-200"
-            >
-              {t("login.idleSignedOut")}
-            </p>
-          ) : null}
-
-          {elsewhereNotice ? (
-            <p
-              role="status"
-              data-testid="signed-in-elsewhere"
-              className="animate-in fade-in-0 rounded-md border border-brand/20 bg-brand/10 px-3 py-2 text-sm text-foreground duration-200"
-            >
-              {t("login.signedInElsewhere")}
             </p>
           ) : null}
 

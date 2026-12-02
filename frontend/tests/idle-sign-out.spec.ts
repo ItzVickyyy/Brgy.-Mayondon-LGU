@@ -30,11 +30,13 @@ test("idle warning can be dismissed, and idle time signs out", async ({
     await page.evaluate(() => localStorage.getItem("access_token")),
   ).not.toBeNull()
 
-  // Past 30 minutes: signed out, token gone, notice on the login page.
+  // Past 30 minutes: signed out, token gone, toast on the login page.
   await page.clock.fastForward("31:00")
-  await page.waitForURL(/\/login\?idle=1/)
+  await page.waitForURL(/\/login$/)
   expect(
     await page.evaluate(() => localStorage.getItem("access_token")),
   ).toBeNull()
-  await expect(page.getByRole("status")).toContainText("left idle")
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "You were signed out because the screen was left idle. Sign in again to continue.",
+  )
 })

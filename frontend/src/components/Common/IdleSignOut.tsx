@@ -11,9 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { useIdleSignOut } from "@/hooks/useIdleSignOut"
 import { endSession } from "@/lib/endSession"
-
-/** Where the person lands after an automatic sign-out (the login page shows a notice). */
-export const IDLE_SIGN_OUT_URL = "/login?idle=1"
+import { setSignOutNotice } from "@/lib/signOutNotice"
 
 // A full page load, not a router move, so nothing a person was looking at
 // stays in memory.
@@ -22,7 +20,11 @@ function signOutAndLeave(url: string) {
   window.location.assign(url)
 }
 
-const signOutForInactivity = () => signOutAndLeave(IDLE_SIGN_OUT_URL)
+// The sign-in page shows the reason as a toast (lib/signOutNotice.ts); the address stays /login.
+const signOutForInactivity = () => {
+  setSignOutNotice("idle")
+  signOutAndLeave("/login")
+}
 const signOutNow = () => signOutAndLeave("/login")
 
 /**

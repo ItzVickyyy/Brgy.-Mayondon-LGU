@@ -34,6 +34,7 @@ import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 import { useLoadPreferences, usePreferences } from "@/hooks/usePreferences"
 import { getLocale } from "@/lib/locale"
 import { isSignedInElsewhere, loadCurrentUser } from "@/lib/queryClient"
+import { setSignOutNotice } from "@/lib/signOutNotice"
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
@@ -49,7 +50,8 @@ export const Route = createFileRoute("/_layout")({
     } catch (error) {
       if (isSignedInElsewhere(error)) {
         localStorage.removeItem("access_token")
-        throw redirect({ href: "/login?elsewhere=1" })
+        setSignOutNotice("elsewhere")
+        throw redirect({ to: "/login" })
       }
       if (error && typeof error === "object" && "status" in error) {
         const status = error.status

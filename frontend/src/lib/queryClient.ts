@@ -11,6 +11,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 import { AxiosError } from "axios"
 
 import { type UserPublic, UsersService } from "@/client"
+import { setSignOutNotice } from "@/lib/signOutNotice"
 
 export const CURRENT_USER_KEY = ["currentUser"] as const
 
@@ -26,7 +27,8 @@ export function isSignedInElsewhere(error: unknown): boolean {
 const handleApiError = (error: Error) => {
   if (isSignedInElsewhere(error)) {
     localStorage.removeItem("access_token")
-    window.location.href = "/login?elsewhere=1"
+    setSignOutNotice("elsewhere")
+    window.location.href = "/login"
     return
   }
   if (error instanceof AxiosError) {
