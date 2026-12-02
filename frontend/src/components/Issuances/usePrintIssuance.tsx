@@ -46,6 +46,7 @@ export function usePrintIssuance(): {
     issuanceId: string,
     mode?: PrintMode,
     pages?: number[],
+    stampOnly?: boolean,
   ) => Promise<string>
   overlay: ReactNode
 } {
@@ -53,6 +54,7 @@ export function usePrintIssuance(): {
   const [data, setData] = useState<PrintData | null>(null)
   const [mode, setMode] = useState<PrintMode>("data")
   const [pages, setPages] = useState<number[] | undefined>(undefined)
+  const [stampOnly, setStampOnly] = useState(false)
   const busy = useRef(false)
   const done = useRef<(() => void) | null>(null)
 
@@ -87,7 +89,12 @@ export function usePrintIssuance(): {
   }, [data])
 
   const print = useCallback(
-    async (issuanceId: string, chosen?: PrintMode, onlyPages?: number[]) => {
+    async (
+      issuanceId: string,
+      chosen?: PrintMode,
+      onlyPages?: number[],
+      stamp?: boolean,
+    ) => {
       if (busy.current) return t("issuances.printing.notices.busy")
       busy.current = true
       try {
@@ -97,8 +104,12 @@ export function usePrintIssuance(): {
         const template = printTemplates[result.data.templateId]
         const wanted: PrintMode = chosen ?? getPrintMode()
         // The First-Time Jobseeker packet (patch 373) honours the choice: its first two sheets always print on their form, only the pre-printed Certification follows "Data only".
-        const printMode: PrintMode =
-          template.blankStock && !template.paperSheets ? "form" : wanted
+        // The stamp box alone (patch 389) never needs a form image, so it is a "data" print on every document that has one.
+        const printMode: PrintMode = stamp
+          ? "data"
+          : template.blankStock && !template.paperSheets
+            ? "form"
+            : wanted
         // The Activity Log must know about every print, so a print that cannot be recorded does not start.
         try {
           await IssuancesService.recordPrint({
@@ -112,6 +123,7 @@ export function usePrintIssuance(): {
           done.current = resolve
           setMode(printMode)
           setPages(onlyPages)
+          setStampOnly(stamp === true)
           setData(forPrintMode(template, wanted, result.data))
         })
         return t("issuances.printing.notices.opened")
@@ -131,7 +143,14 @@ export function usePrintIssuance(): {
   return {
     print,
     overlay: data ? (
-      mode === "form" ? (
+      stampOnly ? (
+        <PrintOverlay
+          data={data}
+          offset={getOffset(data.templateId)}
+          fieldOffsets={getFieldOffsets(data.templateId)}
+          stampOnly
+        />
+      ) : mode === "form" ? (
         // The barangay's own form as the page, the typed values on top; the typeset copy only when that form has no image yet.
         images ? (
           <PrintOverlay data={data} backgrounds={images} onlyPages={pages} />

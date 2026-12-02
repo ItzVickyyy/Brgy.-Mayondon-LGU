@@ -1573,6 +1573,10 @@
           }
         },
         "modes": {
+          "stamp": {
+            "name": "Documentary Stamp lamang",
+            "hint": "Ang kahon ng Documentary Stamp Tax Paid lamang ang ipi-print, sa karaniwang puwesto nito sa pahina."
+          },
           "data": {
             "name": "Data lamang",
             "hint": "Ang mga nai-type na halaga lamang ang ipi-print, para sa naka-print nang mga form ng barangay.",

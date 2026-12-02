@@ -1,4 +1,4 @@
-import { FileText, Printer, ScrollText } from "lucide-react"
+import { FileText, Printer, ScrollText, Stamp } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -27,6 +27,7 @@ const choices = [
 
 /**
  * Asks how to print an issued document: values only (pre-printed paper) or the form with the values (blank paper). Choosing one prints straight away.
+ * A document with a Documentary Stamp box also offers printing that box alone (patch 389).
  * A document with several sheets (the First-Time Jobseeker packet, patch 373) also lists them, so the office can print just the Oath of Undertaking, say; every sheet is ticked each time the dialog opens.
  */
 export function PrintModeDialog({
@@ -37,7 +38,7 @@ export function PrintModeDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onChoose: (mode: PrintMode, pages?: number[]) => void
+  onChoose: (mode: PrintMode, pages?: number[], stampOnly?: boolean) => void
   documentCode?: string
 }) {
   const { t } = useTranslation()
@@ -159,6 +160,30 @@ export function PrintModeDialog({
               </span>
             </Button>
           ))}
+          {template?.stamp && (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="print-mode-stamp"
+              onClick={() => onChoose("data", undefined, true)}
+              className="h-auto justify-start gap-4 px-4 py-3 text-left whitespace-normal"
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand"
+              >
+                <Stamp className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-semibold">
+                  {t("issuances.history.printDialog.modes.stamp.name")}
+                </span>
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {t("issuances.history.printDialog.modes.stamp.hint")}
+                </span>
+              </span>
+            </Button>
+          )}
         </div>
         <div className={`${modalFooter} flex justify-end`}>
           <Button

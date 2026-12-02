@@ -321,6 +321,7 @@ export function IssuanceHistory({
     item: IssuanceListItem,
     mode?: PrintMode,
     pages?: number[],
+    stampOnly?: boolean,
     // biome-ignore lint/suspicious/noConfusingVoidType: the print callback may return nothing
   ) => Promise<string | void> | string | void
 }) {
@@ -1121,14 +1122,15 @@ export function IssuanceHistory({
           if (!open) setPrintItem(null)
         }}
         documentCode={printItem?.document_type_code}
-        onChoose={(mode, pages) => {
+        onChoose={(mode, pages, stampOnly) => {
           const target = printItem
           setPrintItem(null)
           if (!target) return
-          setPrintMode(mode)
+          // The stamp-only print is a one-off: it does not change the remembered choice.
+          if (!stampOnly) setPrintMode(mode)
           void (async () => {
             try {
-              const message = await onPrint(target, mode, pages)
+              const message = await onPrint(target, mode, pages, stampOnly)
               if (message) onNotice(message)
             } catch (error) {
               setErrorNotice(readApiError(error).message)

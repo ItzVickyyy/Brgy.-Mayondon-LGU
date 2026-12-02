@@ -1573,6 +1573,10 @@
           }
         },
         "modes": {
+          "stamp": {
+            "name": "Documentary Stamp only",
+            "hint": "Prints just the Documentary Stamp Tax Paid box, in its usual place on the page."
+          },
           "data": {
             "name": "Data only",
             "hint": "Prints only the typed values, for the barangay's pre-printed forms.",
