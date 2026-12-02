@@ -263,23 +263,24 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.85 (Cambria 12 -> 10.2, Arial 10 -> 8.5).
     // Patch 363: moved after the 2026-12-01 paper test of 359 (photo against the pre-printed labels, +/- 2 pt): name 16.3 pt down, address and age 19.5, purpose and addressedTo 14.9, date 3.7 up and 7.5 left.
     // The sector row is not pre-printed, so its 17 pt shift is interpolated between age and purpose (unconfirmed: check where the office wants it).
+    // Patch 376 (font sizes only, from the 2026-12-02 paper print): the sector label and colon 9.35 -> 12 pt (the pre-printed NAME, ADDRESS, AGE and PURPOSE labels measure Arial Narrow bold 12), and the sector, purpose and addressedTo values 8.5 -> 10.2 pt (the size of name, address and age). `y` was lowered by 0.9 (label, colon) and 0.6 pt (values) only so that every baseline stays where the print had it.
     fields: [
       { key: "date", x: 491, y: 210.8, w: 200, align: "center", size: 10.2 }, // centred on the form's Date line
       { key: "name", x: 139.8, y: 314.5, w: 390, size: 10.2 },
       { key: "address", x: 139.8, y: 330.6, w: 390, size: 10.2 },
       { key: "age", x: 139.8, y: 346, size: 10.2 },
       // "SECTOR :" is NOT pre-printed (docs/02 section 4): the print builder supplies `sectorLabel` and `sectorColon` (label font) and `sector` (value font). In the xls the label sits in A29 (Arial 11 bold), the value in D29 (Arial 10 bold).
-      { key: "sectorLabel", x: 51.9, y: 387.9, font: "label", size: 9.35 },
-      { key: "sectorColon", x: 122.9, y: 387.9, font: "label", size: 9.35 },
-      { key: "sector", x: 139.8, y: 388.7, w: 390, size: 8.5 },
-      { key: "purpose", x: 139.8, y: 425.3, w: 390, size: 8.5 },
+      { key: "sectorLabel", x: 51.9, y: 387.0, font: "label", size: 12 },
+      { key: "sectorColon", x: 122.9, y: 387.0, font: "label", size: 12 },
+      { key: "sector", x: 139.8, y: 388.1, w: 390, size: 10.2 },
+      { key: "purpose", x: 139.8, y: 424.7, w: 390, size: 10.2 },
       {
         key: "addressedTo",
         prefix: "Addressed to the office of ",
         font: "note",
-        size: 8.5,
+        size: 10.2,
         x: 139.8,
-        y: 438.3,
+        y: 437.7,
         w: 390,
       },
     ],

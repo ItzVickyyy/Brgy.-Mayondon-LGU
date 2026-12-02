@@ -71,7 +71,7 @@ test.describe("print overlay layout", () => {
       key: "addressedTo",
       text: "Addressed to the office of CHED",
       font: "note",
-      size: 8.5,
+      size: 10.2,
     })
     const [empty] = layoutOverlay(
       { templateId: "indigency", values: { addressedTo: "  ", name: "X" } },
