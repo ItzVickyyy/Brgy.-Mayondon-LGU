@@ -262,14 +262,13 @@ class UtilizationCertificate(SQLModel):
     """The figures the monthly Certificate of Utilization fills in itself.
 
     Counts only: no resident is named. ``clients_served`` is the number of
-    different residents who received at least one issued document in the month
-    (a resident who came three times counts once)."""
+    documents the barangay issued in the month (issued, not voided, not
+    archived); a resident who came three times counts three times."""
 
     month: str  # "YYYY-MM"
     month_start: date
     month_end: date  # inclusive; today for the current month
     clients_served: int
-    documents_issued: int
     punong_barangay: str | None  # name of the current Punong Barangay, if any
 
 

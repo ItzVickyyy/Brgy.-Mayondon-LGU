@@ -196,17 +196,10 @@ export function UtilizationCertDialog({
                     {clients}
                   </dd>
                 </div>
-                <div className="grid grid-cols-[10rem_1fr] gap-x-4 px-3 py-2.5">
-                  <dt className="text-muted-foreground">Documents issued</dt>
-                  <dd className="font-medium">
-                    {data ? formatLocaleNumber(data.documents_issued) : "…"}
-                  </dd>
-                </div>
               </dl>
               <p className="text-xs text-muted-foreground">
-                A client is one resident who received at least one issued
-                document in the month, counted once however many times they
-                came. Voided and archived documents are not counted.
+                Clients served is the number of documents the barangay issued
+                in the month. Voided and archived documents are not counted.
                 {data && data.month_end !== data.month_start
                   ? ` Counted from ${monthName(monthNumber)} ${Number(data.month_start.slice(8))} to ${Number(data.month_end.slice(8))}.`
                   : ""}

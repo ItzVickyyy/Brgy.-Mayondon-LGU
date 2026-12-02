@@ -35,7 +35,6 @@ async function signedIn(page: Page, punong: string | null) {
         month_start: `${month}-01`,
         month_end: `${month}-28`,
         clients_served: month === "2026-11" ? 6 : 1234,
-        documents_issued: 9,
         punong_barangay: punong,
       })
     }

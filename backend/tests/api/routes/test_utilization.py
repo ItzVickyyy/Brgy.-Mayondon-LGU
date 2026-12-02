@@ -47,11 +47,12 @@ def test_staff_and_admin_can_read_it(
         assert body["month"] == f"{today.year:04d}-{today.month:02d}"
         assert body["month_start"] == today.replace(day=1).isoformat()
         assert body["month_end"] == today.isoformat()  # this month: up to today
-        assert body["clients_served"] <= body["documents_issued"]
+        assert isinstance(body["clients_served"], int)
+        assert "documents_issued" not in body
 
 
 @pytest.mark.usefixtures("official_id")
-def test_counts_each_resident_once_and_ignores_voided(
+def test_counts_each_issued_document_and_ignores_voided(
     client: TestClient,
     staff_token_headers: Headers,
     superuser_token_headers: Headers,
@@ -72,7 +73,15 @@ def test_counts_each_resident_once_and_ignores_voided(
     )
     after = _figures(client, staff_token_headers)
     assert after["clients_served"] == before["clients_served"] + 2
-    assert after["documents_issued"] == before["documents_issued"] + 2
+
+    # The same resident coming again counts again: one document, one client served.
+    _issue(
+        client,
+        staff_token_headers,
+        _clearance(client, staff_token_headers, first["id"])["id"],
+    )
+    again = _figures(client, staff_token_headers)
+    assert again["clients_served"] == before["clients_served"] + 3
 
     # A voided document is not a client served.
     voided = client.post(
@@ -82,8 +91,7 @@ def test_counts_each_resident_once_and_ignores_voided(
     )
     assert voided.status_code == 200, voided.text
     final = _figures(client, staff_token_headers)
-    assert final["clients_served"] == before["clients_served"] + 1
-    assert final["documents_issued"] == before["documents_issued"] + 1
+    assert final["clients_served"] == before["clients_served"] + 2
 
 
 def test_a_past_month_is_whole_and_a_future_month_is_refused(

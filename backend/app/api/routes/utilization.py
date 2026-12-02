@@ -2,7 +2,8 @@
 
 The office prints one certificate a month stating that the barangay used the
 system and how many clients it served. This route only computes the figures;
-the browser fills the Word-style page and prints it. Staff and administrators
+the browser fills the Word-style page and prints it. "Clients served" is the
+number of documents issued in the month. Staff and administrators
 may both use it, like the dashboard. Nothing is stored.
 """
 
@@ -63,12 +64,9 @@ def utilization(
         col(Issuance.issue_date) >= first,
         col(Issuance.issue_date) <= end,
     )
+    # "Clients served" is the number of documents the barangay issued (owner's
+    # rule, 2026-12-03): one document, one client served.
     clients = session.exec(
-        select(sa_func.count(sa_func.distinct(col(Issuance.resident_id)))).where(
-            *in_month
-        )
-    ).one()
-    documents = session.exec(
         select(sa_func.count()).select_from(Issuance).where(*in_month)
     ).one()
     punong = session.exec(
@@ -81,7 +79,6 @@ def utilization(
         month_start=first,
         month_end=end,
         clients_served=clients,
-        documents_issued=documents,
         punong_barangay=punong,
     )
 
