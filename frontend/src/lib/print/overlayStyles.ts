@@ -17,6 +17,7 @@ ${pageRule(size)}
 .print-overlay-page { position: relative; width: ${paperDimensions[size].widthPt}pt; height: ${paperDimensions[size].heightPt}pt; overflow: hidden; background: #fff; margin: 0 auto 16px;
   font-family: ${VALUE_FONT}; font-weight: 700; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .print-overlay-page > * { position: absolute; white-space: nowrap }
+.print-header-id { left: 28.8pt; top: 12pt; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; font-weight: 400; line-height: 1; letter-spacing: .3pt; color: #000 }
 @media print {
   html, body { margin: 0 !important; padding: 0 !important }
   body > *:not(.print-overlay-root) { display: none !important }

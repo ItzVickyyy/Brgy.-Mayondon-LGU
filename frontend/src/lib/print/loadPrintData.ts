@@ -104,5 +104,6 @@ export async function loadPrintData(
   if (printTemplates[data.templateId].photo && api.loadResidentPhoto) {
     data.photoUrl = await api.loadResidentPhoto(issuance.residentId)
   }
+  if (issuance.referenceNo && issuance.referenceNo !== "Draft") data.referenceNo = issuance.referenceNo
   return { ok: true, data }
 }

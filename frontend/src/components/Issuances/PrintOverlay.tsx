@@ -85,6 +85,11 @@ export function PrintOverlay({
           key={page.page}
           data-page={page.page}
         >
+          {data.referenceNo && (
+            <span className="print-header-id" data-testid="print-header-id">
+              {data.referenceNo}
+            </span>
+          )}
           {backgrounds?.[page.page] && (
             <img
               className="print-overlay-bg"

@@ -24,6 +24,8 @@ export type PrintData = {
   templateId: PrintTemplateId
   values: Record<string, string>
   photoUrl?: string
+  /** The document ID (for example ISS-2026-001128). Printed alone as the page header; the browser's own date, title, URL and page number are never used (patch 387). */
+  referenceNo?: string
 }
 
 /** Name parts of the resident (from the resident record). Optional: without it the snapshot's full name is used as is. */

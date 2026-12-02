@@ -61,6 +61,9 @@ export function usePrintIssuance(): {
   useEffect(() => {
     if (!data) return
     let cancelled = false
+    // Browsers draw their own header from the page title; while printing the title is the document ID, restored afterwards.
+    const previousTitle = document.title
+    if (data.referenceNo) document.title = data.referenceNo
     void (async () => {
       try {
         await waitForOverlayImages()
@@ -71,6 +74,7 @@ export function usePrintIssuance(): {
         })
         if (!cancelled) window.print() // blocks until the print dialog closes in most browsers
       } finally {
+        document.title = previousTitle
         setData(null)
         done.current?.()
         done.current = null
@@ -78,6 +82,7 @@ export function usePrintIssuance(): {
     })()
     return () => {
       cancelled = true
+      document.title = previousTitle
     }
   }, [data])
 

@@ -22,6 +22,7 @@ ${pageRule(size)}
   padding: 36pt 48pt 30pt; font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.25; color: #000;
   display: flex; flex-direction: column; -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .pf-page > * { position: relative; z-index: 1 }
+.pf-page > .print-header-id { position: absolute; left: 28.8pt; top: 12pt; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; font-weight: 400; line-height: 1; letter-spacing: .3pt; color: #000 }
 .pf-mark { position: absolute !important; z-index: 0 !important; left: 156pt; top: 250pt; width: 300pt; opacity: .07; pointer-events: none }
 .pf-head { display: flex; align-items: center; gap: 12pt; text-align: center; border-bottom: 2pt solid #000; padding-bottom: 6pt }
 .pf-head img { width: 62pt; height: 62pt; object-fit: contain }
@@ -440,6 +441,11 @@ export function PrintForm({ data, preview = false }: Props) {
     <div className="print-form-root" data-preview={preview}>
       <style>{formCss(printTemplates[data.templateId].paperSize)}</style>
       <div className="pf-page">
+        {data.referenceNo && (
+          <span className="print-header-id" data-testid="print-header-id">
+            {data.referenceNo}
+          </span>
+        )}
         <img className="pf-mark" src={LOGO} alt="" />
         <Form data={data} />
       </div>
