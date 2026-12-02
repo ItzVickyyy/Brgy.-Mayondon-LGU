@@ -34,6 +34,9 @@ def test_app_pages_carry_a_content_security_policy(client: TestClient) -> None:
     # Nothing may come from another site, and no blanket permission to run inline scripts.
     assert "http" not in policy
     assert "script-src 'self'" in policy
+    # The photo step's background remover is WebAssembly: it must be allowed, JavaScript eval must not.
+    assert "'wasm-unsafe-eval'" in policy
+    assert "'unsafe-eval'" not in policy.replace("'wasm-unsafe-eval'", "")
     assert "'unsafe-inline'" not in policy.split("style-src")[0]
 
 

@@ -1993,7 +1993,13 @@
           "cannotOpen": "This picture could not be opened. Please choose a JPG, PNG or WebP photo.",
           "tooLarge": "This picture is too large. Please choose one under 15 MB."
         },
-        "firstPhotoSlow": "The first photo of the day can take a few seconds."
+        "firstPhotoSlow": "The first photo of the day can take a few seconds.",
+        "flip": "Flip image left to right",
+        "frameLabel": "Camera view. Drag or use the arrow keys to move, plus and minus to zoom.",
+        "cropTitle": "Crop the photo",
+        "cropDescription": "Drag the picture to place the face inside the frame and use the slider to zoom.",
+        "cropFrameLabel": "Picture to crop. Drag or use the arrow keys to move, plus and minus to zoom.",
+        "cropUse": "Use this crop"
       },
       "complete": "(complete)",
       "resident": {

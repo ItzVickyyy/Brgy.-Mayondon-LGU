@@ -1984,6 +1984,12 @@
         "tryAgain": "Subukan muli",
         "applying": "Inilalapat ang litrato…",
         "firstPhotoSlow": "Maaaring tumagal nang ilang segundo ang unang litrato sa araw.",
+        "flip": "I-flip ang larawan pakaliwa-pakanan",
+        "frameLabel": "Tanaw ng camera. I-drag o gamitin ang mga arrow key para igalaw, plus at minus para mag-zoom.",
+        "cropTitle": "I-crop ang litrato",
+        "cropDescription": "I-drag ang larawan para mailagay ang mukha sa loob ng frame at gamitin ang slider para mag-zoom.",
+        "cropFrameLabel": "Larawang i-crop. I-drag o gamitin ang mga arrow key para igalaw, plus at minus para mag-zoom.",
+        "cropUse": "Gamitin ang crop na ito",
         "errors": {
           "insecure": "Gumagana lang ang camera kapag binuksan ang sistemang ito sa mismong computer (localhost) o sa ligtas na https na address. Pakitanong sa system administrator.",
           "blocked": "Naka-block ang camera. I-click ang icon ng camera sa tabi ng web address, piliin ang Allow, at subukang muli.",

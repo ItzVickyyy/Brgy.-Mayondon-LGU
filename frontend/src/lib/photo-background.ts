@@ -6,6 +6,7 @@
  * its WebAssembly runtime come from our own server (see `selfieSegmentationAssets` in vite.config.ts).
  */
 
+import { clamp, PHOTO_VIEW_START, type PhotoView } from "@/lib/photo-framing"
 import { refineCutout } from "@/lib/photo-matting"
 
 export const PHOTO_WIDTH = 600
@@ -78,9 +79,21 @@ function createCanvas(width: number, height: number) {
   return canvas
 }
 
-/** Centre-crops any image or video frame to the 3:4 portrait used for photos. */
+export type CropOptions = {
+  /** The preview the person framed the photo in was mirrored (the live camera view is). */
+  previewMirrored?: boolean
+  /** Turn the saved picture left to right. */
+  flipOutput?: boolean
+}
+
+/**
+ * Crops any image or video frame to the 3:4 portrait used for photos. Without a view it is the
+ * centred crop; with one it is the part the person framed (zoom and drag, as shown on screen).
+ */
 export function cropToPortrait(
   source: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
+  view: PhotoView = PHOTO_VIEW_START,
+  { previewMirrored = false, flipOutput = false }: CropOptions = {},
 ): HTMLCanvasElement {
   const sourceWidth =
     source instanceof HTMLVideoElement
@@ -95,19 +108,33 @@ export function cropToPortrait(
         ? source.naturalHeight
         : source.height
   const targetRatio = PHOTO_WIDTH / PHOTO_HEIGHT
-  let cropWidth = sourceHeight * targetRatio
-  let cropHeight = sourceHeight
-  if (cropWidth > sourceWidth) {
-    cropWidth = sourceWidth
-    cropHeight = sourceWidth / targetRatio
+  let baseWidth = sourceHeight * targetRatio
+  let baseHeight = sourceHeight
+  if (baseWidth > sourceWidth) {
+    baseWidth = sourceWidth
+    baseHeight = sourceWidth / targetRatio
   }
+  // At zoom 1 the frame shows the whole base crop; zooming shows a smaller part of it.
+  const cropWidth = baseWidth / view.zoom
+  const cropHeight = baseHeight / view.zoom
+  // A drag to the right on screen moves the picture right, so the window moves left in the source
+  // (the other way round when the preview was mirrored).
+  const centreX =
+    sourceWidth / 2 + (previewMirrored ? 1 : -1) * view.x * cropWidth
+  const centreY = sourceHeight / 2 - view.y * cropHeight
+  const left = clamp(centreX - cropWidth / 2, 0, sourceWidth - cropWidth)
+  const top = clamp(centreY - cropHeight / 2, 0, sourceHeight - cropHeight)
   const canvas = createCanvas(PHOTO_WIDTH, PHOTO_HEIGHT)
   const context = canvas.getContext("2d")
   if (!context) throw new Error("This browser cannot process photos.")
+  if (flipOutput) {
+    context.translate(PHOTO_WIDTH, 0)
+    context.scale(-1, 1)
+  }
   context.drawImage(
     source,
-    (sourceWidth - cropWidth) / 2,
-    (sourceHeight - cropHeight) / 2,
+    left,
+    top,
     cropWidth,
     cropHeight,
     0,

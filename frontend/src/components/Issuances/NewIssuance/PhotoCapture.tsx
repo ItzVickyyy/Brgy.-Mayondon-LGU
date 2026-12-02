@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next"
-import { Camera, ImageOff, LoaderCircle, RefreshCw, Upload, UserRound, ZoomIn } from "lucide-react"
+import { Camera, FlipHorizontal2, ImageOff, LoaderCircle, RefreshCw, Upload, UserRound, ZoomIn } from "lucide-react"
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Select } from "@/components/Common/Select"
@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { photoUploadMessage } from "@/lib/issuanceLabels"
 import { canvasToPhotoUrl, cropToPortrait, PHOTO_HEIGHT, PHOTO_WIDTH, removeBackground } from "@/lib/photo-background"
+import { PHOTO_VIEW_START, type PhotoView } from "@/lib/photo-framing"
 import { PHOTO_UPLOAD_ACCEPT, PHOTO_UPLOAD_OPEN_ERROR, validatePhotoFile } from "@/lib/photo-upload"
 import { PHOTO_ON_FILE } from "./issuanceApi"
+import { type ChosenPicture, PhotoCropDialog } from "./PhotoCropDialog"
+import { PhotoFramer } from "./PhotoFramer"
 import { PhotoViewer } from "./PhotoViewer"
 
 type Phase = "camera" | "working"
@@ -38,17 +41,18 @@ async function makePhotoVersions(portrait: HTMLCanvasElement): Promise<PhotoResu
   }
 }
 
-/** Opens a chosen picture file as an image. The browser applies the photo's rotation (EXIF) when it is drawn. */
-async function loadImageFile(file: File): Promise<HTMLImageElement> {
+/** Opens a chosen picture file as an image. The browser applies the photo's rotation (EXIF) when it is drawn. The caller revokes `url` when done. */
+async function loadImageFile(file: File): Promise<ChosenPicture> {
   const url = URL.createObjectURL(file)
   try {
     const image = new Image()
     image.src = url
     await image.decode()
     if (!image.naturalWidth || !image.naturalHeight) throw new Error("empty image")
-    return image
-  } finally {
+    return { image, url }
+  } catch (error) {
     URL.revokeObjectURL(url)
+    throw error
   }
 }
 
@@ -62,6 +66,7 @@ export function PhotoCapture({ id, value, onChange }: PhotoCaptureProps) {
   const [keepOriginal, setKeepOriginal] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [uploadError, setUploadError] = useState("")
+  const [chosen, setChosen] = useState<ChosenPicture | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const lastManagedValue = useRef(value)
 
@@ -105,8 +110,24 @@ export function PhotoCapture({ id, value, onChange }: PhotoCaptureProps) {
     setUploadError("")
     setProcessing(true)
     try {
-      const image = await loadImageFile(file)
-      handleUse(await makePhotoVersions(cropToPortrait(image)))
+      setChosen(await loadImageFile(file)) // the crop pop-up opens
+    } catch {
+      setUploadError(photoUploadMessage(PHOTO_UPLOAD_OPEN_ERROR, t))
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  function closeCrop() {
+    if (chosen) URL.revokeObjectURL(chosen.url)
+    setChosen(null)
+  }
+
+  async function handleCropped(image: HTMLImageElement, view: PhotoView) {
+    closeCrop()
+    setProcessing(true)
+    try {
+      handleUse(await makePhotoVersions(cropToPortrait(image, view)))
     } catch {
       setUploadError(photoUploadMessage(PHOTO_UPLOAD_OPEN_ERROR, t))
     } finally {
@@ -162,6 +183,7 @@ export function PhotoCapture({ id, value, onChange }: PhotoCaptureProps) {
         ) : null}
       </div>
       {canView && value ? <PhotoViewer open={viewerOpen} onOpenChange={setViewerOpen} src={value} onApply={(photoUrl) => { setPhotoVersions(null); setKeepOriginal(false); setFallbackNotice(false); applyPhoto(photoUrl) }} /> : null}
+      <PhotoCropDialog picture={chosen} onCancel={closeCrop} onUse={(image, view) => void handleCropped(image, view)} />
       <PhotoCaptureDialog open={open} onOpenChange={setOpen} onUse={handleUse} />
     </div>
   )
@@ -189,6 +211,8 @@ function PhotoCaptureDialog({ open, onOpenChange, onUse }: { open: boolean; onOp
   const [attempt, setAttempt] = useState(0)
   const [cameraReady, setCameraReady] = useState(false)
   const [cameraError, setCameraError] = useState("")
+  const [view, setView] = useState<PhotoView>(PHOTO_VIEW_START)
+  const [flipped, setFlipped] = useState(false)
 
   const stopCamera = useCallback(() => {
     for (const track of streamRef.current?.getTracks() ?? []) track.stop()
@@ -232,12 +256,15 @@ function PhotoCaptureDialog({ open, onOpenChange, onUse }: { open: boolean; onOp
     if (!open) return
     setPhase("camera")
     setCameraError("")
+    setView(PHOTO_VIEW_START)
+    setFlipped(false)
   }, [open])
 
   async function takePhoto() {
     const video = videoRef.current
     if (!video?.videoWidth) return
-    const portrait = cropToPortrait(video)
+    // The live view is mirrored unless flipped; the saved photo is the other way round (natural), so Flip turns both.
+    const portrait = cropToPortrait(video, view, { previewMirrored: !flipped, flipOutput: flipped })
     stopCamera()
     setPhase("working")
     onUse(await makePhotoVersions(portrait))
@@ -253,21 +280,35 @@ function PhotoCaptureDialog({ open, onOpenChange, onUse }: { open: boolean; onOp
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mx-auto w-full max-w-[300px]">
-          <div className="relative overflow-hidden rounded-md border bg-neutral-900" style={{ aspectRatio: `${PHOTO_WIDTH} / ${PHOTO_HEIGHT}` }}>
-            {phase === "camera" ? (
+        {phase === "camera" ? (
+          <PhotoFramer
+            view={view}
+            onViewChange={setView}
+            label={t("issuances.new.photoCapture.frameLabel")}
+            disabled={!cameraReady}
+            extraControls={
+              <Button type="button" variant={flipped ? "default" : "outline"} size="icon" aria-pressed={flipped} aria-label={t("issuances.new.photoCapture.flip")} title={t("issuances.new.photoCapture.flip")} data-testid="camera-flip" onClick={() => setFlipped((value) => !value)}>
+                <FlipHorizontal2 aria-hidden="true" />
+              </Button>
+            }
+            overlay={
               <>
-                {/* Mirror the live preview so the resident sees a familiar front-camera view. The saved photo remains in its natural orientation. */}
-                <video ref={videoRef} playsInline muted aria-label={t("issuances.new.photoCapture.preview")} className="size-full -scale-x-100 object-cover" />
                 {cameraReady ? <div className="pointer-events-none absolute left-1/2 top-[10%] h-[54%] w-[58%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/70" aria-hidden="true" /> : null}
                 {!cameraReady && !cameraError ? <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white" role="status"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />{t("issuances.new.photoCapture.starting")}</div> : null}
-                {cameraError ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white"><ImageOff className="size-6" aria-hidden="true" />{cameraError}</div> : null}
+                {cameraError ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-900 p-4 text-center text-sm text-white"><ImageOff className="size-6" aria-hidden="true" />{cameraError}</div> : null}
               </>
-            ) : (
+            }
+          >
+            {/* The live preview is mirrored, as a front camera usually looks; Flip turns it. The saved photo is the other way round. */}
+            <video ref={videoRef} playsInline muted aria-label={t("issuances.new.photoCapture.preview")} className={`size-full object-cover ${flipped ? "" : "-scale-x-100"}`} />
+          </PhotoFramer>
+        ) : (
+          <div className="mx-auto w-full max-w-[300px]">
+            <div className="relative overflow-hidden rounded-md border bg-neutral-900" style={{ aspectRatio: `${PHOTO_WIDTH} / ${PHOTO_HEIGHT}` }}>
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-white" role="status"><LoaderCircle className="size-6 animate-spin" aria-hidden="true" />{t("issuances.new.photoCapture.removingBackground")}<span className="px-6 text-center text-xs text-white/80">{t("issuances.new.photoCapture.firstPhotoSlow")}</span></div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         {phase === "camera" && cameras.length > 1 ? (
           <label htmlFor="photo-camera-select" className="flex flex-col gap-1.5 text-sm font-medium">{t("issuances.new.photoCapture.camera")}

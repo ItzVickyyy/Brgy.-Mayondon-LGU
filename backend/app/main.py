@@ -106,7 +106,7 @@ _INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
 def _content_security_policy() -> str:
     """What the browser may load for the app pages.
 
-    Only the app's own files, plus the single inline script in index.html (it sets the saved theme
+    Only the app's own files (and WebAssembly from them), plus the single inline script in index.html (it sets the saved theme
     before the first paint), allowed by its hash and read from the built page, so a change to that
     script needs no edit here. Nothing from another site, no plug-ins, and the page cannot be put in
     a frame. Styles allow inline because the interface sets some at run time.
@@ -117,7 +117,10 @@ def _content_security_policy() -> str:
         for body in _INLINE_SCRIPT.findall(index.read_text(encoding="utf-8")):
             digest = hashlib.sha256(body.encode("utf-8")).digest()
             hashes.append(f"'sha256-{base64.b64encode(digest).decode()}'")
-    scripts = " ".join(["'self'", *hashes])
+    # 'wasm-unsafe-eval' lets the browser run WebAssembly only (not JavaScript eval). The photo step's
+    # background remover is a WebAssembly program served from this same server; without it the
+    # browser refuses to start it and every photo keeps its background.
+    scripts = " ".join(["'self'", "'wasm-unsafe-eval'", *hashes])
     return "; ".join(
         [
             "default-src 'self'",
