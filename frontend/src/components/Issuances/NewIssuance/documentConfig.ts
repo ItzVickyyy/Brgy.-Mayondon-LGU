@@ -176,7 +176,7 @@ const stampFields: DetailFieldConfig[] = [
     label: "Date of payment",
     type: "date",
     default: "today",
-    help: "Wednesday and Friday from 1:00 PM, this is the next working day.",
+    help: "Filled in automatically: Wednesday and Friday from 1:00 PM, the next working day. You can change it.",
     group: "payment",
   },
   {

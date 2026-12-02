@@ -1372,24 +1372,23 @@ def test_history_sorts_the_whole_result_not_one_page(
     assert r.status_code == 422
 
 
-@pytest.mark.parametrize(("hour", "paid_on"), [(12, "2026-12-02"), (13, "2026-12-03")])
-def test_draft_issued_around_the_receipt_cut_off(
+@pytest.mark.parametrize(
+    ("typed", "paid_on"), [(None, "2026-12-03"), ("2026-12-02", "2026-12-02")]
+)
+def test_payment_date_after_the_receipt_cut_off(
     client: TestClient,
     staff_token_headers: Headers,
     street_id: int,
     monkeypatch: pytest.MonkeyPatch,
-    hour: int,
+    typed: str | None,
     paid_on: str,
 ) -> None:
-    def at(h: int) -> None:
-        moment = datetime(2026, 12, 2, h, 50, tzinfo=dates.MANILA_TZ)  # Wednesday
-        monkeypatch.setattr(dates, "now_manila", lambda: moment)
-
-    at(12)
+    moment = datetime(2026, 12, 2, 13, 50, tzinfo=dates.MANILA_TZ)  # Wednesday
+    monkeypatch.setattr(dates, "now_manila", lambda: moment)
     res = _resident(client, staff_token_headers, street_id)
-    draft = _clearance(client, staff_token_headers, res["id"])
-    assert draft["payment"]["date_of_payment"] == "2026-12-02"
-    at(hour)
+    payment = _receipt() | ({"date_of_payment": typed} if typed else {})
+    draft = _clearance(client, staff_token_headers, res["id"], payment=payment)
+    # Left empty, it is the next day; a typed date stays, also when issued.
     issued = _issue(client, staff_token_headers, draft["id"])
     assert issued["payment"]["date_of_payment"] == paid_on
     assert issued["issue_date"] == "2026-12-02"

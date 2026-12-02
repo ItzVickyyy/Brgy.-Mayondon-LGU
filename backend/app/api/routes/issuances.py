@@ -1289,17 +1289,6 @@ def issue(
                 )
             duplicate_of = earlier
 
-    # A draft saved before the cut-off and issued after it is receipted on the next
-    # working day. A correction keeps what its original recorded.
-    paid = session.get(IssuancePayment, issuance.id)
-    if (
-        paid is not None
-        and issuance.corrects_issuance_id is None
-        and paid.date_of_payment == today_manila()
-    ):
-        paid.date_of_payment = receipt_date()
-        session.add(paid)
-
     purpose_added = _resolve_purpose(
         session, issuance, body.purpose_name if body else None
     )

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { CheckCircle2, ChevronDown, CircleAlert, Clock, FileDown, FileType, Keyboard, LoaderCircle, Printer, Search } from "lucide-react"
-import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { type ChangeEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { BarangayIdsService } from "@/client"
 import { ConfirmDialog } from "@/components/Common/ConfirmDialog"
@@ -167,17 +167,21 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   const identification = form.watch("identification")
   const payment = form.watch("payment")
   const { user: signedInUser } = useAuth()
-  // A form left open across the receipt cut-off moves today's date of payment forward.
+  // The date of payment follows the receipt cut-off only until the clerk edits it.
+  const paymentDateTouched = useRef(false)
+  const applyReceiptCutOff = useCallback(() => {
+    if (paymentDateTouched.current || correctionDraftRef.current) return
+    const next = receiptDate()
+    if (next !== localIsoDate() && form.getValues("payment.dateOfPayment") === localIsoDate()) {
+      form.setValue("payment.dateOfPayment", next)
+    }
+  }, [form])
+  // A form left open across the cut-off moves while it is on screen.
   useEffect(() => {
     if (!open) return
-    const timer = window.setInterval(() => {
-      const next = receiptDate()
-      if (next !== localIsoDate() && form.getValues("payment.dateOfPayment") === localIsoDate()) {
-        form.setValue("payment.dateOfPayment", next)
-      }
-    }, 15_000)
+    const timer = window.setInterval(applyReceiptCutOff, 15_000)
     return () => window.clearInterval(timer)
-  }, [open, form])
+  }, [open, applyReceiptCutOff])
   const seriesQuery = useQuery({ queryKey: ["id-series-status"], queryFn: async () => (await BarangayIdsService.idsSeriesStatus()).data, enabled: open && documentType === "BARANGAY_ID", staleTime: 10_000 })
   // With automatic numbering a new card needs no typed number; only an administrator may type one.
   const seriesOn = documentType === "BARANGAY_ID" && seriesQuery.data?.enabled === true
@@ -287,6 +291,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     // Between two stamp documents a value the clerk typed in "Certified by" is carried over; otherwise it restarts from the signed-in user's initials.
     const carriedCertifiedBy = certifiedByTouched.current && current.payment && certifiedDocuments.includes(current.documentType as DocumentCode) ? current.payment.certifiedBy ?? "" : null
     certifiedByTouched.current = carriedCertifiedBy !== null
+    paymentDateTouched.current = false
     form.setValue("payment", certifiedDocuments.includes(nextCode)
       ? { officialReceiptNo: "", isFree: false, dateOfPayment: receiptDate(), certifiedBy: carriedCertifiedBy ?? userInitials(signedInUser) }
       : identityDocuments.includes(nextCode) ? { officialReceiptNo: "", isFree: false } : undefined)
@@ -383,6 +388,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   function setPayment(name: PaymentKey, value: string | boolean) {
     const current = form.getValues("payment") ?? { officialReceiptNo: "", isFree: false }
     if (name === "certifiedBy") certifiedByTouched.current = true
+    if (name === "dateOfPayment") paymentDateTouched.current = true
     const next = { ...current, [name]: value }
     if (name === "isFree" && value === true) next.officialReceiptNo = "FOC"
     if (name === "isFree" && value === false && next.officialReceiptNo === "FOC") next.officialReceiptNo = ""
@@ -720,6 +726,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
         setSaving(false)
         return
       }
+      applyReceiptCutOff()
       const raw = { ...form.getValues(), residentId: selectedResident.id, residentUpdates, status: "issued" as const }
       form.setValue("status", "issued", { shouldDirty: false })
       const parsed = form.trigger()
@@ -832,6 +839,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
 
   function resetDialog() {
     certifiedByTouched.current = false
+    paymentDateTouched.current = false
     form.reset()
     setSelectedResident(null)
     setEditingResident(false)
