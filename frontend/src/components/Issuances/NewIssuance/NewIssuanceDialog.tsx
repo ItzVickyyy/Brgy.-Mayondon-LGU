@@ -1244,11 +1244,11 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
             <IssuanceSection id="issuance-step-document" step={1} title={t("issuances.new.documentStep.title")} done>
               {isCorrection ? <p role="status" className="mb-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">{t("issuances.new.correctionBanner")}</p> : null}
               <DocumentTypePicker value={documentType} onChange={changeDocumentType} disabled={isCorrection} />
-              <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t pt-4">
-                <div className={cn(fieldLabelClass, "w-full sm:w-64")}><label htmlFor="issuance-date">{t("issuances.new.documentStep.dateOnDocument")}</label>
+              <div className="grid items-start gap-x-6 gap-y-2 border-t pt-4 sm:grid-cols-[16rem_minmax(0,1fr)]">
+                <div className={fieldLabelClass}><label htmlFor="issuance-date">{t("issuances.new.documentStep.dateOnDocument")}</label>
                   <DateField id="issuance-date" value={issueDate} min={earliestIssueDate()} max={localIsoDate()} onChange={(nextDate) => { form.setValue("issueDate", nextDate, { shouldDirty: true }); if (documentType === "BARANGAY_ID" && !validUntilEdited && nextDate) { setDetail("validUntil", defaultIdValidUntil(nextDate, String((form.getValues("details") as unknown as Record<string, unknown>).transactionType ?? "new"), selectedResident).date) } }} />
                 </div>
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-3 text-xs text-muted-foreground">
+                <p className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:mt-[1.625rem]">
                   <span className="inline-flex items-center gap-1"><Printer className="size-3.5" aria-hidden="true" />{config.printMode === "overlay" ? t("issuances.new.documentStep.printsOverlay") : t("issuances.new.documentStep.printsFull")}</span>
                   {config.validityMonths ? <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden="true" />{config.validityMonths === 12 ? t("issuances.new.documentStep.validForYear") : t("issuances.new.documentStep.validForMonths", { count: config.validityMonths })}</span> : null}
                   {config.onePerResident ? <span>{t("issuances.new.documentStep.onePerResident")}</span> : null}
