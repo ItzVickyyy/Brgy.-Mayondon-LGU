@@ -3,8 +3,9 @@
 # until sign-out. Every few seconds it does the first of these that applies:
 #   1. An administrator pressed Update in the program (the program wrote
 #      backups\update-request.json): run auto-update.ps1 -Now, at any hour.
-#   2. It is night (from -NightFrom for -NightHours) and tonight's update has not been tried
-#      yet: run auto-update.ps1, which installs the approved version of branch "Production".
+#   2. It is inside an update window (a window starts at each time in -NightFrom, default
+#      17:00,01:00,09:00, and lasts -NightHours) and this window has not been tried yet: run
+#      auto-update.ps1, which installs the approved version of branch "Production".
 #   3. The last look at GitHub is older than -CheckEveryMinutes: run auto-update.ps1
 #      -CheckOnly -Record, which only writes backups\update-state.json so the program can
 #      show "a new version is available" (and its Update button). Nothing is installed.
@@ -18,8 +19,9 @@
 param(
     [string]$Repo = "ItzVickyyy/Brgy.-Mayondon-LGU",
     [string]$Ref = "Production",
-    [ValidatePattern("^([01][0-9]|2[0-3]):[0-5][0-9]$")]
-    [string]$NightFrom = "02:00",
+    # One or several window start times, comma-separated (24-hour HH:mm, up to 6).
+    [ValidatePattern("^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9]){0,5}$")]
+    [string]$NightFrom = "17:00,01:00,09:00",
     [ValidateRange(1, 8)]
     [int]$NightHours = 3,
     [ValidateRange(10, 1440)]
@@ -73,14 +75,17 @@ function Write-Alive {
     } catch { }
 }
 
-# The night window that "now" belongs to, as its start date ("" when it is not night).
+# The update window that "now" belongs to, as its start date and time ("" when no window is open).
+# Each window is tried once, so the three daily windows each get their own run.
 function Get-NightKey {
     $now = Get-Clock
-    $from = [datetime]::ParseExact($NightFrom, "HH:mm", [Globalization.CultureInfo]::InvariantCulture).TimeOfDay
-    $to = $from + [TimeSpan]::FromHours($NightHours)
     $time = $now.TimeOfDay
-    if ($time -ge $from -and $time -lt $to) { return $now.Date.ToString("yyyy-MM-dd") }
-    if ($to.TotalHours -gt 24 -and $time -lt ($to - [TimeSpan]::FromHours(24))) { return $now.Date.AddDays(-1).ToString("yyyy-MM-dd") }
+    foreach ($start in ($NightFrom -split ",")) {
+        $from = [datetime]::ParseExact($start, "HH:mm", [Globalization.CultureInfo]::InvariantCulture).TimeOfDay
+        $to = $from + [TimeSpan]::FromHours($NightHours)
+        if ($time -ge $from -and $time -lt $to) { return "$($now.Date.ToString('yyyy-MM-dd')) $start" }
+        if ($to.TotalHours -gt 24 -and $time -lt ($to - [TimeSpan]::FromHours(24))) { return "$($now.Date.AddDays(-1).ToString('yyyy-MM-dd')) $start" }
+    }
     return ""
 }
 
@@ -97,7 +102,7 @@ function Invoke-AutoUpdate([string[]]$extra) {
 $script:lastNight = ""
 $script:lastCheck = [datetime]::MinValue
 
-Write-Log "watcher started (night from $NightFrom for $NightHours h, check every $CheckEveryMinutes min)"
+Write-Log "watcher started (update windows from $NightFrom, $NightHours h each, check every $CheckEveryMinutes min)"
 while ($true) {
     try {
         Write-Alive
@@ -112,9 +117,9 @@ while ($true) {
             if (Test-Path -LiteralPath $requestFile) { Remove-Item -LiteralPath $requestFile -Force -ErrorAction SilentlyContinue }
         } elseif ($night -and $night -ne $script:lastNight) {
             $script:lastNight = $night
-            Write-Log "night window ${night}: looking for an update"
+            Write-Log "update window ${night}: looking for an update"
             $code = Invoke-AutoUpdate @()
-            Write-Log "night run finished with exit code $code"
+            Write-Log "window run finished with exit code $code"
             $script:lastCheck = Get-Date
         } elseif (((Get-Date) - $script:lastCheck).TotalMinutes -ge $CheckEveryMinutes) {
             $code = Invoke-AutoUpdate @("-CheckOnly", "-Record")

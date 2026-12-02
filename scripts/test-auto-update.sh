@@ -110,7 +110,7 @@ run() {
   echo old > "$tmp/state/latest"; echo rev1 > "$tmp/state/rev"
   envs=()
   while [ "$1" != "--" ]; do envs+=("$1"); shift; done; shift
-  # The clock stands at 02:30 (inside the night window) unless a test sets CLOCK.
+  # The clock stands at 02:30 (inside the 01:00 window of the default 17:00,01:00,09:00) unless a test sets CLOCK.
   (cd "$tmp/app" && env FAKE_STATE="$tmp/state" MAYONDON_CLOCK="${CLOCK:-2026-11-22T02:30:00}" "${envs[@]}" timeout 120 \
     pwsh -NoProfile -File scripts/auto-update.ps1 -Repo "$REPO" -ApiBase "$base" -ArchiveBase "$base" "$@" \
     > "$tmp/out.txt" 2>&1) && code=0 || code=$?
@@ -192,14 +192,29 @@ grep -q "compose -f compose.yml build" "$tmp/state/calls.log" && a=bad || a=ok; 
 [ "$(statefield state)" = available ] && a=ok || a=bad; check "state is available" $a
 [ "$code" = 0 ] && a=ok || a=bad; check "exit code 0" $a
 
-echo "-- at night the same run installs, and a window that crosses midnight works"
-CLOCK=2026-11-22T04:59:00 run $OLD A=1 --
+echo "-- a single window of 02:00 + 3 h still works, and a window that crosses midnight works"
+CLOCK=2026-11-22T04:59:00 run $OLD A=1 -- -NightFrom 02:00
 [ "$(result)" = updated ] && a=ok || a=bad; check "04:59 is still inside 02:00 + 3 h" $a
 [ "$(statefield state)" = up_to_date ] && a=ok || a=bad; check "state is up_to_date afterwards" $a
-CLOCK=2026-11-22T05:00:00 run $OLD A=1 --
+CLOCK=2026-11-22T05:00:00 run $OLD A=1 -- -NightFrom 02:00
 [ "$(result)" = waiting_for_night ] && a=ok || a=bad; check "05:00 is outside it" $a
 CLOCK=2026-11-22T00:30:00 run $OLD A=1 -- -NightFrom 23:00 -NightHours 3
 [ "$(result)" = updated ] && a=ok || a=bad; check "00:30 is inside 23:00 + 3 h" $a
+
+echo "-- the default is three windows a day: 17:00, 01:00 and 09:00 (3 h each)"
+for t in 17:00:30 19:59:00 01:00:30 03:59:00 09:00:30 11:59:00; do
+  CLOCK=2026-11-22T$t run $OLD A=1 --
+  [ "$(result)" = updated ] && a=ok || a=bad; check "$t installs" $a
+done
+for t in 16:59:00 20:00:00 00:59:00 04:00:00 08:59:00 12:00:00 14:00:00; do
+  CLOCK=2026-11-22T$t run $OLD A=1 --
+  [ "$(result)" = waiting_for_night ] && a=ok || a=bad; check "$t only waits" $a
+  [ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "$t installed nothing" $a
+done
+CLOCK=2026-11-22T10:00:00 run $OLD A=1 -- -NightFrom "17:00,01:00,09:00" -NightHours 1
+[ "$(result)" = waiting_for_night ] && a=ok || a=bad; check "10:00 is outside a 1 h window from 09:00" $a
+CLOCK=2026-11-22T10:00:00 run $OLD A=1 -- -NightFrom "20:00,not-a-time"
+[ "$code" != 0 ] && a=ok || a=bad; check "a bad time list is refused" $a
 
 echo "-- -Now installs in the daytime and uses up the request file"
 CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -Now
@@ -217,10 +232,15 @@ watch $OLD --
 [ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "nothing was installed" $a
 [ "$(statefield state)" = available ] && a=ok || a=bad; check "state is available" $a
 
-echo "-- the watcher: at night it installs without a request"
-CLOCK=2026-11-22T02:10:00 watch $OLD --
-[ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the update was installed" $a
-[ "$(statefield state)" = up_to_date ] && a=ok || a=bad; check "state is up_to_date" $a
+echo "-- the watcher: in each of the three daily windows it installs without a request"
+for t in 17:10:00 01:10:00 09:10:00; do
+  CLOCK=2026-11-22T$t watch $OLD --
+  [ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "$t: the update was installed" $a
+  [ "$(statefield state)" = up_to_date ] && a=ok || a=bad; check "$t: state is up_to_date" $a
+done
+CLOCK=2026-11-22T12:30:00 watch $OLD --
+[ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "12:30 (between windows) installs nothing" $a
+[ "$(statefield state)" = available ] && a=ok || a=bad; check "12:30 state is available" $a
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail

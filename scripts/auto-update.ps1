@@ -3,13 +3,15 @@
 #   .\scripts\auto-update.ps1 -CheckOnly      shows what it would do and changes nothing
 #   .\scripts\auto-update.ps1 -CheckOnly -Record   the same, and writes backups\update-state.json
 #                                              (what the program's notification reads)
-#   .\scripts\auto-update.ps1                 installs, but ONLY at night (see below)
+#   .\scripts\auto-update.ps1                 installs, but ONLY inside an update window (see below)
 #   .\scripts\auto-update.ps1 -Now            installs now, at any hour (what the Update
 #                                              button in the program asks for)
 #
-# Night rule: without -Now it installs only from -NightFrom (default 02:00) for -NightHours
-# (default 3). At any other time it only records that a version is waiting, so nobody is
-# interrupted at work; an administrator can still press Update in the program.
+# Update-time rule: without -Now it installs only inside an update window. A window starts at
+# each time in -NightFrom (one or several, comma-separated; default 17:00,01:00,09:00, that is
+# 5 PM, 1 AM and 9 AM every day) and lasts -NightHours (default 3). At any other time it only
+# records that a version is waiting, so nobody is interrupted at work; an administrator can
+# still press Update in the program.
 #
 # What it does:
 #   1. Asks GitHub which commit the APPROVED branch points to (default: "Production",
@@ -41,9 +43,10 @@ param(
     [switch]$Record,
     # Install even outside the night window (manual run, or the Update button).
     [switch]$Now,
-    # The night window: it starts at this time (24-hour HH:mm) and lasts this many hours.
-    [ValidatePattern("^([01][0-9]|2[0-3]):[0-5][0-9]$")]
-    [string]$NightFrom = "02:00",
+    # The update windows: each starts at one of these times (24-hour HH:mm, comma-separated,
+    # up to 6) and lasts -NightHours hours.
+    [ValidatePattern("^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9]){0,5}$")]
+    [string]$NightFrom = "17:00,01:00,09:00",
     [ValidateRange(1, 8)]
     [int]$NightHours = 3,
     # Only for tests: where the GitHub API and the archive downloads come from.
@@ -100,11 +103,17 @@ function Get-Clock {
     return Get-Date
 }
 function Test-NightWindow {
-    $from = [datetime]::ParseExact($NightFrom, "HH:mm", [Globalization.CultureInfo]::InvariantCulture).TimeOfDay
     $now = (Get-Clock).TimeOfDay
-    $to = $from + [TimeSpan]::FromHours($NightHours)
-    if ($to.TotalHours -le 24) { return ($now -ge $from -and $now -lt $to) }
-    return ($now -ge $from -or $now -lt ($to - [TimeSpan]::FromHours(24)))
+    foreach ($start in ($NightFrom -split ",")) {
+        $from = [datetime]::ParseExact($start, "HH:mm", [Globalization.CultureInfo]::InvariantCulture).TimeOfDay
+        $to = $from + [TimeSpan]::FromHours($NightHours)
+        if ($to.TotalHours -le 24) {
+            if ($now -ge $from -and $now -lt $to) { return $true }
+        } elseif ($now -ge $from -or $now -lt ($to - [TimeSpan]::FromHours(24))) {
+            return $true
+        }
+    }
+    return $false
 }
 
 # What the program shows in its notification (no secrets): up_to_date, available, updating, failed.
@@ -213,7 +222,7 @@ try {
         if ($http -eq 404 -or $http -eq 422) {
             Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
         }
-        Finish "skipped" $true "GitHub could not be reached ($($_.Exception.Message)); will try again tomorrow."
+        Finish "skipped" $true "GitHub could not be reached ($($_.Exception.Message)); will try again at the next update time."
     }
     if ($target -notmatch "^[0-9a-f]{40}$") { Finish "skipped" $true "GitHub gave an answer that was not understood; nothing was changed." }
     $short = $target.Substring(0, 7)
@@ -257,7 +266,7 @@ try {
                 Finish "failed" $false "GitHub could not compare the installed version with $short ($($_.Exception.Message)), so nothing was changed. Ask the developers." $target 1
             }
             # A network hiccup must not mark the version as failed for good: try again tomorrow.
-            Finish "skipped" $true "GitHub could not be reached to compare versions ($($_.Exception.Message)); nothing was changed, will try again tomorrow."
+            Finish "skipped" $true "GitHub could not be reached to compare versions ($($_.Exception.Message)); nothing was changed, will try again at the next update time."
         }
     }
 
@@ -266,7 +275,7 @@ try {
         Finish "would_update" $true "Would update from $from to $short (nothing was changed)." $target
     }
     if (-not $Now -and -not (Test-NightWindow)) {
-        Finish "waiting_for_night" $true "Version $short is ready (installed: $from). It is installed at night, from $NightFrom, or when an administrator presses Update in the program." $target
+        Finish "waiting_for_night" $true "Version $short is ready (installed: $from). It is installed at the update times ($NightFrom, each for $NightHours hours), or when an administrator presses Update in the program." $target
     }
 
     # --------------------------------------------------------------- download
@@ -280,7 +289,7 @@ try {
         Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/archive/$target.zip" -OutFile $zip -Headers @{ "User-Agent" = "Mayondon-AutoUpdate" } -TimeoutSec 900
         Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $script:work "src") -Force
     } catch {
-        Finish "skipped" $true "The download of $short failed ($($_.Exception.Message)); nothing was changed, will try again tomorrow."
+        Finish "skipped" $true "The download of $short failed ($($_.Exception.Message)); nothing was changed, will try again at the next update time."
     }
     $inner = Get-ChildItem -LiteralPath (Join-Path $script:work "src") -Directory | Select-Object -First 1
     if (-not $inner -or -not (Test-Path -LiteralPath (Join-Path $inner.FullName "compose.yml")) -or

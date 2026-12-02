@@ -32,7 +32,7 @@ that serves the frontend and API together, follow [`docs/04-Architecture-and-Dep
 The LAN deployment guide is a preparation guide, not proof of a verified client installation.
 
 
-**Installing on the server computer:** double-click `Install-Mayondon.cmd` (and `Update-Mayondon.cmd` for later versions; `Start-Mayondon.cmd` starts the program by hand if it is stopped, `Check-Mayondon.cmd` shows whether everything is fine). After installation the program also opens in the browser when the Windows user signs in, and installs the approved version (branch `Production`) by itself at night (an administrator can also press Update in the notification bell). Details and checks: [`docs/08-Host-Checks-and-Testing.md`](docs/08-Host-Checks-and-Testing.md) section H.
+**Installing on the server computer:** double-click `Install-Mayondon.cmd` (and `Update-Mayondon.cmd` for later versions; `Start-Mayondon.cmd` starts the program by hand if it is stopped, `Check-Mayondon.cmd` shows whether everything is fine). After installation the program also opens in the browser when the Windows user signs in, and installs the approved version (branch `Production`) by itself three times a day, at 5 PM, 1 AM and 9 AM (an administrator can also press Update in the notification bell). Details and checks: [`docs/08-Host-Checks-and-Testing.md`](docs/08-Host-Checks-and-Testing.md) section H.
 
 Log in with `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD` from the root `.env`.
 There is no public sign-up: an admin creates accounts from the **Admin** page.

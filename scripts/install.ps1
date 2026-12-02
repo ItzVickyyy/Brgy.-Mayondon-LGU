@@ -24,7 +24,7 @@
 #           -NoAutoUpdate                   do not register the automatic update
 #           -AllNetworks                    firewall rule for every network profile (local subnet only),
 #                                           for an office Wi-Fi that Windows calls 'Public'
-#           -UpdateTime 02:00               start of the night window of the automatic update
+#           -UpdateTime 17:00,01:00,09:00   start of each update window of the automatic update
 # This script never prints or stores a secret except the one-time message that
 # shows a generated administrator password on screen.
 
@@ -37,7 +37,7 @@ param(
     [switch]$NoBrowser,
     [switch]$NoAutoUpdate,
     [switch]$AllNetworks,
-    [string]$UpdateTime = "02:00"
+    [string[]]$UpdateTime = @("17:00", "01:00", "09:00")
 )
 
 $ErrorActionPreference = "Stop"
@@ -359,4 +359,4 @@ if ($adminPasswordShown) {
 }
 Write-Host "Next, signed in as the administrator: add the streets and puroks, create staff accounts with each person present, and ask everyone to set their security questions."
 Write-Host "The program starts by itself when this Windows user signs in (task 'Mayondon Start at Sign-in')$(if (-not $NoBrowser) { ' and opens in the browser' }). Tick Docker Desktop > Settings > General > 'Start Docker Desktop when you sign in' as well. Check anytime with Check-Mayondon.cmd."
-if (-not $NoAutoUpdate) { Write-Host "Updates: at night (from $UpdateTime) the program installs the newest approved version by itself (task 'Mayondon Auto Update'); it makes a backup first. An administrator can also press Update in the notification bell." }
+if (-not $NoAutoUpdate) { Write-Host "Updates: three times a day (from $($UpdateTime -join ', ')) the program installs the newest approved version by itself (task 'Mayondon Auto Update'); it makes a backup first. An administrator can also press Update in the notification bell." }

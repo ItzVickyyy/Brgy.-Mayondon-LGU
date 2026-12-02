@@ -1,12 +1,14 @@
 # Register (or remove) the Windows Task Scheduler task "Mayondon Auto Update" (docs/08 section H).
 # The task starts update-watcher.ps1 when this Windows user signs in; the watcher keeps running,
 # hidden, and
-#   - installs the approved version only AT NIGHT (from -Time, for 3 hours),
+#   - installs the approved version only inside the update windows: three times a day, 5 PM,
+#     1 AM and 9 AM (from each time in -Time, for 3 hours),
 #   - looks for a new version a few times a day and tells the program (its notification then
 #     shows an Update button for administrators),
 #   - installs at once when an administrator presses that Update button.
-#   .\scripts\register-update-task.ps1                    # night window from 02:00
-#   .\scripts\register-update-task.ps1 -Time 01:00
+#   .\scripts\register-update-task.ps1                    # windows from 17:00, 01:00 and 09:00
+#   .\scripts\register-update-task.ps1 -Time 17:00,01:00,09:00
+#   .\scripts\register-update-task.ps1 -Time 02:00       # one window a day
 #   .\scripts\register-update-task.ps1 -Ref master        # NOT recommended, see below
 #   .\scripts\register-update-task.ps1 -Unregister
 # Test it afterwards:  .\scripts\auto-update.ps1 -CheckOnly
@@ -20,15 +22,16 @@
 # Pointing -Ref at "master" would put every unreviewed change on the real computer.
 #
 # The task runs only while this Windows user is signed in (Docker Desktop is started
-# by that sign-in), so the computer must be on and signed in during the night window, or an
-# administrator presses Update the next day. The program is restarted during an update (the
-# update needs about 2 to 10 minutes and the program is unavailable for under a minute of
-# that), which is why it waits for the night.
+# by that sign-in), so the computer must be on and signed in during an update window, or an
+# administrator presses Update. The program is restarted during an update (the update needs
+# about 2 to 10 minutes and the program is unavailable for under a minute of that), which is
+# why it waits for an update window.
 # On a Git clone (the development computer) it registers nothing.
 
 param(
-    # When the night window starts, 24-hour, for example 02:00; it lasts 3 hours.
-    [string]$Time = "02:00",
+    # When each update window starts, 24-hour, for example 17:00,01:00,09:00; each lasts 3 hours.
+    # One or several times (up to 6), separated by commas.
+    [string[]]$Time = @("17:00", "01:00", "09:00"),
     [string]$Repo = "ItzVickyyy/Brgy.-Mayondon-LGU",
     [string]$Ref = "Production",
     [string]$TaskName = "Mayondon Auto Update",
@@ -47,10 +50,16 @@ if ($Unregister) {
     exit 0
 }
 
-try {
-    $at = [datetime]::ParseExact($Time, "HH:mm", [System.Globalization.CultureInfo]::InvariantCulture)
-} catch {
-    throw "-Time must look like 02:00 (24-hour, HH:mm)."
+# The times may arrive as "17:00,01:00,09:00" (quoted) or as a list (typed without quotes).
+$times = @($Time | ForEach-Object { $_ -split "[,;\s]+" } | Where-Object { $_ } | Select-Object -Unique)
+if ($times.Count -lt 1 -or $times.Count -gt 6) { throw "-Time needs 1 to 6 times like 17:00,01:00,09:00 (24-hour, HH:mm)." }
+$normalised = @()
+foreach ($t in $times) {
+    try {
+        $normalised += [datetime]::ParseExact($t, "HH:mm", [System.Globalization.CultureInfo]::InvariantCulture).ToString("HH:mm")
+    } catch {
+        throw "-Time must look like 17:00,01:00,09:00 (24-hour, HH:mm); '$t' does not."
+    }
 }
 if ($Repo -notmatch "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$") { throw "-Repo must look like owner/name." }
 if ($Ref -notmatch "^[A-Za-z0-9._/-]+$") { throw "-Ref may contain only letters, digits and . _ / -" }
@@ -65,8 +74,8 @@ if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw "update-watche
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "auto-update.ps1") -PathType Leaf)) { throw "auto-update.ps1 was not found next to this script." }
 
 $userName = "$env:USERDOMAIN\$env:USERNAME"
-$nightFrom = $at.ToString("HH:mm")
-$arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Repo `"$Repo`" -Ref `"$Ref`" -NightFrom $nightFrom"
+$nightFrom = $normalised -join ","
+$arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Repo `"$Repo`" -Ref `"$Ref`" -NightFrom `"$nightFrom`""
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $repoRoot
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $userName
 # The watcher never ends on its own, so there is no time limit; if it stops it is started again.
@@ -78,7 +87,7 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Se
     -Principal $principal -Force | Out-Null
 
 Write-Host "Scheduled task '$TaskName' registered: starts when $userName signs in and keeps watching."
-Write-Host "It installs the approved version of branch '$Ref' of $Repo only at night (from $nightFrom, 3 hours)."
+Write-Host "It installs the approved version of branch '$Ref' of $Repo only in the update windows (from $($normalised -join ', '); 3 hours each)."
 Write-Host "An administrator can also press Update in the program (the notification bell) at any hour."
 Write-Host "See what it would do now:  .\scripts\auto-update.ps1 -CheckOnly"
 Write-Host "Start it now:              Start-ScheduledTask -TaskName `"$TaskName`""
