@@ -2,11 +2,12 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import type { TFunction } from "i18next"
 import { useMemo } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { LoginService, type UpdatePassword, UsersService } from "@/client"
+import { PasswordStrengthMeter } from "@/components/Common/PasswordStrengthMeter"
 import {
   Form,
   FormControl,
@@ -94,6 +95,8 @@ const ChangePassword = ({
       return false
     }
   }
+
+  const newPassword = useWatch({ control: form.control, name: "new_password" })
 
   const mutation = useMutation({
     mutationFn: async (data: UpdatePassword) => {
@@ -197,6 +200,7 @@ const ChangePassword = ({
                     {...field}
                   />
                 </FormControl>
+                <PasswordStrengthMeter password={newPassword} />
                 <FormMessage />
               </FormItem>
             )}

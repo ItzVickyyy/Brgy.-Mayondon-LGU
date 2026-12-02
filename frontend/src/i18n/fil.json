@@ -2908,6 +2908,12 @@
     },
     "expiryNote": "Pinapalitan ang password tuwing 3 buwan. Ang kasalukuyan mong password ay may bisa hanggang {{date}}.",
     "expiryRule": "Pinapalitan ang password tuwing 3 buwan. Hihingi ang sistema ng bago kapag oras na.",
+    "strength": {
+      "weak": "Mahinang password",
+      "medium": "Katamtamang password",
+      "strong": "Malakas na password",
+      "tip": "Para sa malakas na password, gumamit ng 10 o higit pang character na may halong malalaki at maliliit na titik, numero o simbolo. Iwasan ang mga karaniwang salita."
+    },
     "current": "Kasalukuyang Password",
     "new": "Bagong Password",
     "confirm": "Kumpirmahin ang Password",

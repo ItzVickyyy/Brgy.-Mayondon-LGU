@@ -236,3 +236,18 @@ test("User can switch between theme modes", async ({ page }) => {
     await expect(page.locator("html")).toHaveClass(/dark/)
   }
 })
+
+test("The new password shows how strong it is", async ({ page }) => {
+  await openMyAccount(page)
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Edit Account" }).click()
+  const input = dialog.getByTestId("new-password-input")
+  const meter = dialog.getByTestId("password-strength")
+  await expect(meter).toHaveCount(0)
+  await input.fill("password123")
+  await expect(meter).toContainText("Weak password")
+  await input.fill("lawaisda7")
+  await expect(meter).toContainText("Medium password")
+  await input.fill("Lawa-Isda-72")
+  await expect(meter).toContainText("Strong password")
+})

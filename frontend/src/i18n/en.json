@@ -2908,6 +2908,12 @@
     },
     "expiryNote": "Passwords are changed every 3 months. Your current password is valid until {{date}}.",
     "expiryRule": "Passwords are changed every 3 months. The system asks for a new one when the time comes.",
+    "strength": {
+      "weak": "Weak password",
+      "medium": "Medium password",
+      "strong": "Strong password",
+      "tip": "For a strong password, use 10 or more characters with a mix of capital letters, small letters, numbers or symbols. Avoid common words."
+    },
     "current": "Current Password",
     "new": "New Password",
     "confirm": "Confirm Password",
