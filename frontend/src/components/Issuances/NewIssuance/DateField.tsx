@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next"
 import { FieldError } from "@/components/Common/FieldError"
 import { formControlClass } from "@/components/Common/formStyles"
+import { focusNextField } from "@/lib/focusNext"
 import { formatPaperDate, monthNames } from "@/lib/issuance-format"
 import { formatLocaleDate } from "@/lib/locale"
 import { cn } from "@/lib/utils"
@@ -450,6 +451,12 @@ type DateFieldProps = {
   message?: string
   /** id of that line, so the box can point to it with aria-describedby. */
   messageId?: string
+  /**
+   * Keep two lines of room under the box so the fields below do not move when
+   * a message comes and goes. Turn off where nothing sits below the box (the
+   * document date), so there is no empty gap.
+   */
+  reserveMessage?: boolean
 }
 
 /**
@@ -469,6 +476,7 @@ export function DateField({
   showToday = true,
   message,
   messageId,
+  reserveMessage = true,
 }: DateFieldProps) {
   const { t } = useTranslation()
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -537,6 +545,9 @@ export function DateField({
       event.stopPropagation()
       if (typed !== null) setTyped(null)
       setOpen(false)
+      // Then on to the next box, as in the other fields.
+      const form = event.currentTarget.closest("form")
+      if (form) focusNextField(event.currentTarget, form)
     }
   }
 
@@ -647,7 +658,10 @@ export function DateField({
         ) : null}
       </div>
       {/* Always in the page with room for two lines (the date hint wraps in a narrow column), so the boxes below do not move when a message comes and goes. */}
-      <FieldError id={rejected ? hintId : messageId} className="min-h-8">
+      <FieldError
+        id={rejected ? hintId : messageId}
+        className={reserveMessage ? "min-h-8" : "min-h-0"}
+      >
         {rejected === "unreadable"
           ? t("issuances.new.date.unreadable")
           : rejected === "outOfRange"

@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next"
 import { formControlClass } from "@/components/Common/formStyles"
 import { Checkbox } from "@/components/ui/checkbox"
+import { focusNextField } from "@/lib/focusNext"
 import { cn } from "@/lib/utils"
 import { panelClass, useClickOutside, useOpenUpward } from "./popover"
 
@@ -507,6 +508,8 @@ export function ComboField({
       event.preventDefault()
       event.stopPropagation()
       pick(shown[active])
+      const form = event.currentTarget.closest("form")
+      if (form) focusNextField(event.currentTarget, form)
     } else if (event.key === "Escape" && open) {
       event.preventDefault()
       event.stopPropagation()
