@@ -29,7 +29,7 @@ import { userFullName, userInitials } from "@/lib/userNames"
 import { cn } from "@/lib/utils"
 import { DateField } from "./DateField"
 import { DocumentTypePicker } from "./DocumentTypePicker"
-import { type DetailFieldConfig, type DocumentCode, documentConfig, residencyPurposeChoices } from "./documentConfig"
+import { type DetailFieldConfig, type DocumentCode, documentConfig, isToFollowReceipt, residencyPurposeChoices, TO_FOLLOW_RECEIPT } from "./documentConfig"
 import { CheckField, ChoiceRow, ComboField, SelectField } from "./FormControls"
 import { IssuanceSection } from "./IssuanceSection"
 import { getMissingResidentFields, getResidentAddress, issuanceApi, type MockIssuance, PHOTO_ON_FILE, type QuickResidentInput, type ResidentPatch } from "./issuanceApi"
@@ -73,8 +73,8 @@ const stampDocuments: DocumentCode[] = ["BARANGAY_CLEARANCE", "FRANCHISE_CLEARAN
 // Residency prints the same "Documentary Stamp Tax Paid" box under its footer rows (patch 369), so it also starts "Certified by" from the signed-in initials (patch 370).
 const certifiedDocuments: DocumentCode[] = [...stampDocuments, "RESIDENCY"]
 const identityDocuments: DocumentCode[] = stampDocuments
-type PaymentKey = "officialReceiptNo" | "isFree" | "dateOfPayment" | "certifiedBy"
-const paymentKeyOf = (fieldName: string): PaymentKey => (fieldName === "isFree" || fieldName === "dateOfPayment" || fieldName === "certifiedBy" ? fieldName : "officialReceiptNo")
+type PaymentKey = "officialReceiptNo" | "isFree" | "toFollow" | "dateOfPayment" | "certifiedBy"
+const paymentKeyOf = (fieldName: string): PaymentKey => (fieldName === "isFree" || fieldName === "toFollow" || fieldName === "dateOfPayment" || fieldName === "certifiedBy" ? fieldName : "officialReceiptNo")
 const nameExtensions = ["None", "Jr.", "Sr.", "II", "III", "IV", "V"]
 const civilStatusChoices = ["Single", "Married", "Legally Separated", "Widow/Widower"]
 const purokNumbers = [1, 2, 3, 4, 5, 6]
@@ -412,8 +412,14 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   }
 
   function setPayment(name: PaymentKey, value: string | boolean) {
-    if (privileged && (name === "isFree" || name === "officialReceiptNo")) return
+    if (privileged && (name === "isFree" || name === "toFollow" || name === "officialReceiptNo")) return
     const current = form.getValues("payment") ?? { officialReceiptNo: "", isFree: false }
+    if (name === "toFollow") {
+      // "To follow" is not a stored flag: it is the receipt number text, and it excludes Free of charge (patch 399).
+      const next = value === true ? { ...current, isFree: false, officialReceiptNo: TO_FOLLOW_RECEIPT } : { ...current, officialReceiptNo: isToFollowReceipt(current.officialReceiptNo) ? "" : current.officialReceiptNo }
+      form.setValue("payment", next as never, { shouldDirty: true })
+      return
+    }
     if (name === "certifiedBy") certifiedByTouched.current = true
     if (name === "dateOfPayment") paymentDateTouched.current = true
     const next = { ...current, [name]: value }
@@ -450,7 +456,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     const fieldValue = field.group === "identity"
       ? (identification as unknown as Record<string, unknown> | undefined)?.[field.name === "idType" ? "idTypeId" : field.name === "idNumber" ? "idNumber" : field.name === "idPlaceOfIssue" ? "placeOfIssue" : "dateOfIssue"]
       : field.group === "payment"
-        ? (payment as unknown as Record<string, unknown> | undefined)?.[paymentKeyOf(field.name)]
+        ? field.name === "toFollow" ? isToFollowReceipt(payment?.officialReceiptNo) : (payment as unknown as Record<string, unknown> | undefined)?.[paymentKeyOf(field.name)]
         : field.name === "purpose" ? form.watch("purposeText")
         : field.name === "remarks" ? form.watch("remarks")
         : field.name === "idNumber" && documentType === "BARANGAY_ID" ? String((details as unknown as Record<string, unknown>).idNumber ?? selectedResident?.idNumber ?? "")
@@ -499,10 +505,16 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     const messageNode = <FieldError id={`${fieldId}-error`}>{message}</FieldError>
     if (field.type === "checkbox") {
       // In the payment row the tile sits on the same line as the receipt box: an invisible label line stands in for the receipt label above it, and the tile is exactly as tall as the box.
+      // "To follow" is drawn together with "Free of charge", at its right side (patch 399), so the receipt row stays two columns wide.
+      if (field.group === "payment" && field.name === "toFollow") return null
       if (field.group === "payment") {
+        const toFollowField = field.name === "isFree" ? (documentConfig[documentType]?.fields ?? []).find((item) => item.name === "toFollow") : undefined
         return <div key={field.name} className={fieldLabelClass}>
           <span aria-hidden="true" className="hidden select-none sm:block">&nbsp;</span>
-          <CheckField variant="box" className="w-full" id={fieldId} checked={Boolean(value)} onChange={(checked) => onValueChange(checked)} label={fieldLabel(field.label, t)} invalid={invalid} describedBy={describedBy} disabled={field.name === "isFree" && privileged} />
+          <div className="flex gap-2">
+            <CheckField variant="box" className="w-full" id={fieldId} checked={Boolean(value)} onChange={(checked) => onValueChange(checked)} label={fieldLabel(field.label, t)} invalid={invalid} describedBy={describedBy} disabled={field.name === "isFree" && privileged} />
+            {toFollowField ? <CheckField variant="box" className="w-full" id="issuance-toFollow" checked={isToFollowReceipt(payment?.officialReceiptNo)} onChange={(checked) => setPayment("toFollow", checked)} label={fieldLabel(toFollowField.label, t)} disabled={privileged} /> : null}
+          </div>
         </div>
       }
       return <div key={field.name} className="flex min-h-11 items-center">
@@ -531,7 +543,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     } else if (field.type === "date") {
       control = <DateField id={fieldId} value={String(value)} min={field.group === "identity" || field.group === "payment" ? "1900-01-01" : undefined} max={field.name === "dateOfPayment" ? receiptDate() : field.group === "identity" || field.group === "payment" ? localIsoDate() : undefined} onChange={onValueChange as (next: string) => void} invalid={invalid} describedBy={describedBy} message={message} messageId={`${fieldId}-error`} />
     } else {
-      control = <input id={fieldId} type="text" inputMode={field.type === "number" ? "numeric" : undefined} value={String(value)} onChange={(event) => onValueChange(field.type === "number" ? sanitize("digits", event.target.value) : event.target.value)} {...(field.rule ? ruleProps(field.rule, onValueChange) : {})} className={cn(formControlClass, invalid && "border-destructive")} aria-invalid={invalid} aria-describedby={describedBy} disabled={field.name === "officialReceiptNo" && Boolean(payment?.isFree)} readOnly={field.readOnly || (autoIdNumber && !canTypeIdNumber)} placeholder={autoIdNumber ? (canTypeIdNumber ? t("issuances.new.series.adminPlaceholder", { number: seriesQuery.data?.preview ?? "" }) : t("issuances.new.series.placeholder")) : undefined} />
+      control = <input id={fieldId} type="text" inputMode={field.type === "number" ? "numeric" : undefined} value={String(value)} onChange={(event) => onValueChange(field.type === "number" ? sanitize("digits", event.target.value) : event.target.value)} {...(field.rule ? ruleProps(field.rule, onValueChange) : {})} className={cn(formControlClass, invalid && "border-destructive")} aria-invalid={invalid} aria-describedby={describedBy} disabled={field.name === "officialReceiptNo" && (Boolean(payment?.isFree) || isToFollowReceipt(payment?.officialReceiptNo))} readOnly={field.readOnly || (autoIdNumber && !canTypeIdNumber)} placeholder={autoIdNumber ? (canTypeIdNumber ? t("issuances.new.series.adminPlaceholder", { number: seriesQuery.data?.preview ?? "" }) : t("issuances.new.series.placeholder")) : undefined} />
     }
     return <div key={field.name} className={fieldLabelClass}>
       {field.type === "multiselect" ? <span id={`${fieldId}-label`}>{labelText}</span> : <label htmlFor={fieldId}>{labelText}</label>}
@@ -1069,7 +1081,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       if (field.name === "idType") value = idTypeNameOf(value)
     } else if (field.group === "payment") {
       const paymentValues = payment as unknown as Record<string, unknown> | undefined
-      value = field.name === "isFree" ? paymentValues?.isFree ? t("issuances.new.options.Yes") : t("issuances.new.options.No") : paymentValues?.[paymentKeyOf(field.name)]
+      value = field.name === "isFree" ? paymentValues?.isFree ? t("issuances.new.options.Yes") : t("issuances.new.options.No") : field.name === "toFollow" ? isToFollowReceipt(paymentValues?.officialReceiptNo) ? t("issuances.new.options.Yes") : t("issuances.new.options.No") : paymentValues?.[paymentKeyOf(field.name)]
     } else if (field.name === "purpose") value = form.getValues("purposeText")
     else if (field.name === "remarks") value = form.getValues("remarks")
     else if (field.name === "idNumber" && documentType === "BARANGAY_ID") value = (detailValues.idNumber as string | undefined) ?? selectedResident?.idNumber ?? ""

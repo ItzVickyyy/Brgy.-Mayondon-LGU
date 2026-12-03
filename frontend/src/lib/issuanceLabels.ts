@@ -43,6 +43,7 @@ const fieldLabelKeys = {
   "CTC number": "issuances.new.fieldLabels.ctcNumber",
   "Official receipt no.": "issuances.new.fieldLabels.receiptNo",
   "Free of charge": "issuances.new.fieldLabels.freeOfCharge",
+  "To follow": "issuances.new.fieldLabels.toFollow",
   "Date of payment": "issuances.new.fieldLabels.dateOfPayment",
   "Certified by (initials)": "issuances.new.fieldLabels.certifiedBy",
   Purpose: "issuances.new.fieldLabels.purpose",

@@ -1934,6 +1934,7 @@
         "ctcNumber": "CTC number",
         "receiptNo": "Official receipt no.",
         "freeOfCharge": "Free of charge",
+        "toFollow": "To follow",
         "dateOfPayment": "Date of payment",
         "certifiedBy": "Certified by (initials)",
         "purpose": "Purpose",

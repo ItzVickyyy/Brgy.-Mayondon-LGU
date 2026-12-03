@@ -606,6 +606,24 @@ def test_free_documents_share_the_foc_receipt(
         )
 
 
+def test_to_follow_documents_share_the_to_follow_receipt(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    for typed in ("To follow", "to FOLLOW"):
+        draft = _clearance(
+            client,
+            staff_token_headers,
+            res["id"],
+            payment={"official_receipt_no": typed},
+        )
+        payment = _issue(
+            client, staff_token_headers, draft["id"], confirm_duplicate=True
+        )["payment"]
+        assert payment["official_receipt_no"] == "To follow"
+        assert payment["is_free"] is False
+
+
 def test_new_purpose_is_remembered_only_when_issued(
     client: TestClient, staff_token_headers: Headers, street_id: int, db: Session
 ) -> None:

@@ -27,6 +27,13 @@ export type DetailFieldType =
   | "checkbox"
   | "radio"
   | "multiselect"
+/** Receipt number of a document whose payment is still to come; the same text the server stores and the print shows. */
+export const TO_FOLLOW_RECEIPT = "To follow"
+/** True when a typed or stored receipt number means "To follow" (any capitals, extra spaces). */
+export const isToFollowReceipt = (value: unknown): boolean =>
+  typeof value === "string" &&
+  value.trim().replace(/\s+/g, " ").toLowerCase() === "to follow"
+
 export type DetailGroup = "main" | "identity" | "payment" | "more"
 
 export type DetailFieldConfig = {
@@ -163,6 +170,15 @@ const paymentFields: DetailFieldConfig[] = [
   {
     name: "isFree",
     label: "Free of charge",
+    type: "checkbox",
+    default: false,
+    group: "payment",
+  },
+  // Sits beside "Free of charge" and writes "To follow" as the receipt number (patch 399). Not stored on its own:
+  // it is on exactly when the receipt number reads "To follow".
+  {
+    name: "toFollow",
+    label: "To follow",
     type: "checkbox",
     default: false,
     group: "payment",

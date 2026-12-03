@@ -324,3 +324,30 @@ test("an administrator opens the dialog from the profile", async ({ page }) => {
   await page.getByTestId("profile-privilege").click()
   await expect(page.getByTestId("privilege-dialog")).toBeVisible()
 })
+
+// Patch 399: "To follow" sits beside "Free of charge", writes "To follow" as the receipt number and excludes FOC.
+test("To follow beside Free of charge fills the receipt number and excludes FOC", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const dialog = await openNewIssuance(page, "Franchise Clearance", "Ana Reyes")
+  const free = dialog.locator("#issuance-isFree")
+  const toFollow = dialog.locator("#issuance-toFollow")
+  const receipt = dialog.locator("#issuance-officialReceiptNo")
+  const freeBox = await free.boundingBox()
+  const toFollowBox = await toFollow.boundingBox()
+  expect(toFollowBox!.x).toBeGreaterThan(freeBox!.x)
+  await toFollow.check()
+  await expect(receipt).toHaveValue("To follow")
+  await expect(receipt).toBeDisabled()
+  await expect(free).not.toBeChecked()
+  await free.check()
+  await expect(receipt).toHaveValue("FOC")
+  await expect(toFollow).not.toBeChecked()
+  await toFollow.check()
+  await expect(receipt).toHaveValue("To follow")
+  await expect(free).not.toBeChecked()
+  await toFollow.uncheck()
+  await expect(receipt).toHaveValue("")
+  await expect(receipt).toBeEnabled()
+})

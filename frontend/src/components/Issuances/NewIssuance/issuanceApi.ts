@@ -23,7 +23,7 @@ import { client } from "@/client/client.gen"
 import type { ResidentRecord } from "@/components/Records/records-sample-data"
 import { issuanceErrorMessage } from "@/lib/issuanceErrors"
 import { readApiError } from "@/lib/residents"
-import { type DocumentCode, documentConfig } from "./documentConfig"
+import { type DocumentCode, documentConfig, isToFollowReceipt, TO_FOLLOW_RECEIPT } from "./documentConfig"
 import {
   type CreateIssuanceResult,
   getMissingResidentFields,
@@ -480,7 +480,8 @@ async function buildSections(input: IssuanceInput, data: LookupData) {
         : text(payment.officialReceiptNo)
           ? {
               is_free: false,
-              official_receipt_no: text(payment.officialReceiptNo),
+              // Any spelling of "To follow" is saved as the one agreed text (patch 399).
+              official_receipt_no: isToFollowReceipt(payment.officialReceiptNo) ? TO_FOLLOW_RECEIPT : text(payment.officialReceiptNo),
               date_of_payment: payment.dateOfPayment || null,
               certified_by: orNull(payment.certifiedBy),
             }

@@ -39,6 +39,9 @@ STATUSES = ("draft", "issued", "voided")
 CONNECTION_TYPES = ("new", "reconnection")
 CLASSIFICATIONS = ("residential", "commercial")
 FREE_RECEIPT = "FOC"
+# Receipt number of a document whose payment is still to come (patch 399). Stored like any receipt number, so no
+# migration; it is not a real receipt, so it is exempt from the "one receipt number, one document" rule.
+TO_FOLLOW_RECEIPT = "To follow"
 DEFAULT_PLACE_OF_ISSUE = "Los Baños, Laguna"
 DEFAULT_CLEARANCE_REMARKS = "NO DEROGATORY RECORD ON FILE"
 
@@ -610,6 +613,8 @@ class PaymentIn(SQLModel):
                 )
             if self.official_receipt_no.upper() == FREE_RECEIPT:
                 raise ValueError(f"{FREE_RECEIPT} is only for documents free of charge")
+            if self.official_receipt_no.casefold() == TO_FOLLOW_RECEIPT.casefold():
+                self.official_receipt_no = TO_FOLLOW_RECEIPT
         return self
 
 

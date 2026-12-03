@@ -60,6 +60,7 @@ from app.models_issuance import (
     FREE_RECEIPT,
     RESTRICTED,
     SECTOR_LIMITS,
+    TO_FOLLOW_RECEIPT,
     AssistancePublic,
     BarangayIdPublic,
     FranchiseIn,
@@ -1310,7 +1311,11 @@ def issue(
     if doc_type.code == "FRANCHISE_CLEARANCE":
         _require_free_tricycle(session, issuance)
     payment = session.get(IssuancePayment, issuance.id)
-    if payment is not None and not payment.is_free:
+    if (
+        payment is not None
+        and not payment.is_free
+        and payment.official_receipt_no != TO_FOLLOW_RECEIPT
+    ):
         clash = (
             select(Issuance.id)
             .join(IssuancePayment, col(IssuancePayment.issuance_id) == col(Issuance.id))

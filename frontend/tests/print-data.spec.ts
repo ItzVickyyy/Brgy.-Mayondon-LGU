@@ -615,6 +615,37 @@ test.describe("buildPrintData", () => {
     expect(free.values.stampDate).toBe("N/A")
   })
 
+  test("a document marked To follow prints To follow where the receipt number goes (patch 399)", () => {
+    const utility = {
+      type: "UTILITY_CLEARANCE" as const,
+      location: "Purok 2",
+      services: ["electric" as const],
+      connectionType: "new" as const,
+      classification: "residential" as const,
+    }
+    const cases = [
+      ["BARANGAY_CLEARANCE", { type: "BARANGAY_CLEARANCE" as const }],
+      ["UTILITY_CLEARANCE", utility],
+      ["RESIDENCY", { type: "RESIDENCY" as const }],
+    ] as const
+    for (const [code, details] of cases) {
+      const data = buildPrintData(
+        make(code, {
+          details,
+          payment: {
+            isFree: false,
+            officialReceiptNo: "To follow",
+            dateOfPayment: "2026-09-15",
+          },
+        }),
+        lookups,
+        name,
+      )!
+      expect(data.values.orNumber).toBe("To follow")
+      if (code !== "RESIDENCY") expect(data.values.stampOr).toBe("To follow")
+    }
+  })
+
   test("an Indigency certificate prints without an office addressed to", () => {
     const data = buildPrintData(
       make("INDIGENCY", {
