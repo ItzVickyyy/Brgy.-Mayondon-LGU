@@ -594,6 +594,38 @@ test.describe("buildPrintData", () => {
       name,
     )!
     expect(free.values.stampOr).toBe("FOC")
+    // No payment was made, so the date of payment reads N/A.
+    expect(free.values.stampDate).toBe("N/A")
+  })
+
+  test("a free Residency certificate reads N/A as its date of payment", () => {
+    const free = buildPrintData(
+      make("RESIDENCY", {
+        details: { type: "RESIDENCY" },
+        payment: {
+          isFree: true,
+          officialReceiptNo: "",
+          dateOfPayment: "2026-09-15",
+        },
+      }),
+      lookups,
+      name,
+    )!
+    expect(free.values.orNumber).toBe("FOC")
+    expect(free.values.stampDate).toBe("N/A")
+  })
+
+  test("an Indigency certificate prints without an office addressed to", () => {
+    const data = buildPrintData(
+      make("INDIGENCY", {
+        purposeId: 2,
+        sectors: [{ sectorId: 1 }],
+        details: { type: "INDIGENCY", addressedToOffice: "" },
+      }),
+      lookups,
+      name,
+    )!
+    expect(data.values.addressedTo).toBe("")
   })
 
   test("clearance prints the loan note and FOC as the xls does", () => {

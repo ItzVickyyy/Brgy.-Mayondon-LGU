@@ -126,6 +126,22 @@ def test_residency_accepts_optional_identification_and_payment_only(
         _draft(client, staff_token_headers, "RESIDENCY", res["id"], expect=422, **bad)
 
 
+def test_indigency_office_addressed_to_is_optional(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    draft = _draft(
+        client,
+        staff_token_headers,
+        "INDIGENCY",
+        res["id"],
+        indigency={"requested_by": "A relative"},
+        sectors=[{"sector_id": _sector_ids(client, staff_token_headers)[0]}],
+    )
+    assert draft["indigency"]["addressed_to_office"] == ""
+    assert draft["indigency"]["requested_by"] == "A relative"
+
+
 # --- Assistance ---------------------------------------------------------------
 
 

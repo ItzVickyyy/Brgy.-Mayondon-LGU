@@ -1334,7 +1334,7 @@ export type IndigencyIn = {
     /**
      * Addressed To Office
      */
-    addressed_to_office: string;
+    addressed_to_office?: string;
     /**
      * Requested By
      */

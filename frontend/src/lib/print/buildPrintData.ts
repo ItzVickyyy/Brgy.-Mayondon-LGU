@@ -209,7 +209,10 @@ export function buildPrintData(
     stampOr: payload.payment?.isFree
       ? "FOC"
       : (payload.payment?.officialReceiptNo ?? ""),
-    stampDate: slashDate(payload.payment?.dateOfPayment),
+    // A document free of charge has no payment, so the stamp box reads N/A where the date of payment goes.
+    stampDate: payload.payment?.isFree
+      ? "N/A"
+      : slashDate(payload.payment?.dateOfPayment),
     stampBy: payload.payment?.certifiedBy ?? "",
     sector: sectors.join(" / "),
     sectorLabel: sectors.length ? "SECTOR" : "",
@@ -257,7 +260,9 @@ export function buildPrintData(
       ? "FOC"
       : (payload.payment?.officialReceiptNo ?? "")
     // The documentary stamp box under the footer rows (patch 369) writes the date the way the Word file does: M/D/YYYY, unpadded.
-    values.stampDate = numericDate(payload.payment?.dateOfPayment)
+    values.stampDate = payload.payment?.isFree
+      ? "N/A"
+      : numericDate(payload.payment?.dateOfPayment)
     values.idPresented = [values.idType, values.idNumber]
       .filter(Boolean)
       .join(": ")

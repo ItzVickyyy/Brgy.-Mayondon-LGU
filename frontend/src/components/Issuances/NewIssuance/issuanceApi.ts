@@ -521,12 +521,11 @@ async function buildSections(input: IssuanceInput, data: LookupData) {
       break
     }
     case "INDIGENCY":
-      sections.indigency = text(details.addressedToOffice as string)
-        ? {
-            addressed_to_office: text(details.addressedToOffice as string),
-            requested_by: orNull(details.requestedBy as string),
-          }
-        : null
+      // The office is optional; the section is always sent because an Indigency certificate needs it to be issued.
+      sections.indigency = {
+        addressed_to_office: text(details.addressedToOffice as string),
+        requested_by: orNull(details.requestedBy as string),
+      }
       break
     case "ASSISTANCE": {
       const forSelf = details.forSelf !== false

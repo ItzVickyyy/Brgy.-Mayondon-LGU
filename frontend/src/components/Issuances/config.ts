@@ -527,7 +527,7 @@ export const documentSections: Record<string, DocumentSection[]> = {
           maxSelected: 2,
         },
         { name: "purpose", label: "PURPOSE", type: "combobox", required: true },
-        { name: "addressedTo", label: "Office", required: true },
+        { name: "addressedTo", label: "Office", required: false },
       ],
     },
   ],

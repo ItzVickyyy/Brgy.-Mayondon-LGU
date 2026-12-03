@@ -399,7 +399,7 @@ export const documentConfig: Record<DocumentCode, DocumentConfig> = {
         name: "addressedToOffice",
         label: "Office addressed to",
         type: "combobox",
-        required: true,
+        required: false,
         options: [],
         group: "main",
       },

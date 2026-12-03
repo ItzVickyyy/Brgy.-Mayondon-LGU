@@ -54,7 +54,7 @@ const detailsSchemas = {
   }),
   INDIGENCY: z.object({
     type: z.literal("INDIGENCY"),
-    addressedToOffice: nonEmpty,
+    addressedToOffice: z.string().optional(),
     requestedBy: z.string().optional(),
   }),
   ASSISTANCE: z.object({

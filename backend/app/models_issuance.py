@@ -638,9 +638,10 @@ class UtilityIn(SQLModel):
 
 
 class IndigencyIn(SQLModel):
+    # Optional: a blank office is stored as an empty string (the column is NOT NULL).
     addressed_to_office: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
-    ]
+        str, StringConstraints(strip_whitespace=True, max_length=200)
+    ] = ""
     requested_by: str | None = Field(default=None, max_length=255)
 
     @field_validator("requested_by")
