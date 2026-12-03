@@ -90,6 +90,16 @@ type PendingAction = {
   action: "void" | "discard" | "correct" | "archive" | "restore"
 }
 
+type BulkAction = {
+  action: "void" | "archive"
+  targets: IssuanceListItem[]
+  /** Ticked rows the action does not apply to (drafts, voided, archived). */
+  skipped: number
+}
+
+/** How many reference numbers the bulk confirm dialog names before "and n more". */
+const BULK_NAMED = 5
+
 /** Server sort columns of `GET /issuances/` (316). */
 type IssuanceSortBy = NonNullable<
   issuancesListIssuancesData["query"]
@@ -343,6 +353,8 @@ export function IssuanceHistory({
   const [pageSize, setPageSize] = useState(10)
   const [viewItem, setViewItem] = useState<IssuanceListItem | null>(null)
   const [pending, setPending] = useState<PendingAction | null>(null)
+  // The bulk action waiting for its reason, with the rows it will act on.
+  const [bulk, setBulk] = useState<BulkAction | null>(null)
   // The row whose Print popup (data only / form and data) is open.
   const [printItem, setPrintItem] = useState<IssuanceListItem | null>(null)
   // The row whose Export popup is open.
@@ -465,6 +477,22 @@ export function IssuanceHistory({
     (a, b) => b.count - a.count,
   )[0]
 
+  const ticked = pick.pick(items)
+  const bulkTargets = {
+    archive: ticked.filter(
+      (item) => !item.archived_at && item.status !== "draft",
+    ),
+    void: ticked.filter(
+      (item) => !item.archived_at && item.status === "issued",
+    ),
+  }
+  const askBulk = (action: BulkAction["action"]) =>
+    setBulk({
+      action,
+      targets: bulkTargets[action],
+      skipped: ticked.length - bulkTargets[action].length,
+    })
+
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ["issuances"] })
     void queryClient.invalidateQueries({ queryKey: ["issuances-summary"] })
@@ -539,6 +567,81 @@ export function IssuanceHistory({
     },
     onError: (error) => setErrorNotice(readApiError(error).message),
   })
+
+  // One request per document, one after the other: each is checked and audited
+  // on the server like a single void or archive, and one refusal (someone else
+  // changed that record meanwhile) does not stop the rest.
+  const bulkMutation = useMutation({
+    mutationFn: async ({
+      action,
+      targets,
+      reason,
+    }: BulkAction & { reason: string }) => {
+      let done = 0
+      let failure = ""
+      for (const item of targets) {
+        try {
+          const request = { path: { issuance_id: item.id }, body: { reason } }
+          if (action === "void") await IssuancesService.void(request)
+          else await IssuancesService.archive(request)
+          done += 1
+        } catch (error) {
+          failure ||= `${item.reference_no ?? item.resident_name}: ${readApiError(error).message}`
+        }
+      }
+      return { done, failed: targets.length - done, failure }
+    },
+    onMutate: () => setErrorNotice(""),
+    onSuccess: ({ done, failed, failure }, { action }) => {
+      if (done)
+        onNotice(
+          t(
+            action === "void"
+              ? "issuances.history.bulk.voided"
+              : "issuances.history.bulk.archived",
+            { count: done },
+          ),
+        )
+      if (failed)
+        setErrorNotice(
+          t(
+            action === "void"
+              ? "issuances.history.bulk.voidFailed"
+              : "issuances.history.bulk.archiveFailed",
+            { count: failed, message: failure },
+          ),
+        )
+      pick.clear()
+      refresh()
+    },
+  })
+  const bulkReferences = (targets: IssuanceListItem[]) => {
+    const named = targets
+      .slice(0, BULK_NAMED)
+      .map((item) => item.reference_no ?? item.resident_name)
+      .join(", ")
+    return targets.length > BULK_NAMED
+      ? t("issuances.history.bulk.andMore", {
+          references: named,
+          count: targets.length - BULK_NAMED,
+        })
+      : named
+  }
+  const bulkDescription = (pendingBulk: BulkAction) => {
+    const values = {
+      count: pendingBulk.targets.length,
+      references: bulkReferences(pendingBulk.targets),
+    }
+    const main = t(
+      pendingBulk.action === "void"
+        ? "issuances.history.bulk.voidDescription"
+        : "issuances.history.bulk.archiveDescription",
+      values,
+    )
+    return pendingBulk.skipped
+      ? `${main} ${t("issuances.history.bulk.skipped", { count: pendingBulk.skipped })}`
+      : main
+  }
 
   const hasFilters =
     search.trim() !== "" ||
@@ -670,10 +773,12 @@ export function IssuanceHistory({
             ))}
           </div>
           <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
-          {/* One row on wide screens: search and the two dropdowns flex, the
-              joined date range keeps a fixed width so it never wraps. */}
-          <div className="flex flex-col gap-3 min-[1400px]:flex-row min-[1400px]:items-end">
-          <div className="grid items-end gap-3 sm:grid-cols-2 min-w-0 min-[1400px]:flex-1 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_17.5rem]">
+          {/* Search and the two dropdowns flex; the joined date range keeps a
+              fixed width so it never wraps. The selection tools have their own
+              line at every width (398): with Archive and Void they no longer
+              fit beside the filters. */}
+          <div className="flex flex-col gap-3">
+          <div className="grid items-end gap-3 sm:grid-cols-2 min-w-0 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_17.5rem]">
             <label
               className={`${filterLabelClass} sm:col-span-2 xl:col-span-1`}
             >
@@ -739,7 +844,10 @@ export function IssuanceHistory({
           </div>
         <SelectionBar
           inline
-          reserveLine
+          reserveLine="always"
+          lineClassName={
+            view === "active" ? "min-h-24 sm:min-h-11" : "min-h-11"
+          }
           count={pick.count}
           onClear={pick.clear}
           csvName="issuance-history-selected.csv"
@@ -759,7 +867,40 @@ export function IssuanceHistory({
               statusLabel(item.status, t),
             ]),
           ]}
-        />
+        >
+          {view === "active" ? (
+            <>
+              <Button
+                type="button"
+                variant="tintAmber"
+                size="sm"
+                data-testid="selection-archive"
+                className="min-h-11"
+                disabled={!bulkTargets.archive.length || bulkMutation.isPending}
+                onClick={() => askBulk("archive")}
+              >
+                <Archive aria-hidden="true" />
+                {t("issuances.history.bulk.archive", {
+                  number: bulkTargets.archive.length,
+                })}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                data-testid="selection-void"
+                className="min-h-11"
+                disabled={!bulkTargets.void.length || bulkMutation.isPending}
+                onClick={() => askBulk("void")}
+              >
+                <Ban aria-hidden="true" />
+                {t("issuances.history.bulk.void", {
+                  number: bulkTargets.void.length,
+                })}
+              </Button>
+            </>
+          ) : null}
+        </SelectionBar>
           </div>
           {dateRangeInvalid ? (
             <p role="alert" className="text-sm text-destructive">
@@ -1071,7 +1212,9 @@ export function IssuanceHistory({
                   description={
                     view === "archived"
                       ? t("issuances.history.empty.archivedDescription")
-                      : t("issuances.history.empty.description")
+                      : statusFilter === "voided"
+                        ? t("issuances.history.empty.voidedDescription")
+                        : t("issuances.history.empty.description")
                   }
                   action={
                     hasFilters ? (
@@ -1211,6 +1354,40 @@ export function IssuanceHistory({
           if (!pending) return
           actionMutation.mutate({ ...pending, reason })
           setPending(null)
+        }}
+      />
+      <ConfirmDialog
+        open={bulk !== null}
+        onOpenChange={(open) => {
+          if (!open) setBulk(null)
+        }}
+        title={
+          bulk
+            ? t(
+                bulk.action === "void"
+                  ? "issuances.history.bulk.voidTitle"
+                  : "issuances.history.bulk.archiveTitle",
+                { count: bulk.targets.length },
+              )
+            : ""
+        }
+        description={bulk ? bulkDescription(bulk) : ""}
+        confirmLabel={
+          bulk
+            ? t(
+                bulk.action === "void"
+                  ? "issuances.history.bulk.voidConfirm"
+                  : "issuances.history.bulk.archiveConfirm",
+                { count: bulk.targets.length },
+              )
+            : ""
+        }
+        destructive={bulk?.action === "void"}
+        reason="required"
+        onConfirm={(reason) => {
+          if (!bulk) return
+          bulkMutation.mutate({ ...bulk, reason })
+          setBulk(null)
         }}
       />
     </>

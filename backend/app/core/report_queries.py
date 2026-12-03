@@ -2,7 +2,8 @@
 
 Dates are business dates (``issuances.issue_date``, Manila). "Issued" means a
 document currently in force (status ``issued``); voided documents are counted
-separately and never as issued.
+separately and never as issued. Voiding archives a document (patch 398), so a
+voided count includes archived rows; every other count leaves them out.
 """
 
 from datetime import date, timedelta
@@ -46,13 +47,10 @@ def in_range(range_: DateRange) -> list[Any]:
 def count_by_type(
     session: Session, range_: DateRange, *, status: str, corrections_only: bool = False
 ) -> dict[int, int]:
+    visible = [] if status == "voided" else [col(Issuance.archived_at).is_(None)]
     stmt = (
         select(col(Issuance.document_type_id), sa_func.count())
-        .where(
-            Issuance.status == status,
-            col(Issuance.archived_at).is_(None),
-            *in_range(range_),
-        )
+        .where(Issuance.status == status, *visible, *in_range(range_))
         .group_by(col(Issuance.document_type_id))
     )
     if corrections_only:

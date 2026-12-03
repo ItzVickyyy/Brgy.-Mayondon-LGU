@@ -1579,7 +1579,8 @@
         "title": "No records found",
         "description": "Try a different search or document type, or create a new issuance.",
         "archivedTitle": "No archived records",
-        "archivedDescription": "Archived records are kept here. Nothing is ever deleted."
+        "archivedDescription": "Archived records are kept here. Nothing is ever deleted.",
+        "voidedDescription": "Voiding archives a document. Open the Archived tab to see voided documents."
       },
       "actions": {
         "view": "View",
@@ -1654,10 +1655,10 @@
       },
       "confirm": {
         "voidTitle": "Void issuance?",
-        "voidDescription": "Void {{reference}}? It stays in the history and cannot be edited. A reason is required.",
+        "voidDescription": "Void {{reference}}? It cannot be edited again and moves to Archived. A reason is required.",
         "voidConfirm": "Void issuance",
         "correctTitle": "Create correction draft?",
-        "correctDescription": "Create a new editable draft from this issued document? The original stays valid until you issue the correction, and is then voided automatically.",
+        "correctDescription": "Create a new editable draft from this issued document? The original stays valid until you issue the correction, and is then voided and archived automatically.",
         "correctConfirm": "Create correction draft",
         "discardTitle": "Discard draft?",
         "discardDescription": "Discard this pending draft? It will be deleted.",
@@ -1669,11 +1670,39 @@
         "restoreDescription": "Restore {{reference}}? It returns exactly as it was. This does not issue a new document.",
         "restoreConfirm": "Restore"
       },
+      "bulk": {
+        "archive": "Archive ({{number}})",
+        "void": "Void ({{number}})",
+        "archiveTitle_one": "Archive {{count}} document?",
+        "archiveTitle_other": "Archive {{count}} documents?",
+        "archiveDescription_one": "Archive {{references}}? It leaves the History list, reports and the dashboard but is not deleted. You can restore it. A reason is required.",
+        "archiveDescription_other": "Archive {{references}}? They leave the History list, reports and the dashboard but are not deleted. You can restore them. One reason applies to all and is required.",
+        "archiveConfirm_one": "Archive {{count}} document",
+        "archiveConfirm_other": "Archive {{count}} documents",
+        "voidTitle_one": "Void {{count}} document?",
+        "voidTitle_other": "Void {{count}} documents?",
+        "voidDescription_one": "Void {{references}}? It cannot be made valid again and moves to Archived. A reason is required.",
+        "voidDescription_other": "Void {{references}}? They cannot be made valid again and move to Archived. One reason applies to all and is required.",
+        "voidConfirm_one": "Void {{count}} document",
+        "voidConfirm_other": "Void {{count}} documents",
+        "andMore_one": "{{references}} and {{count}} more",
+        "andMore_other": "{{references}} and {{count}} more",
+        "skipped_one": "{{count}} ticked row is not included.",
+        "skipped_other": "{{count}} ticked rows are not included.",
+        "voided_one": "{{count}} document was voided and archived.",
+        "voided_other": "{{count}} documents were voided and archived.",
+        "archived_one": "{{count}} document was archived.",
+        "archived_other": "{{count}} documents were archived.",
+        "voidFailed_one": "{{count}} document could not be voided. {{message}}",
+        "voidFailed_other": "{{count}} documents could not be voided. {{message}}",
+        "archiveFailed_one": "{{count}} document could not be archived. {{message}}",
+        "archiveFailed_other": "{{count}} documents could not be archived. {{message}}"
+      },
       "notices": {
         "correctionCreated": "A correction draft was created for {{reference}}.",
         "correctionCreatedDocument": "A correction draft was created for this document.",
-        "voided": "{{reference}} was voided.",
-        "voidedDocument": "The document was voided.",
+        "voided": "{{reference}} was voided and archived.",
+        "voidedDocument": "The document was voided and archived.",
         "discarded": "The draft was discarded.",
         "archived": "{{reference}} was archived.",
         "archivedDocument": "The document was archived.",
@@ -2149,7 +2178,7 @@
         "sinceBirth": "Since birth",
         "residentRecord": "Resident record"
       },
-      "correctionBanner": "This is a correction of a document that was already issued. When you issue it, the original is voided automatically."
+      "correctionBanner": "This is a correction of a document that was already issued. When you issue it, the original is voided and archived automatically."
     },
     "printing": {
       "summary": {

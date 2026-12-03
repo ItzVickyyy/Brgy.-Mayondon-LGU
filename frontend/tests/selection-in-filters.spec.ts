@@ -71,7 +71,7 @@ async function mockApi(page: Page, language: string) {
 }
 
 for (const language of ["en", "fil"]) {
-  test(`Issuance History: tools appear at the right of the filters, dates are one field (${language})`, async ({
+  test(`Issuance History: tools appear on their own line below the filters, dates are one field (${language})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
@@ -98,13 +98,8 @@ for (const language of ["en", "fil"]) {
     const barBox = await bar.boundingBox()
     const lastFilter = await range.boundingBox()
     if (!barBox || !lastFilter) throw new Error("no boxes")
-    // After the Dated box, on the same line, and nothing below moved.
-    expect(barBox.x).toBeGreaterThanOrEqual(lastFilter.x + lastFilter.width)
-    expect(
-      Math.abs(
-        barBox.y + barBox.height / 2 - (lastFilter.y + lastFilter.height / 2),
-      ),
-    ).toBeLessThanOrEqual(30)
+    // On the line kept for them under the filters (398), and nothing below moved.
+    expect(barBox.y).toBeGreaterThanOrEqual(lastFilter.y + lastFilter.height)
     const after = await page.locator("table").first().boundingBox()
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1)
     expect(

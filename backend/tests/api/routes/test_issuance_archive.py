@@ -207,11 +207,11 @@ def test_restore_returns_the_record_as_it_was_and_is_not_an_issue(
     )
 
 
-def test_a_voided_record_is_archived_and_restored_as_voided(
+def test_voiding_archives_the_record_and_restore_keeps_it_voided(
     client: TestClient,
     staff_token_headers: Headers,
-    superuser_token_headers: Headers,
     street_id: int,
+    db: Session,
 ) -> None:
     res = _resident(client, staff_token_headers, street_id)
     issued = _issue(
@@ -219,19 +219,60 @@ def test_a_voided_record_is_archived_and_restored_as_voided(
         staff_token_headers,
         _clearance(client, staff_token_headers, res["id"])["id"],
     )
-    client.post(
+    r = client.post(
         f"{ISS}/{issued['id']}/void",
-        headers=superuser_token_headers,
+        headers=staff_token_headers,
         json={"reason": "Mistake"},
     )
-    r = _archive(client, superuser_token_headers, issued["id"])
     assert r.status_code == 200, r.text
-    assert r.json()["status"] == "voided"
-    assert r.json()["original_status"] == "voided"
-    assert r.json()["void_reason"] == "Mistake"
-    r = client.post(f"{ISS}/{issued['id']}/restore", headers=superuser_token_headers)
-    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "voided" and body["original_status"] == "voided"
+    assert body["archived_at"] and body["archived_by_name"]
+    assert body["archive_reason"] == "Mistake" and body["void_reason"] == "Mistake"
+    assert issued["id"] not in _listed(client, staff_token_headers)
+    assert issued["id"] in _listed(client, staff_token_headers, archived="only")
+    assert _archive(client, staff_token_headers, issued["id"]).status_code == 409
+    db.rollback()
+    audit = db.exec(
+        select(AuditLog).where(
+            col(AuditLog.record_id) == issued["id"],
+            col(AuditLog.action) == "issuance.archive",
+        )
+    ).one()
+    assert audit.details["automatic"] is True
+    # Restoring shows it again, still voided; it can be archived by hand.
+    r = client.post(f"{ISS}/{issued['id']}/restore", headers=staff_token_headers)
+    assert r.status_code == 200, r.text
     assert r.json()["status"] == "voided" and r.json()["void_reason"] == "Mistake"
+    assert issued["id"] in _listed(client, staff_token_headers)
+    r = _archive(client, staff_token_headers, issued["id"])
+    assert r.status_code == 200, r.text
+    assert r.json()["original_status"] == "voided"
+
+
+def test_a_correction_archives_the_document_it_replaces(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    original = _issue(
+        client,
+        staff_token_headers,
+        _clearance(client, staff_token_headers, res["id"])["id"],
+    )
+    fix = client.post(
+        f"{ISS}/{original['id']}/correct",
+        headers=staff_token_headers,
+        json={"reason": "Wrong spelling"},
+    )
+    assert fix.status_code == 201, fix.text
+    # The original stays in force and visible until the correction is issued.
+    assert original["id"] in _listed(client, staff_token_headers)
+    corrected = _issue(client, staff_token_headers, fix.json()["id"])
+    old = client.get(f"{ISS}/{original['id']}", headers=staff_token_headers).json()
+    assert old["status"] == "voided" and old["archived_at"]
+    assert old["archive_reason"] == old["void_reason"]
+    listed = _listed(client, staff_token_headers)
+    assert corrected["id"] in listed and original["id"] not in listed
 
 
 def test_a_draft_cannot_be_archived(

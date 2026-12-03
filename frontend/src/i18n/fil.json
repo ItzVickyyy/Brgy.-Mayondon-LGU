@@ -1579,7 +1579,8 @@
         "title": "Walang nahanap na talaan",
         "description": "Subukan ang ibang paghahanap o uri ng dokumento, o gumawa ng bagong isyu.",
         "archivedTitle": "Walang naka-archive na talaan",
-        "archivedDescription": "Dito iniingatan ang mga naka-archive na talaan. Walang binubura."
+        "archivedDescription": "Dito iniingatan ang mga naka-archive na talaan. Walang binubura.",
+        "voidedDescription": "Ina-archive ang dokumentong na-void. Buksan ang tab na Naka-archive para makita ang mga ito."
       },
       "actions": {
         "view": "Tingnan",
@@ -1654,10 +1655,10 @@
       },
       "confirm": {
         "voidTitle": "I-void ang isyu?",
-        "voidDescription": "I-void ang {{reference}}? Mananatili ito sa kasaysayan at hindi na maaaring i-edit. Kailangan ng dahilan.",
+        "voidDescription": "I-void ang {{reference}}? Hindi na ito maaaring i-edit at lilipat sa Naka-archive. Kailangan ng dahilan.",
         "voidConfirm": "I-void ang isyu",
         "correctTitle": "Gumawa ng correction draft?",
-        "correctDescription": "Gumawa ng bagong na-eedit na draft mula sa naisyung dokumentong ito? Mananatiling may bisa ang orihinal hanggang maisyu ang pagwawasto, at awtomatiko itong ima-void pagkatapos.",
+        "correctDescription": "Gumawa ng bagong na-eedit na draft mula sa naisyung dokumentong ito? Mananatiling may bisa ang orihinal hanggang maisyu ang pagwawasto, at awtomatiko itong ima-void at ia-archive pagkatapos.",
         "correctConfirm": "Gumawa ng correction draft",
         "discardTitle": "Itapon ang draft?",
         "discardDescription": "Itapon ang nakabinbing draft na ito? Made-delete ito.",
@@ -1669,11 +1670,39 @@
         "restoreDescription": "Ibalik ang {{reference}}? Babalik ito nang eksakto kung ano ito. Hindi ito nag-iisyu ng bagong dokumento.",
         "restoreConfirm": "Ibalik"
       },
+      "bulk": {
+        "archive": "I-archive ({{number}})",
+        "void": "I-void ({{number}})",
+        "archiveTitle_one": "I-archive ang {{count}} dokumento?",
+        "archiveTitle_other": "I-archive ang {{count}} dokumento?",
+        "archiveDescription_one": "I-archive ang {{references}}? Aalis ito sa listahan ng kasaysayan, mga ulat at dashboard pero hindi binubura. Maaari mo itong ibalik. Kailangan ng dahilan.",
+        "archiveDescription_other": "I-archive ang {{references}}? Aalis ang mga ito sa listahan ng kasaysayan, mga ulat at dashboard pero hindi binubura. Maaari mong ibalik ang mga ito. Isang dahilan para sa lahat, at kailangan ito.",
+        "archiveConfirm_one": "I-archive ang {{count}} dokumento",
+        "archiveConfirm_other": "I-archive ang {{count}} dokumento",
+        "voidTitle_one": "I-void ang {{count}} dokumento?",
+        "voidTitle_other": "I-void ang {{count}} dokumento?",
+        "voidDescription_one": "I-void ang {{references}}? Hindi na ito mapapabisang muli at lilipat sa Naka-archive. Kailangan ng dahilan.",
+        "voidDescription_other": "I-void ang {{references}}? Hindi na mapapabisang muli ang mga ito at lilipat sa Naka-archive. Isang dahilan para sa lahat, at kailangan ito.",
+        "voidConfirm_one": "I-void ang {{count}} dokumento",
+        "voidConfirm_other": "I-void ang {{count}} dokumento",
+        "andMore_one": "{{references}} at {{count}} pa",
+        "andMore_other": "{{references}} at {{count}} pa",
+        "skipped_one": "{{count}} naka-tsek na hanay ang hindi kasama.",
+        "skipped_other": "{{count}} naka-tsek na hanay ang hindi kasama.",
+        "voided_one": "{{count}} dokumento ang na-void at na-archive.",
+        "voided_other": "{{count}} dokumento ang na-void at na-archive.",
+        "archived_one": "{{count}} dokumento ang na-archive.",
+        "archived_other": "{{count}} dokumento ang na-archive.",
+        "voidFailed_one": "{{count}} dokumento ang hindi na-void. {{message}}",
+        "voidFailed_other": "{{count}} dokumento ang hindi na-void. {{message}}",
+        "archiveFailed_one": "{{count}} dokumento ang hindi na-archive. {{message}}",
+        "archiveFailed_other": "{{count}} dokumento ang hindi na-archive. {{message}}"
+      },
       "notices": {
         "correctionCreated": "Nakagawa ng correction draft para sa {{reference}}.",
         "correctionCreatedDocument": "Nakagawa ng correction draft para sa dokumentong ito.",
-        "voided": "Na-void ang {{reference}}.",
-        "voidedDocument": "Na-void ang dokumento.",
+        "voided": "Na-void at na-archive ang {{reference}}.",
+        "voidedDocument": "Na-void at na-archive ang dokumento.",
         "discarded": "Naitapon ang draft.",
         "archived": "Na-archive ang {{reference}}.",
         "archivedDocument": "Na-archive ang dokumento.",
@@ -2149,7 +2178,7 @@
         "sinceBirth": "Mula pagkapanganak",
         "residentRecord": "Talaan ng residente"
       },
-      "correctionBanner": "Ito ay pagwawasto ng dokumentong naibigay na. Kapag naisyu ito, awtomatikong ima-void ang orihinal."
+      "correctionBanner": "Ito ay pagwawasto ng dokumentong naibigay na. Kapag naisyu ito, awtomatikong ima-void at ia-archive ang orihinal."
     },
     "printing": {
       "summary": {

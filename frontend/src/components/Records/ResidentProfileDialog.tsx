@@ -151,12 +151,26 @@ export function ResidentProfileDialog({
       : statusLabel(status)
   const historyQuery = useQuery({
     queryKey: ["resident-issuances", resident?.id],
-    queryFn: async () =>
-      (
+    // Voiding archives a document (398) but it stays part of the resident's
+    // history; records archived by hand stay hidden, as before.
+    queryFn: async () => {
+      const page = (
         await IssuancesService.listIssuances({
-          query: { resident_id: resident?.id, status: "all", limit: 50 },
+          query: {
+            resident_id: resident?.id,
+            status: "all",
+            archived: "include",
+            limit: 200,
+          },
         })
-      ).data,
+      ).data
+      return {
+        ...page,
+        data: page.data
+          .filter((item) => !item.archived_at || item.status === "voided")
+          .slice(0, 50),
+      }
+    },
     enabled: Boolean(resident) && profileTab === "Issuance History",
   })
 

@@ -1331,7 +1331,8 @@ def test_history_sorts_the_whole_result_not_one_page(
         r = client.get(
             f"{ISS}/",
             headers=staff_token_headers,
-            params={"q": tag, "limit": 10, **params},
+            # Voiding archived "charlie" (398), so ask for both views.
+            params={"q": tag, "limit": 10, "archived": "include", **params},
         )
         assert r.status_code == 200, r.text
         return [x["id"] for x in r.json()["data"]]

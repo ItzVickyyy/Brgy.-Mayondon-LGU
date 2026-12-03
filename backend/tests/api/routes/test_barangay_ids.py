@@ -396,22 +396,16 @@ def test_correcting_a_card_copies_it_and_can_be_issued(
     assert _resident_number(client, staff_token_headers, res["id"]) == number
 
 
-def test_void_is_admin_only_and_keeps_the_number(
+def test_staff_can_void_and_the_number_is_kept(
     client: TestClient,
     staff_token_headers: Headers,
-    superuser_token_headers: Headers,
     street_id: int,
 ) -> None:
     res = _id_resident(client, staff_token_headers, street_id)
     number = _number()
     card = _issue_card(client, staff_token_headers, res["id"], id_number=number)
     url = f"{ISS}/{card['id']}/void"
-    assert (
-        client.post(url, headers=staff_token_headers, json={"reason": "Wrong person"})
-    ).status_code == 403
-    r = client.post(
-        url, headers=superuser_token_headers, json={"reason": "Wrong person"}
-    )
+    r = client.post(url, headers=staff_token_headers, json={"reason": "Wrong person"})
     assert r.status_code == 200 and r.json()["status"] == "voided"
     # The record keeps the number until a replacement is issued.
     assert _resident_number(client, staff_token_headers, res["id"]) == number

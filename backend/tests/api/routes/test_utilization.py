@@ -79,6 +79,7 @@ def test_counts_each_issued_document_and_ignores_voided(
         client,
         staff_token_headers,
         _clearance(client, staff_token_headers, first["id"])["id"],
+        confirm_duplicate=True,
     )
     again = _figures(client, staff_token_headers)
     assert again["clients_served"] == before["clients_served"] + 3
@@ -174,8 +175,9 @@ def test_report_rows_match_the_monthly_certificate(
     for row in body["data"]:
         # The same figures the monthly certificate prints.
         month = _figures(client, staff_token_headers, month=row["month"])
-        assert row["clients_served"] == month["clients_served"]
-        assert row["documents_issued"] == month["documents_issued"]
+        # The certificate's "clients served" counts documents (patch 386).
+        assert row["documents_issued"] == month["clients_served"]
+        assert row["clients_served"] <= row["documents_issued"]
     assert body["total_documents"] == sum(
         row["documents_issued"] for row in body["data"]
     )

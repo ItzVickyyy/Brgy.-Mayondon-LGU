@@ -13,8 +13,11 @@ An issued row is never edited or deleted. ``POST /{id}/correct`` makes a new
 draft that points back at the issued one; issuing that draft completes the
 correction. Drafts can be edited and discarded freely and are not audited;
 issue, correct and void each add an audit row in the same transaction.
+Voiding also archives the record in the same transaction (patch 398), whether it
+is voided by hand or replaced by a correction.
 Archiving (``POST /{id}/archive``) only hides an issued or voided record from
-the default History list, reports, the dashboard and the expiring report. It
+the default History list, reports, the dashboard and the expiring report (the
+reports still count voided documents once archived). It
 never changes ``status`` and never deletes; ``/restore`` brings it back as it
 was. An archived record cannot be voided, corrected or printed until restored,
 and it still counts for the one-per-resident, same-day, OR-number, ID-number
@@ -1137,6 +1140,43 @@ def _require_free_tricycle(session: Session, issuance: Issuance) -> None:
         )
 
 
+def _archive_record(
+    session: Session,
+    issuance: Issuance,
+    user: User,
+    reason: str,
+    *,
+    automatic: bool = False,
+) -> None:
+    """Hide a locked issued or voided record and audit it. The caller commits.
+
+    ``automatic`` marks the archive that follows a void.
+    """
+    now = datetime.now(UTC)
+    issuance.archived_at = now
+    issuance.archived_by_user_id = user.id
+    issuance.archive_reason = reason
+    issuance.original_status = issuance.status
+    issuance.updated_at = now
+    session.add(issuance)
+    details: dict[str, Any] = {
+        "reference_no": issuance.reference_no,
+        "original_status": issuance.original_status,
+    }
+    if automatic:
+        details["automatic"] = True
+    record_audit_event(
+        session,
+        action="issuance.archive",
+        actor=user,
+        module=MODULE,
+        record_type="issuance",
+        record_id=issuance.id,
+        reason=reason,
+        details=details,
+    )
+
+
 def _void_replaced_original(session: Session, correction: Issuance, user: User) -> None:
     """Void the document a correction replaces, in the same transaction.
 
@@ -1176,6 +1216,7 @@ def _void_replaced_original(session: Session, correction: Issuance, user: User) 
             "automatic": True,
         },
     )
+    _archive_record(session, original, user, original.void_reason, automatic=True)
 
 
 def _settle_privilege_payment(
@@ -1552,6 +1593,7 @@ def record_print(
 def void(
     issuance_id: uuid.UUID, body: ReasonRequest, session: SessionDep, user: VoidUser
 ) -> IssuancePublic:
+    """Void an issued document and archive it with the same reason."""
     issuance = session.exec(
         select(Issuance).where(Issuance.id == issuance_id).with_for_update()
     ).first()
@@ -1576,6 +1618,7 @@ def void(
         reason=body.reason,
         details={"reference_no": issuance.reference_no},
     )
+    _archive_record(session, issuance, user, body.reason, automatic=True)
     session.commit()
     session.refresh(issuance)
     return _public(session, issuance)
@@ -1602,26 +1645,7 @@ def archive(
             status_code=409,
             detail="Only an issued or voided document can be archived",
         )
-    now = datetime.now(UTC)
-    issuance.archived_at = now
-    issuance.archived_by_user_id = user.id
-    issuance.archive_reason = body.reason
-    issuance.original_status = issuance.status
-    issuance.updated_at = now
-    session.add(issuance)
-    record_audit_event(
-        session,
-        action="issuance.archive",
-        actor=user,
-        module=MODULE,
-        record_type="issuance",
-        record_id=issuance.id,
-        reason=body.reason,
-        details={
-            "reference_no": issuance.reference_no,
-            "original_status": issuance.original_status,
-        },
-    )
+    _archive_record(session, issuance, user, body.reason)
     session.commit()
     session.refresh(issuance)
     return _public(session, issuance)

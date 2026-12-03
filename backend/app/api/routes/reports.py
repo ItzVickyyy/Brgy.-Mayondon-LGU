@@ -10,6 +10,7 @@ from datetime import datetime, time, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import and_, or_
 from sqlalchemy import func as sa_func
 from sqlmodel import Session, col, select
 
@@ -316,8 +317,16 @@ def account_activity(
 
     issued_stmt = (
         select(col(Issuance.issued_by_user_id), sa_func.count())
-        .where(col(Issuance.status).in_(["issued", "voided"]))
-        .where(col(Issuance.archived_at).is_(None))
+        # A voided document was still issued by that account; voiding archives it.
+        .where(
+            or_(
+                col(Issuance.status) == "voided",
+                and_(
+                    col(Issuance.status) == "issued",
+                    col(Issuance.archived_at).is_(None),
+                ),
+            )
+        )
         .where(col(Issuance.issued_at) < end)
         .group_by(col(Issuance.issued_by_user_id))
     )
