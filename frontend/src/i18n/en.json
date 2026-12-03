@@ -248,7 +248,7 @@
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter your password",
     "about": "About this system",
-    "rememberToday": "Remember my password for today",
+    "rememberToday": "Remember password",
     "forgotPassword": "Forgot password?",
     "submit": "Sign in",
     "invalidEmail": "Invalid email address",

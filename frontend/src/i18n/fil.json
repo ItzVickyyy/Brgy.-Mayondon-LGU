@@ -248,7 +248,7 @@
     "passwordLabel": "Password",
     "passwordPlaceholder": "Ilagay ang iyong password",
     "about": "Tungkol sa sistemang ito",
-    "rememberToday": "Tandaan ang aking password ngayong araw",
+    "rememberToday": "Tandaan ang password",
     "forgotPassword": "Nakalimutan ang password?",
     "submit": "Mag-sign in",
     "invalidEmail": "Hindi wastong email address",
