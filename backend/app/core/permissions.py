@@ -26,6 +26,7 @@ class Permission(StrEnum):
     LOOKUPS_MANAGE = "lookups.manage"  # editable issuance, address and suggestion lists
     ISSUANCE_VOID = "issuance.void"
     ISSUANCE_ARCHIVE = "issuance.archive"  # hide and restore, never delete
+    RECORDS_DEATH_RECORD = "records.death_record"  # record a death (397)
 
     # System Administrator only
     USERS_MANAGE = "users.manage"  # user accounts, roles, access
@@ -33,7 +34,7 @@ class Permission(StrEnum):
     OFFICIALS_MANAGE = "officials.manage"
     RECORDS_IMPORT = "records.import"  # import masterlist
     RECORDS_ARCHIVE = "records.archive"
-    RECORDS_DECEASED = "records.deceased"  # record, correct and void a death
+    RECORDS_DECEASED = "records.deceased"  # correct and void a death
     RECORDS_PRIVILEGE = "records.privilege"  # grant and revoke the Developers Privilege
     ID_OVERRIDE = "id.override"  # override ID validity rules
     ACTIVITY_VIEW_ALL = "activity.view_all"
@@ -52,6 +53,7 @@ _STAFF_PERMISSIONS = frozenset(
         Permission.LOOKUPS_MANAGE,
         Permission.ISSUANCE_VOID,
         Permission.ISSUANCE_ARCHIVE,
+        Permission.RECORDS_DEATH_RECORD,
     }
 )
 

@@ -656,7 +656,6 @@ function RecordsManagement() {
                                         className="size-4"
                                       />
                                     ),
-                                    adminOnly: true,
                                     onSelect: () =>
                                       setDeathTarget({
                                         resident,
@@ -949,14 +948,10 @@ function RecordsManagement() {
         onEdit={() => {
           if (selectedResident) openForm(selectedResident)
         }}
-        onRecordDeath={
-          isAdmin
-            ? () => {
-                if (selectedResident)
-                  setDeathTarget({ resident: selectedResident, mode: "record" })
-              }
-            : undefined
-        }
+        onRecordDeath={() => {
+          if (selectedResident)
+            setDeathTarget({ resident: selectedResident, mode: "record" })
+        }}
         onCorrectDeath={
           isAdmin
             ? () => {

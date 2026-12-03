@@ -1384,7 +1384,7 @@
       },
       "empty": {
         "title": "No deceased residents recorded",
-        "description": "A death is recorded by an administrator from a resident's profile or row menu."
+        "description": "A death is recorded from a resident's profile or row menu."
       }
     },
     "death": {

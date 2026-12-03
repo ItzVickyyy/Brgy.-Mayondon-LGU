@@ -2,8 +2,9 @@
 
 Every route needs a permission (``require_permission``): search, view, add, edit
 and photos need RECORDS_EDIT (Staff and System Administrator); archive and
-restore need RECORDS_ARCHIVE, and recording, correcting or voiding a death needs
-RECORDS_DECEASED (both System Administrator only). Every write adds an audit row
+restore need RECORDS_ARCHIVE (System Administrator only); recording a death needs
+RECORDS_DEATH_RECORD (Staff and System Administrator, 397) and correcting or
+voiding a death needs RECORDS_DECEASED (System Administrator only). Every write adds an audit row
 in the same transaction. Audit details hold field names and codes, never personal
 values.
 """
@@ -62,6 +63,9 @@ EditUser = Annotated[User, Depends(require_permission(Permission.RECORDS_EDIT))]
 ArchiveUser = Annotated[User, Depends(require_permission(Permission.RECORDS_ARCHIVE))]
 
 DeceasedUser = Annotated[User, Depends(require_permission(Permission.RECORDS_DECEASED))]
+DeathRecordUser = Annotated[
+    User, Depends(require_permission(Permission.RECORDS_DEATH_RECORD))
+]
 PrivilegeUser = Annotated[
     User, Depends(require_permission(Permission.RECORDS_PRIVILEGE))
 ]
@@ -1097,7 +1101,7 @@ def record_death(
     resident_id: uuid.UUID,
     body: DeathRecordRequest,
     session: SessionDep,
-    user: DeceasedUser,
+    user: DeathRecordUser,
 ) -> Any:
     """Record that an active resident has died. They leave the population counts
     and expiry lists, cannot be edited or archived, and get no new documents.

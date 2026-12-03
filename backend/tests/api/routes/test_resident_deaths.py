@@ -84,7 +84,7 @@ def _listed(client: TestClient, headers: Headers, status: str, name: str) -> lis
     return [row["id"] for row in r.json()["data"]]
 
 
-def test_only_an_administrator_may_record_correct_or_void(
+def test_staff_may_record_but_only_an_administrator_may_correct_or_void(
     client: TestClient,
     staff_token_headers: Headers,
     superuser_token_headers: Headers,
@@ -92,10 +92,9 @@ def test_only_an_administrator_may_record_correct_or_void(
     res = _resident(client, staff_token_headers)
     url = f"{API}/residents/{res['id']}/deceased"
     assert client.post(url, json=_death()).status_code == 401
-    assert (
-        client.post(url, headers=staff_token_headers, json=_death()).status_code == 403
-    )
-    _record(client, superuser_token_headers, res["id"])
+    # Staff may record a death (397) ...
+    _record(client, staff_token_headers, res["id"])
+    # ... but not correct or void it.
     assert (
         client.put(
             url, headers=staff_token_headers, json=_death(reason="Wrong date")
@@ -107,6 +106,13 @@ def test_only_an_administrator_may_record_correct_or_void(
             f"{url}/void", headers=staff_token_headers, json={"reason": "Mistake"}
         ).status_code
         == 403
+    )
+    # The administrator can still correct it.
+    assert (
+        client.put(
+            url, headers=superuser_token_headers, json=_death(reason="Wrong date")
+        ).status_code
+        == 200
     )
 
 

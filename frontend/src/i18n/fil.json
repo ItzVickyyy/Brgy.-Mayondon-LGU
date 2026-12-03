@@ -1384,7 +1384,7 @@
       },
       "empty": {
         "title": "Walang naitalang pumanaw",
-        "description": "Itinatala ng administrator ang pagpanaw mula sa profile o menu ng hanay ng residente."
+        "description": "Itinatala ang pagpanaw mula sa profile o menu ng hanay ng residente."
       }
     },
     "death": {

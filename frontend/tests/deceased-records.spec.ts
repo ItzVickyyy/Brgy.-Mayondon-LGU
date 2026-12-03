@@ -276,18 +276,22 @@ test("an administrator voids a death recorded by mistake", async ({ page }) => {
   ])
 })
 
-test("staff can read deceased records but cannot change them", async ({
+test("staff can record a death but cannot correct or void it", async ({
   page,
 }) => {
   const store = makeStore()
   await mockApi(page, staff, store)
   await page.goto("/records")
-  // No Record death in the menu of an active resident.
+  // The menu of an active resident has Record death (397) and nothing admin only.
+  await page
+    .getByRole("row", { name: /Ana Reyes/ })
+    .getByRole("button", { name: "More actions for Ana Reyes" })
+    .click()
   await expect(
-    page
-      .getByRole("row", { name: /Ana Reyes/ })
-      .getByRole("button", { name: "More actions for Ana Reyes" }),
-  ).toHaveCount(0)
+    page.getByRole("menuitem", { name: "Record death" }),
+  ).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: /Archive/ })).toHaveCount(0)
+  await page.keyboard.press("Escape")
 
   await page.getByRole("tab", { name: "Deceased" }).click()
   const row = page.getByTestId("deceased-row").filter({ hasText: "Bea Cruz" })
@@ -301,4 +305,24 @@ test("staff can read deceased records but cannot change them", async ({
   await expect(page.getByTestId("profile-void-death")).toHaveCount(0)
   await expect(page.getByTestId("profile-edit")).toHaveCount(0)
   expect(store.calls).toEqual([])
+})
+
+test("staff records a death from the profile", async ({ page }) => {
+  const store = makeStore()
+  await mockApi(page, staff, store)
+  await page.goto("/records")
+  await page
+    .getByRole("row", { name: /Ana Reyes/ })
+    .getByRole("button", { name: "View", exact: true })
+    .click()
+  await page.getByTestId("profile-record-death").click()
+  const dialog = page.getByRole("dialog", { name: "Record a death" })
+  await dialog.getByTestId("death-date").fill("2026-03-14")
+  await dialog.getByTestId("death-submit").click()
+  await expect(page.getByTestId("deceased-banner")).toBeVisible()
+  expect(store.calls).toHaveLength(1)
+  expect(store.calls[0].method).toBe("POST")
+  // Correct and Void stay with the administrator.
+  await expect(page.getByTestId("profile-correct-death")).toHaveCount(0)
+  await expect(page.getByTestId("profile-void-death")).toHaveCount(0)
 })
