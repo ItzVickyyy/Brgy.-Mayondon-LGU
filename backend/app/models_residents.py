@@ -43,6 +43,9 @@ DATE_PRECISIONS = ("day", "month", "year", "unknown")
 # "reported": somebody told the barangay. "verified": staff saw a death
 # certificate or an affidavit.
 DEATH_EVIDENCE = ("reported", "verified")
+# Why a resident's documents are free of charge. Only one kind exists so far.
+PRIVILEGE_KINDS = ("developers_privilege",)
+DEVELOPERS_PRIVILEGE = "developers_privilege"
 PHOTO_TYPES = ("image/png", "image/webp")
 MAX_PHOTO_BYTES = 307200
 
@@ -280,6 +283,59 @@ class ResidentDeath(SQLModel, table=True):
     void_reason: str | None = Field(default=None, max_length=500)
 
 
+class ResidentPrivilege(SQLModel, table=True):
+    """A standing reason why a resident's documents are free of charge
+    (patch 390, decision 146).
+
+    Rows are never edited or deleted: a revoked privilege keeps its row, so the
+    Captain or the Data Protection Officer can see who was exempt, when, on
+    whose approval and who ended it. At most one row per resident and kind is
+    in force (not revoked). Documents keep their own copy of the outcome
+    (``issuance_payments.free_basis``), so revoking never changes an issued
+    document.
+    """
+
+    __tablename__ = "resident_privileges"
+    __table_args__ = (
+        CheckConstraint(
+            _in_list("kind", PRIVILEGE_KINDS), name="ck_resident_privileges_kind"
+        ),
+        CheckConstraint(
+            "(revoked_at IS NULL AND revoke_reason IS NULL "
+            "AND revoked_by_user_id IS NULL) OR "
+            "(revoked_at IS NOT NULL AND revoke_reason IS NOT NULL)",
+            name="ck_resident_privileges_revoke_fields",
+        ),
+        Index("ix_resident_privileges_resident_id", "resident_id"),
+        Index(
+            "uq_resident_privileges_current",
+            "resident_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    resident_id: uuid.UUID = Field(foreign_key="residents.id", ondelete="CASCADE")
+    kind: str = Field(max_length=30)
+    # On whose approval, for example "Approved by the Punong Barangay, Dec 2026".
+    note: str = Field(max_length=500)
+    granted_at: datetime = Field(
+        default_factory=get_datetime_utc, sa_column=_timestamp()
+    )
+    granted_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    revoked_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True))
+    )
+    revoked_by_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    revoke_reason: str | None = Field(default=None, max_length=500)
+
+
 # --- API shapes -------------------------------------------------------------
 
 Text100 = Annotated[
@@ -434,6 +490,25 @@ Reason = Annotated[
 ]
 
 
+class PrivilegeGrantRequest(SQLModel):
+    note: Reason
+
+
+class PrivilegeRevokeRequest(SQLModel):
+    reason: Reason
+
+
+class ResidentPrivilegePublic(SQLModel):
+    id: uuid.UUID
+    kind: str
+    note: str
+    granted_at: datetime
+    granted_by_name: str | None = None
+    revoked_at: datetime | None = None
+    revoked_by_name: str | None = None
+    revoke_reason: str | None = None
+
+
 class DeathRecordRequest(SQLModel):
     """``date_of_death`` is left out only when ``date_precision`` is ``unknown``.
     For ``month`` and ``year`` any day inside it may be sent; the first is kept."""
@@ -528,6 +603,9 @@ class ResidentPublic(ResidentFields):
     archive_reason: str | None
     archived_at: datetime | None
     archived_by_name: str | None = None
+    # True while a Developers Privilege is in force: this resident's documents
+    # are free of charge. The approval note is admin-only (own endpoint).
+    developers_privilege: bool = False
     # Filled only while the status is "deceased"; ``age`` is then the age at death.
     death: ResidentDeathPublic | None = None
     created_at: datetime

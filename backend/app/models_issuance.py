@@ -267,11 +267,23 @@ class IssuanceIdentification(SQLModel, table=True):
 
 
 class IssuancePayment(SQLModel, table=True):
+    """Payment details of one document.
+
+    ``free_basis`` says why a free document is free when a standing rule made
+    it so (the resident's Developers Privilege, patch 390). It is a copy taken
+    when the document is saved, so later changes to the privilege never alter
+    an issued document. Empty for an ordinary paid or free-of-charge document.
+    """
+
     __tablename__ = "issuance_payments"
     __table_args__ = (
         CheckConstraint(
             f"NOT is_free OR official_receipt_no = '{FREE_RECEIPT}'",
             name="ck_issuance_payments_free_receipt",
+        ),
+        CheckConstraint(
+            "free_basis IS NULL OR (is_free AND free_basis = 'developers_privilege')",
+            name="ck_issuance_payments_free_basis",
         ),
     )
 
@@ -285,6 +297,7 @@ class IssuancePayment(SQLModel, table=True):
     official_receipt_no: str = Field(max_length=50)
     date_of_payment: date
     certified_by: str | None = Field(default=None, max_length=50)
+    free_basis: str | None = Field(default=None, max_length=30)
 
 
 class IssuanceSector(SQLModel, table=True):
@@ -819,6 +832,7 @@ class PaymentPublic(SQLModel):
     official_receipt_no: str
     date_of_payment: date
     certified_by: str | None
+    free_basis: str | None = None
 
 
 class SectorPublic(SQLModel):

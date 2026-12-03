@@ -8,6 +8,8 @@ const activityKeys = {
   "resident.update": "activity.actions.resident.update",
   "resident.archive": "activity.actions.resident.archive",
   "resident.restore": "activity.actions.resident.restore",
+  "resident.privilege_grant": "activity.actions.resident.privilege_grant",
+  "resident.privilege_revoke": "activity.actions.resident.privilege_revoke",
   "resident.death_record": "activity.actions.resident.death_record",
   "resident.death_correct": "activity.actions.resident.death_correct",
   "resident.death_void": "activity.actions.resident.death_void",

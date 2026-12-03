@@ -523,6 +523,8 @@
         "update": "Resident updated",
         "archive": "Resident archived",
         "restore": "Resident restored",
+        "privilege_grant": "Developers Privilege granted",
+        "privilege_revoke": "Developers Privilege ended",
         "photo_set": "Resident photo added",
         "photo_remove": "Resident photo removed",
         "voter_proof_verify": "Voter-registration proof recorded",

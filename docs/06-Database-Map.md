@@ -77,6 +77,19 @@ One row per recorded death. Rows are never edited or deleted: a correction voids
 
 `residents.status = 'deceased'` exactly while a row is in force (kept by the API, not by a database constraint). Age at death is computed on read, only from an exact day and a birthdate.
 
+### `resident_privileges` (patch 390; migration `f6c3a8d1b457`)
+
+Why a resident's documents are free of charge. Rows are never edited or deleted: ending a privilege fills the revoke columns.
+
+| Column | Type / rule |
+|---|---|
+| `id` | UUID PK |
+| `resident_id` | FK `residents` (`ON DELETE CASCADE`, like `resident_deaths`). At most one row per resident and `kind` with `revoked_at` empty (partial unique index) |
+| `kind` | `CHECK` in (`developers_privilege`) |
+| `note` | text, 500 at most: on whose approval it was granted |
+| `granted_at`, `granted_by_user_id` | when and who (`ON DELETE SET NULL`) |
+| `revoked_at`, `revoked_by_user_id`, `revoke_reason` | empty while in force; time and reason together once ended |
+
 ### `streets`, `resident_sectors`, `resident_photos`
 
 - `streets(id, name unique)`. Purok is a plain number on the resident.
@@ -243,6 +256,7 @@ Source: the stamp box and receipt cells of the office's current *Clearance Issui
 | Official receipt no. | `payment.officialReceiptNo` | `official_receipt_no` | text; `FOC` when free; unique per non-free receipt |
 | Date of payment | `payment.dateOfPayment` | `date_of_payment` | date, default today. Printed in the "DOCUMENTARY STAMP TAX PAID" box. Shown for Clearance, Franchise and Electrical/Water only; not in the future |
 | Certified by (initials) | `payment.certifiedBy` | `certified_by` | text, optional. Printed in the same stamp box. Same documents as above |
+| (set by the server) | none | `free_basis` | `developers_privilege` or empty (patch 390). A copy of why the document is free; `CHECK free_basis IS NULL OR (is_free AND free_basis = 'developers_privilege')`. Never changed after issue |
 
 ### `issuance_sectors` (N:1 to `issuances`, Indigency 1–2, Assistance 1)
 

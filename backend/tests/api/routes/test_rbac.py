@@ -321,6 +321,7 @@ ADMIN_ONLY = {
     Permission.RECORDS_IMPORT,
     Permission.RECORDS_ARCHIVE,
     Permission.RECORDS_DECEASED,
+    Permission.RECORDS_PRIVILEGE,
     Permission.ID_OVERRIDE,
     Permission.ACTIVITY_VIEW_ALL,
     Permission.REPORTS_VIEW,

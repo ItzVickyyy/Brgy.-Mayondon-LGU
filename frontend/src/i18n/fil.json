@@ -523,6 +523,8 @@
         "update": "Na-update ang residente",
         "archive": "Na-archive ang residente",
         "restore": "Naibalik ang residente",
+        "privilege_grant": "Ibinigay ang Developers Privilege",
+        "privilege_revoke": "Tinapos ang Developers Privilege",
         "photo_set": "Naidagdag ang larawan ng residente",
         "photo_remove": "Naalis ang larawan ng residente",
         "voter_proof_verify": "Naitala ang patunay ng rehistro bilang botante",

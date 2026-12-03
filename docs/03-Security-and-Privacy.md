@@ -23,6 +23,7 @@ The signed brief says **six staff accounts, all with full access**. The system i
 | Residents: search, view, add, edit | Yes | Yes |
 | Residents: archive; Import Masterlist | No | Yes |
 | Record, correct, void a death (`records.deceased`; D-49) | View only | Yes |
+| Grant or end the Developers Privilege (`records.privilege`; 390, D-146); staff see only that a resident has it, never the note | No | Yes |
 | Issuance: create, review, print, correct with reason | Yes | Yes |
 | Issuance: void, archive, restore (hide, never delete; reason required; 385, D-143) | Yes | Yes |
 | Barangay IDs: list, view; create/renew/print through Issuance | Yes | Yes |

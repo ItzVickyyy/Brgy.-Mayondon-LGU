@@ -34,6 +34,7 @@ class Permission(StrEnum):
     RECORDS_IMPORT = "records.import"  # import masterlist
     RECORDS_ARCHIVE = "records.archive"
     RECORDS_DECEASED = "records.deceased"  # record, correct and void a death
+    RECORDS_PRIVILEGE = "records.privilege"  # grant and revoke the Developers Privilege
     ID_OVERRIDE = "id.override"  # override ID validity rules
     ACTIVITY_VIEW_ALL = "activity.view_all"
     REPORTS_VIEW = "reports.view"

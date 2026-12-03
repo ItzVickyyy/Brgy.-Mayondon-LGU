@@ -37,6 +37,7 @@ from app.core.audit import record_audit_event
 from app.core.config import settings
 from app.core.dates import add_months, receipt_date, today_manila
 from app.core.permissions import Permission, has_permission
+from app.core.privileges import has_developers_privilege
 from app.core.search import search_words, word_matches
 from app.models import User
 from app.models_foundation import (
@@ -90,7 +91,12 @@ from app.models_issuance import (
     UtilityPublic,
     format_id_number,
 )
-from app.models_residents import Resident, ResidentPhoto, build_full_name
+from app.models_residents import (
+    DEVELOPERS_PRIVILEGE,
+    Resident,
+    ResidentPhoto,
+    build_full_name,
+)
 
 router = APIRouter(prefix="/issuances", tags=["issuances"])
 
@@ -352,6 +358,11 @@ def _apply_sections(
         )
     if "payment" in sent and "payment" in allowed:
         pay = data.payment
+        # A resident with a Developers Privilege never pays, whatever the form
+        # sent: the server decides, so no screen can forget it (patch 390).
+        privileged = pay is not None and has_developers_privilege(
+            session, issuance.resident_id
+        )
         _replace_one(
             session,
             IssuancePayment,
@@ -359,12 +370,13 @@ def _apply_sections(
             None
             if pay is None
             else {
-                "is_free": pay.is_free,
+                "is_free": pay.is_free or privileged,
                 "official_receipt_no": FREE_RECEIPT
-                if pay.is_free
+                if pay.is_free or privileged
                 else pay.official_receipt_no,
                 "date_of_payment": pay.date_of_payment or receipt_date(),
                 "certified_by": pay.certified_by,
+                "free_basis": DEVELOPERS_PRIVILEGE if privileged else None,
             },
         )
     if "sectors" in sent and "sectors" in allowed:
@@ -1166,6 +1178,34 @@ def _void_replaced_original(session: Session, correction: Issuance, user: User) 
     )
 
 
+def _settle_privilege_payment(
+    session: Session, issuance: Issuance, resident_id: uuid.UUID
+) -> None:
+    """Bring the payment in line with the resident's privilege at the moment of issuing.
+
+    The privilege may have been granted after the draft was saved (the payment
+    becomes free) or revoked (a payment that still claims the privilege is
+    refused, and the clerk enters the receipt again). Patch 390.
+    """
+    payment = session.get(IssuancePayment, issuance.id)
+    if payment is None:
+        return
+    privileged = has_developers_privilege(session, resident_id)
+    if privileged and payment.free_basis != DEVELOPERS_PRIVILEGE:
+        payment.is_free = True
+        payment.official_receipt_no = FREE_RECEIPT
+        payment.free_basis = DEVELOPERS_PRIVILEGE
+        session.add(payment)
+    elif not privileged and payment.free_basis == DEVELOPERS_PRIVILEGE:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "privilege_revoked",
+                "message": "The Developers Privilege ended; enter the payment again",
+            },
+        )
+
+
 @router.post("/{issuance_id}/issue", response_model=IssuancePublic)
 def issue(
     issuance_id: uuid.UUID,
@@ -1207,6 +1247,7 @@ def issue(
             status_code=422,
             detail={"code": "missing_resident_fields", "fields": missing_fields},
         )
+    _settle_privilege_payment(session, issuance, resident.id)
     if doc_type.one_per_resident:
         # Lock the resident so two issues for the same person cannot both pass.
         session.exec(

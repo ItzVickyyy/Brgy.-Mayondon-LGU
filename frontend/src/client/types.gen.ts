@@ -2289,6 +2289,10 @@ export type PaymentPublic = {
      * Certified By
      */
     certified_by: string | null;
+    /**
+     * Free Basis
+     */
+    free_basis?: string | null;
 };
 
 /**
@@ -2349,6 +2353,26 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * PrivilegeGrantRequest
+ */
+export type PrivilegeGrantRequest = {
+    /**
+     * Note
+     */
+    note: string;
+};
+
+/**
+ * PrivilegeRevokeRequest
+ */
+export type PrivilegeRevokeRequest = {
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**
@@ -2630,6 +2654,44 @@ export type ResidentDeathPublic = {
 };
 
 /**
+ * ResidentPrivilegePublic
+ */
+export type ResidentPrivilegePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Granted At
+     */
+    granted_at: string;
+    /**
+     * Granted By Name
+     */
+    granted_by_name?: string | null;
+    /**
+     * Revoked At
+     */
+    revoked_at?: string | null;
+    /**
+     * Revoked By Name
+     */
+    revoked_by_name?: string | null;
+    /**
+     * Revoke Reason
+     */
+    revoke_reason?: string | null;
+};
+
+/**
  * ResidentPublic
  */
 export type ResidentPublic = {
@@ -2773,6 +2835,10 @@ export type ResidentPublic = {
      * Archived By Name
      */
     archived_by_name?: string | null;
+    /**
+     * Developers Privilege
+     */
+    developers_privilege?: boolean;
     death?: ResidentDeathPublic | null;
     /**
      * Created At
@@ -4964,6 +5030,98 @@ export type residentsRestoreResidentResponses = {
 };
 
 export type residentsRestoreResidentResponse = residentsRestoreResidentResponses[keyof residentsRestoreResidentResponses];
+
+export type residentsPrivilegeHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Resident Id
+         */
+        resident_id: string;
+    };
+    query?: never;
+    url: '/api/v1/residents/{resident_id}/privilege';
+};
+
+export type residentsPrivilegeHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type residentsPrivilegeHistoryError = residentsPrivilegeHistoryErrors[keyof residentsPrivilegeHistoryErrors];
+
+export type residentsPrivilegeHistoryResponses = {
+    /**
+     * Response Residents-Privilege History
+     *
+     * Successful Response
+     */
+    200: Array<ResidentPrivilegePublic>;
+};
+
+export type residentsPrivilegeHistoryResponse = residentsPrivilegeHistoryResponses[keyof residentsPrivilegeHistoryResponses];
+
+export type residentsGrantPrivilegeData = {
+    body: PrivilegeGrantRequest;
+    path: {
+        /**
+         * Resident Id
+         */
+        resident_id: string;
+    };
+    query?: never;
+    url: '/api/v1/residents/{resident_id}/privilege';
+};
+
+export type residentsGrantPrivilegeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type residentsGrantPrivilegeError = residentsGrantPrivilegeErrors[keyof residentsGrantPrivilegeErrors];
+
+export type residentsGrantPrivilegeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResidentPublic;
+};
+
+export type residentsGrantPrivilegeResponse = residentsGrantPrivilegeResponses[keyof residentsGrantPrivilegeResponses];
+
+export type residentsRevokePrivilegeData = {
+    body: PrivilegeRevokeRequest;
+    path: {
+        /**
+         * Resident Id
+         */
+        resident_id: string;
+    };
+    query?: never;
+    url: '/api/v1/residents/{resident_id}/privilege/revoke';
+};
+
+export type residentsRevokePrivilegeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type residentsRevokePrivilegeError = residentsRevokePrivilegeErrors[keyof residentsRevokePrivilegeErrors];
+
+export type residentsRevokePrivilegeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResidentPublic;
+};
+
+export type residentsRevokePrivilegeResponse = residentsRevokePrivilegeResponses[keyof residentsRevokePrivilegeResponses];
 
 export type residentsRecordDeathData = {
     body: DeathRecordRequest;

@@ -23,22 +23,28 @@ from app.core.audit import record_audit_event, record_read_event
 from app.core.dates import age_on, today_manila
 from app.core.duplicates import find_possible_duplicates, lock_person
 from app.core.permissions import Permission
+from app.core.privileges import privileged_resident_ids
 from app.core.resident_validation import check_values
 from app.core.search import search_words, word_matches
 from app.models import User
 from app.models_foundation import Sector, Street
 from app.models_issuance import ID_EXPIRING_SOON_DAYS, Issuance, IssuanceBarangayId
 from app.models_residents import (
+    DEVELOPERS_PRIVILEGE,
     MAX_PHOTO_BYTES,
     ArchiveRequest,
     DeathCorrectRequest,
     DeathRecordRequest,
     DeathVoidRequest,
+    PrivilegeGrantRequest,
+    PrivilegeRevokeRequest,
     Resident,
     ResidentCreate,
     ResidentDeath,
     ResidentDeathPublic,
     ResidentPhoto,
+    ResidentPrivilege,
+    ResidentPrivilegePublic,
     ResidentPublic,
     ResidentSector,
     ResidentSectorCount,
@@ -56,6 +62,9 @@ EditUser = Annotated[User, Depends(require_permission(Permission.RECORDS_EDIT))]
 ArchiveUser = Annotated[User, Depends(require_permission(Permission.RECORDS_ARCHIVE))]
 
 DeceasedUser = Annotated[User, Depends(require_permission(Permission.RECORDS_DECEASED))]
+PrivilegeUser = Annotated[
+    User, Depends(require_permission(Permission.RECORDS_PRIVILEGE))
+]
 
 MODULE = "records"
 
@@ -205,6 +214,7 @@ def _to_public(
     verifier_name: str | None = None,
     archiver_name: str | None = None,
     death: ResidentDeathPublic | None = None,
+    privileged: bool = False,
 ) -> ResidentPublic:
     data = resident.model_dump()
     return ResidentPublic.model_validate(
@@ -228,6 +238,7 @@ def _to_public(
             ),
             "voter_proof_verified_by_name": verifier_name,
             "archived_by_name": archiver_name,
+            "developers_privilege": privileged,
         }
     )
 
@@ -243,6 +254,7 @@ def _public(session: Session, resident: Resident) -> ResidentPublic:
         names.get(resident.voter_proof_verified_by_user_id),  # type: ignore[arg-type]
         names.get(resident.archived_by_user_id),  # type: ignore[arg-type]
         _death_public(resident, deaths.get(resident.id), names),
+        resident.id in privileged_resident_ids(session, [resident.id]),
     )
 
 
@@ -445,6 +457,7 @@ def list_residents(
     valid_untils = _id_valid_untils(session, ids)
     deaths = _current_deaths(session, ids)
     verifiers = _verifier_names(session, list(rows), deaths)
+    privileged = privileged_resident_ids(session, ids)
     if not search_words(q) and rows:
         record_read_event(
             session,
@@ -464,6 +477,7 @@ def list_residents(
                 verifiers.get(r.voter_proof_verified_by_user_id),  # type: ignore[arg-type]
                 verifiers.get(r.archived_by_user_id),  # type: ignore[arg-type]
                 _death_public(r, deaths.get(r.id), verifiers),
+                r.id in privileged,
             )
             for r in rows
         ],
@@ -892,6 +906,134 @@ def restore_resident(
         module="records",
         record_type="resident",
         record_id=resident.id,
+    )
+    session.commit()
+    session.refresh(resident)
+    return _public(session, resident)
+
+
+# --- Developers Privilege (patch 390, decision 146) -------------------------
+
+
+def _user_names(
+    session: Session, user_ids: set[uuid.UUID | None]
+) -> dict[uuid.UUID, str]:
+    wanted = {u for u in user_ids if u is not None}
+    if not wanted:
+        return {}
+    users = session.exec(select(User).where(col(User.id).in_(wanted))).all()
+    return {u.id: (u.full_name or u.email) for u in users}
+
+
+def _privilege_public(
+    row: ResidentPrivilege, names: dict[uuid.UUID, str]
+) -> ResidentPrivilegePublic:
+    return ResidentPrivilegePublic.model_validate(
+        {
+            **row.model_dump(),
+            "granted_by_name": names.get(row.granted_by_user_id)
+            if row.granted_by_user_id
+            else None,
+            "revoked_by_name": names.get(row.revoked_by_user_id)
+            if row.revoked_by_user_id
+            else None,
+        }
+    )
+
+
+@router.get("/{resident_id}/privilege", response_model=list[ResidentPrivilegePublic])
+def privilege_history(
+    resident_id: uuid.UUID, session: SessionDep, _user: PrivilegeUser
+) -> Any:
+    """Every grant and revoke of this resident, newest first (administrators)."""
+    _get_or_404(session, resident_id)
+    rows = list(
+        session.exec(
+            select(ResidentPrivilege)
+            .where(col(ResidentPrivilege.resident_id) == resident_id)
+            .order_by(col(ResidentPrivilege.granted_at).desc())
+        ).all()
+    )
+    names = _user_names(
+        session,
+        {r.granted_by_user_id for r in rows} | {r.revoked_by_user_id for r in rows},
+    )
+    return [_privilege_public(r, names) for r in rows]
+
+
+@router.post("/{resident_id}/privilege", response_model=ResidentPublic)
+def grant_privilege(
+    resident_id: uuid.UUID,
+    body: PrivilegeGrantRequest,
+    session: SessionDep,
+    user: PrivilegeUser,
+) -> Any:
+    """Make every document of this resident free of charge from now on."""
+    resident = _locked_or_404(session, resident_id)
+    if resident.status != "active":
+        raise HTTPException(
+            status_code=409,
+            detail="Only an active resident can receive the Developers Privilege",
+        )
+    if resident.id in privileged_resident_ids(session, [resident.id]):
+        raise HTTPException(
+            status_code=409, detail="This resident already has the Developers Privilege"
+        )
+    session.add(
+        ResidentPrivilege(
+            resident_id=resident.id,
+            kind=DEVELOPERS_PRIVILEGE,
+            note=body.note,
+            granted_by_user_id=user.id,
+        )
+    )
+    record_audit_event(
+        session,
+        action="resident.privilege_grant",
+        actor=user,
+        module=MODULE,
+        record_type="resident",
+        record_id=resident.id,
+        reason=body.note,
+    )
+    session.commit()
+    session.refresh(resident)
+    return _public(session, resident)
+
+
+@router.post("/{resident_id}/privilege/revoke", response_model=ResidentPublic)
+def revoke_privilege(
+    resident_id: uuid.UUID,
+    body: PrivilegeRevokeRequest,
+    session: SessionDep,
+    user: PrivilegeUser,
+) -> Any:
+    """End the privilege. Documents already issued stay free; the history stays."""
+    resident = _locked_or_404(session, resident_id)
+    current = session.exec(
+        select(ResidentPrivilege).where(
+            col(ResidentPrivilege.resident_id) == resident.id,
+            col(ResidentPrivilege.kind) == DEVELOPERS_PRIVILEGE,
+            col(ResidentPrivilege.revoked_at).is_(None),
+        )
+    ).first()
+    if current is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This resident does not have the Developers Privilege",
+        )
+    current.revoked_at = _now()
+    current.revoked_by_user_id = user.id
+    current.revoke_reason = body.reason
+    session.add(current)
+    record_audit_event(
+        session,
+        action="resident.privilege_revoke",
+        actor=user,
+        module=MODULE,
+        record_type="resident",
+        record_id=resident.id,
+        reason=body.reason,
     )
     session.commit()
     session.refresh(resident)
