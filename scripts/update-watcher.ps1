@@ -95,8 +95,18 @@ function Invoke-AutoUpdate([string[]]$extra) {
         "-Repo", $Repo, "-Ref", $Ref, "-NightFrom", $NightFrom, "-NightHours", [string]$NightHours,
         "-ApiBase", $ApiBase, "-ArchiveBase", $ArchiveBase
     ) + $extra
-    & $powershell @arguments *> $null
-    return $LASTEXITCODE
+    # The update run writes Docker's progress ("Image backend:latest Building") to stderr. With
+    # $ErrorActionPreference = "Stop" Windows PowerShell 5.1 turns every redirected stderr line of a
+    # native program into a terminating error, which abandoned the run half way (patch 404). The
+    # run is judged by its exit code and backups\last-autoupdate.json, never by its text.
+    $keep = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $powershell @arguments 2>&1 | Out-Null
+        return $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $keep
+    }
 }
 
 $script:lastNight = ""

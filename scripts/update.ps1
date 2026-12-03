@@ -50,6 +50,25 @@ if ($LASTEXITCODE -ne 0) { Stop-Here "The backup failed, so nothing was changed.
 
 # --------------------------------------------------------- 2. new code
 Step "2/5  Getting the new version"
+# An installed copy (no Git) knows its version from .installed-commit, else from frontend\build-info.json.
+# The copy below replaces build-info.json before the build, so a build that fails half way would leave
+# the NEW commit in it while the OLD program still runs, and auto-update.ps1 would report "up to date"
+# (patch 404). So fix the old commit now and write the new one only after a healthy update.
+$markerFile = Join-Path $repoRoot ".installed-commit"
+function Get-BuildCommit {
+    $infoFile = Join-Path $repoRoot "frontend\build-info.json"
+    if (Test-Path -LiteralPath $infoFile) {
+        try {
+            $full = [string]((Get-Content -LiteralPath $infoFile -Raw | ConvertFrom-Json).full)
+            if ($full -match "^[0-9a-f]{40}$") { return $full }
+        } catch { }
+    }
+    return ""
+}
+if ($From -and -not $oldCommit -and -not (Test-Path -LiteralPath $markerFile)) {
+    $before = Get-BuildCommit
+    if ($before) { try { Set-Content -LiteralPath $markerFile -Value $before -Encoding ASCII } catch { } }
+}
 if ($From) {
     $source = (Resolve-Path -LiteralPath $From).ProviderPath
     if (-not (Test-Path -LiteralPath (Join-Path $source "compose.yml"))) { Stop-Here "'$source' is not a project folder (no compose.yml)." }
@@ -132,6 +151,10 @@ if ($healthy -and $log -notmatch "\[migrate\] STOP") {
     Write-Host ""
     Write-Host "UPDATE DONE. The program is healthy." -ForegroundColor Green
     if ($oldCommit -and $newCommit) { Write-Host "Version: $($oldCommit.Substring(0,7)) -> $($newCommit.Substring(0,7))" }
+    if ($From -and -not $oldCommit) {
+        $installedNow = Get-BuildCommit
+        if ($installedNow) { try { Set-Content -LiteralPath $markerFile -Value $installedNow -Encoding ASCII } catch { } }
+    }
     Write-Host "Check it: sign in, open Records and Issuances. The old image is kept as backend:previous."
     exit 0
 }

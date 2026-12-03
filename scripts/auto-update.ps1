@@ -29,7 +29,8 @@
 #      the program's notification shows: up_to_date, available, updating or failed), the log
 #      backups\auto-update.log, and the installed commit in .installed-commit. Without that
 #      file (a first install, or a manual update) the commit in frontend\build-info.json is
-#      taken as the installed version.
+#      taken as the installed version. A run fixes the old commit in that file before the new files
+#      are copied, so a build that fails half way is never mistaken for "up to date" (patch 404).
 #
 # It does nothing on a Git clone (the development computer), when .env is missing,
 # when Docker or the program is not running, or when GitHub cannot be reached.
@@ -301,6 +302,13 @@ try {
     $preImage = (Invoke-Quiet { docker image inspect backend:latest --format "{{.Id}}" 2>$null } | Out-String).Trim()
     $preRevision = Get-DbRevision
     Write-Host "Running update.ps1 for version $short (installed: $from) ..."
+    # update.ps1 copies the new files (including frontend\build-info.json) BEFORE it builds. If the
+    # build or the restart then fails, build-info.json names the new version although the old program
+    # is still running, and the next run would wrongly report "up to date" (patch 404). So fix the
+    # installed commit in .installed-commit now; only a successful run replaces it below.
+    if ($installed -and -not (Test-Path -LiteralPath $markerFile)) {
+        try { Set-Content -LiteralPath $markerFile -Value $installed -Encoding ASCII } catch { }
+    }
     $code = 1
     try {
         & (Join-Path $PSScriptRoot "update.ps1") -From $inner.FullName

@@ -35,6 +35,7 @@ with zipfile.ZipFile(os.path.join(tmp, "release.zip"), "w") as z:
             full = os.path.join(dirpath, f)
             z.write(full, "repo-" + new + "/" + os.path.relpath(full, os.path.join(tmp, "base")))
     z.writestr("repo-" + new + "/NEW-VERSION.txt", "new")
+    z.writestr("repo-" + new + "/frontend/build-info.json", '{"commit":"' + new[:7] + '","full":"' + new + '"}')
 PY
 cat > "$tmp/server.py" <<'PY'
 import http.server, json, sys
@@ -76,6 +77,8 @@ case "$*" in
   "image inspect backend:latest") exit 0 ;;
   "image inspect backend:previous") [ -f "$S/previous" ] || exit 1 ;;
   "compose -f compose.yml build backend")
+    echo "Image backend:latest Building" >&2
+    [ -n "${FAKE_BUILDFAIL:-}" ] && exit 1
     if [ -n "${FAKE_NEWBAD:-}" ]; then echo bad > "$S/latest"; else echo new > "$S/latest"; fi
     [ -n "${FAKE_DBCHANGE:-}" ] && echo rev2 > "$S/rev" ;;
   "compose -f compose.yml exec -T db psql"*) cat "$S/rev" ;;
@@ -241,6 +244,46 @@ done
 CLOCK=2026-11-22T12:30:00 watch $OLD --
 [ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "12:30 (between windows) installs nothing" $a
 [ "$(statefield state)" = available ] && a=ok || a=bad; check "12:30 state is available" $a
+
+echo "-- patch 404: a build that fails half way (new files copied) is not mistaken for up to date"
+INFO_SHA=$OLD run none FAKE_BUILDFAIL=1 --
+[ "$(result)" = failed ] && a=ok || a=bad; check "the failed build is reported as failed" $a
+[ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the new files are in place (as in the real failure)" $a
+[ "$(cat "$tmp/app/.installed-commit" 2>/dev/null)" = "$OLD" ] && a=ok || a=bad; check "the installed commit is still the old one" $a
+[ "$(state latest)" = old ] && a=ok || a=bad; check "the old program image is still the running one" $a
+# the run was cut off before it wrote its status: the next run must still see an update
+rm -f "$tmp/app/backups/last-autoupdate.json"
+(cd "$tmp/app" && env FAKE_STATE="$tmp/state" MAYONDON_CLOCK=2026-11-22T02:30:00 timeout 120 \
+  pwsh -NoProfile -File scripts/auto-update.ps1 -Repo "$REPO" -ApiBase "$base" -ArchiveBase "$base" \
+  > "$tmp/out.txt" 2>&1) && code=0 || code=$?
+[ "$(result)" = updated ] && a=ok || a=bad; check "the rerun installs the version instead of reporting up_to_date" $a
+[ "$(cat "$tmp/app/.installed-commit")" = "$NEW" ] && a=ok || a=bad; check "the new commit is recorded after the good rerun" $a
+
+echo "-- patch 404: the same for a manual update (update.ps1 -From)"
+mkdir -p "$tmp/newsrc"; rm -rf "$tmp/newsrc"; mkdir -p "$tmp/newsrc"
+cp -a "$tmp/base/." "$tmp/newsrc/"; echo new > "$tmp/newsrc/NEW-VERSION.txt"
+mkdir -p "$tmp/newsrc/frontend"; printf '{"commit":"x","full":"%s"}' "$NEW" > "$tmp/newsrc/frontend/build-info.json"
+manual() {
+  rm -rf "$tmp/app" "$tmp/state"; mkdir -p "$tmp/app/frontend" "$tmp/state"
+  cp -a "$tmp/base/." "$tmp/app/"; echo 'x=1' > "$tmp/app/.env"
+  printf '{"commit":"x","full":"%s"}' "$OLD" > "$tmp/app/frontend/build-info.json"
+  echo old > "$tmp/state/latest"; echo rev1 > "$tmp/state/rev"
+  (cd "$tmp/app" && env FAKE_STATE="$tmp/state" "$@" timeout 120 \
+    pwsh -NoProfile -File scripts/update.ps1 -From "$tmp/newsrc" > "$tmp/out.txt" 2>&1) && code=0 || code=$?
+}
+manual FAKE_BUILDFAIL=1
+[ "$code" != 0 ] && a=ok || a=bad; check "a failed build stops the manual update" $a
+[ "$(cat "$tmp/app/.installed-commit" 2>/dev/null)" = "$OLD" ] && a=ok || a=bad; check "the old commit is kept as the installed one" $a
+manual A=1
+[ "$code" = 0 ] && a=ok || a=bad; check "a good manual update succeeds" $a
+[ "$(cat "$tmp/app/.installed-commit" 2>/dev/null)" = "$NEW" ] && a=ok || a=bad; check "the new commit is recorded after a healthy manual update" $a
+
+echo "-- patch 404: the watcher keeps the update running while Docker writes progress to stderr"
+grep -q 'ErrorActionPreference = "Continue"' "$root/scripts/update-watcher.ps1" && a=ok || a=bad; check "Invoke-AutoUpdate is not stopped by stderr lines" $a
+REQUEST=1 watch $OLD --
+[ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the request install ran to the end" $a
+[ "$(cat "$tmp/app/.installed-commit")" = "$NEW" ] && a=ok || a=bad; check "and the new commit is recorded" $a
+grep -q "error:" "$tmp/app/backups/update-watcher.log" && a=bad || a=ok; check "the watcher log has no error line" $a
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail
