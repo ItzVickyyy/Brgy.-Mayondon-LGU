@@ -15,6 +15,7 @@ import { z } from "zod"
 import type { Body_login_login_access_token as AccessToken } from "@/client"
 import { AuthLayout } from "@/components/Common/AuthLayout"
 import { MfaStep } from "@/components/TwoFactor/MfaStep"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -24,10 +25,12 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import { pageTitle } from "@/config/site"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { clearRemembered, loadRemembered } from "@/lib/rememberLogin"
 import { readSignOutNotice, SIGN_OUT_TOAST_ID } from "@/lib/signOutNotice"
 
 type FormData = { username: string; password: string }
@@ -88,6 +91,9 @@ function Login() {
   const { t } = useTranslation()
   const { loginMutation } = useAuth()
   const [mfaToken, setMfaToken] = useState<string | null>(null)
+  // "Remember my password for today": ticked again automatically when a copy saved earlier today
+  // was found (decision 155).
+  const [remember, setRemember] = useState(false)
   const formSchema = useMemo(
     () =>
       z.object({
@@ -128,11 +134,28 @@ function Login() {
     },
   })
 
+  // Fill the form from today's saved copy. A copy from an earlier day is deleted by the loader, so
+  // the next day starts with an empty form and an unticked box.
+  useEffect(() => {
+    let cancelled = false
+    void loadRemembered().then((saved) => {
+      if (cancelled || !saved) return
+      form.reset({ username: saved.email, password: saved.password })
+      setRemember(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [form])
+
   const onSubmit = (data: FormData) => {
     if (loginMutation.isPending) return
-    loginMutation.mutate(data, {
-      onSuccess: (result) => setMfaToken(result.mfaToken),
-    })
+    loginMutation.mutate(
+      { ...data, remember },
+      {
+        onSuccess: (result) => setMfaToken(result.mfaToken),
+      },
+    )
   }
 
   if (mfaToken) {
@@ -242,6 +265,28 @@ function Login() {
                 </FormItem>
               )}
             />
+
+            <div
+              className="auth-rise -mt-1 flex items-center gap-2"
+              style={delay(210)}
+            >
+              <Checkbox
+                id="remember-today"
+                data-testid="remember-today"
+                checked={remember}
+                onCheckedChange={(value) => {
+                  const next = value === true
+                  setRemember(next)
+                  if (!next) void clearRemembered()
+                }}
+              />
+              <Label
+                htmlFor="remember-today"
+                className="cursor-pointer text-sm font-normal"
+              >
+                {t("login.rememberToday")}
+              </Label>
+            </div>
 
             <LoadingButton
               type="submit"

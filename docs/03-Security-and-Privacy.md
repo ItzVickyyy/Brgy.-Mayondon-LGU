@@ -66,6 +66,7 @@ Implementation, not production approval. Always check CI for the **exact commit*
 **Sessions and browser**
 - **Sign-in limits (patch 211):** an account locks for 15 minutes after 5 wrong passwords (`LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES`); each computer is limited to 20 wrong sign-ins per 15 minutes whether the account exists or not (`LOGIN_MAX_FAILED_ATTEMPTS_PER_IP`, `core/login_throttle.py`, 429). Behind Docker Desktop's network translation every office computer may look like one address, so one person can pause sign-in for everyone for 15 minutes.
 - **Real sign-out (patch 211):** tokens carry a `jti`; `POST /login/logout` stores it in `revokedtoken` until expiry. Older tokens simply expire (8 hours). Idle sign-out and the button both call it.
+- **Remember my password for today (patch 405, decision 155):** optional box on `/login`; password kept encrypted in the browser until the end of the calendar day, then deleted when the page opens. Sign-in limits, lockout, two-factor and the 30-minute idle sign-out still apply. Not for a shared Windows account.
 - **Browser protection (patch 211):** Content-Security-Policy (scripts only from the program plus the hash of the one inline theme script); `/docs` and `/api/v1/openapi.json` exist only when `FASTAPI_ENV=development`; CSV cells starting with `=`, `+`, `-` or `@` get a leading apostrophe.
 
 **Data at rest**

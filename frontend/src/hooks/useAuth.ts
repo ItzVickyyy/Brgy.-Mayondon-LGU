@@ -13,6 +13,7 @@ import {
 } from "@/client"
 import { endSession } from "@/lib/endSession"
 import { clearCurrentUser, currentUserQueryOptions } from "@/lib/queryClient"
+import { clearRemembered, saveRemembered } from "@/lib/rememberLogin"
 import { clearSignOutNotice } from "@/lib/signOutNotice"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
@@ -68,11 +69,30 @@ const useAuth = () => {
     return true
   }
 
-  const login = async (data: AccessToken) => {
-    const response = await LoginService.loginAccessToken({
-      body: data,
-    })
+  // `remember` is the sign-in page's "Remember my password for today" box (decision 155). It is
+  // acted on only after the server accepted the password, and never sent to the server.
+  const login = async ({
+    remember,
+    ...data
+  }: AccessToken & { remember?: boolean }) => {
+    let response: Awaited<ReturnType<typeof LoginService.loginAccessToken>>
+    try {
+      response = await LoginService.loginAccessToken({ body: data })
+    } catch (error) {
+      // Refused (for example the password was changed elsewhere): forget the saved copy BEFORE
+      // the app-wide 401 handler reloads /login, so it is not offered again.
+      if (
+        (error as { response?: { status?: number } })?.response?.status === 401
+      )
+        await clearRemembered()
+      throw error
+    }
     const result = response.data
+    if (remember) {
+      await saveRemembered({ email: data.username, password: data.password })
+    } else {
+      await clearRemembered()
+    }
     return {
       signedIn: finishSignIn(result),
       mfaToken: result.mfa_required ? (result.mfa_token ?? null) : null,

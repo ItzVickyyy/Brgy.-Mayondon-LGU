@@ -21,6 +21,7 @@ import { PasswordInput } from "@/components/ui/password-input"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatLocaleDate } from "@/lib/locale"
+import { clearRemembered } from "@/lib/rememberLogin"
 import { handleError } from "@/utils"
 
 const buildSchema = (t: TFunction, askCurrent: boolean) =>
@@ -101,6 +102,8 @@ const ChangePassword = ({
   const mutation = useMutation({
     mutationFn: async (data: UpdatePassword) => {
       await UsersService.updatePasswordMe({ body: data })
+      // The password saved by "Remember my password for today" is now wrong.
+      await clearRemembered()
       return forced ? signInAgain(data.new_password) : false
     },
     onSuccess: (signedIn) => {
