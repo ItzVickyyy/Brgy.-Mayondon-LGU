@@ -30,7 +30,7 @@ type PhotoCaptureProps = {
 
 type PhotoResult = PhotoVersions & { removalFailed: boolean }
 
-/** Makes the original and the cut-out from a portrait crop. If the background cannot be removed, only the original is kept. */
+/** Makes the original and the cut-out from a square crop. If the background cannot be removed, only the original is kept. */
 async function makePhotoVersions(portrait: HTMLCanvasElement): Promise<PhotoResult> {
   const original = canvasToPhotoUrl(portrait, false)
   try {
@@ -149,12 +149,12 @@ export function PhotoCapture({ id, value, onChange }: PhotoCaptureProps) {
   return (
     <div className="flex items-center gap-4">
       {canView ? (
-        <button type="button" onClick={() => setViewerOpen(true)} title={t("issuances.new.photoViewer.view")} aria-label={t("issuances.new.photoViewer.view")} data-testid="photo-thumbnail" className="group relative flex h-28 w-[84px] shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-md border bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+        <button type="button" onClick={() => setViewerOpen(true)} title={t("issuances.new.photoViewer.view")} aria-label={t("issuances.new.photoViewer.view")} data-testid="photo-thumbnail" className="group relative flex size-28 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-md border bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
           <img src={value} alt={t("issuances.new.photoCapture.alt")} className="size-full object-cover" />
           <span className="pointer-events-none absolute bottom-1 right-1 rounded-full bg-black/60 p-1 text-white" aria-hidden="true"><ZoomIn className="size-3.5" /></span>
         </button>
       ) : (
-        <div className="flex h-28 w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white">
+        <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white">
           {value ? <img src={value} alt={t("issuances.new.photoCapture.alt")} className="size-full object-cover" /> : <UserRound className="size-8 text-muted-foreground/50" aria-hidden="true" />}
         </div>
       )}
@@ -293,7 +293,7 @@ function PhotoCaptureDialog({ open, onOpenChange, onUse }: { open: boolean; onOp
             }
             overlay={
               <>
-                {cameraReady ? <div className="pointer-events-none absolute left-1/2 top-[10%] h-[54%] w-[58%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/70" aria-hidden="true" /> : null}
+                {cameraReady ? <div className="pointer-events-none absolute left-1/2 top-[10%] h-[68%] w-[55%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/70" aria-hidden="true" /> : null}
                 {!cameraReady && !cameraError ? <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white" role="status"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />{t("issuances.new.photoCapture.starting")}</div> : null}
                 {cameraError ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-900 p-4 text-center text-sm text-white"><ImageOff className="size-6" aria-hidden="true" />{cameraError}</div> : null}
               </>

@@ -33,7 +33,7 @@ type Props = {
 }
 
 /**
- * A 3:4 frame the person can drag (or move with the arrow keys) and zoom (slider, buttons, plus
+ * A square frame the person can drag (or move with the arrow keys) and zoom (slider, buttons, plus
  * and minus keys). It only holds the zoom and position; `cropToPortrait` turns them into the photo.
  */
 export function PhotoFramer({

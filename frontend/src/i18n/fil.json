@@ -2035,7 +2035,7 @@
       },
       "photoViewer": {
         "title": "Litrato",
-        "description": "I-drag para igalaw ang litrato at gamitin ang slider para mag-zoom. Ang maliwanag na parisukat ang lalabas sa print ng form.",
+        "description": "I-drag para igalaw ang litrato at gamitin ang slider para mag-zoom. Maaaring bahagyang maputol ng kahon ng litrato sa print ang mga gilid.",
         "frameLabel": "Litrato. I-drag o gamitin ang mga arrow key para igalaw, plus at minus para mag-zoom.",
         "zoom": "Zoom",
         "zoomIn": "I-zoom in",

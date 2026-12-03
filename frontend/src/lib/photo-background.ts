@@ -1,5 +1,5 @@
 /**
- * Resident photo helpers: crop a camera frame to an ID-style portrait and remove the background
+ * Resident photo helpers: crop a camera frame to a square ID-style photo and remove the background
  * on this computer.
  *
  * Privacy rule (docs/07 D-18): resident photos are never sent to an online service. The model and
@@ -10,7 +10,7 @@ import { clamp, PHOTO_VIEW_START, type PhotoView } from "@/lib/photo-framing"
 import { refineCutout } from "@/lib/photo-matting"
 
 export const PHOTO_WIDTH = 600
-export const PHOTO_HEIGHT = 800 // 3:4 portrait, the shape of the photo boxes on the clearance and the ID
+export const PHOTO_HEIGHT = 600 // 1:1 square, close to the shape of the printed photo boxes
 
 const ASSET_PATH = "/vision/selfie-segmentation/"
 
@@ -87,7 +87,7 @@ export type CropOptions = {
 }
 
 /**
- * Crops any image or video frame to the 3:4 portrait used for photos. Without a view it is the
+ * Crops any image or video frame to the square used for photos. Without a view it is the
  * centred crop; with one it is the part the person framed (zoom and drag, as shown on screen).
  */
 export function cropToPortrait(

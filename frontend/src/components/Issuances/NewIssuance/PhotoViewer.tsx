@@ -52,8 +52,7 @@ const fit = (view: View): View => {
 
 /**
  * Click the photo to see it large. Zoom with the slider or the buttons, drag to move it.
- * The bright square is the part that prints (the photo boxes on the forms are square; the picture is
- * portrait and is centred in them), so the face can be placed inside it. Apply saves the adjusted picture.
+ * The frame is square, like the photo boxes on the forms. Apply saves the adjusted picture.
  */
 export function PhotoViewer({ open, onOpenChange, src, onApply }: Props) {
   const { t } = useTranslation()
@@ -130,8 +129,14 @@ export function PhotoViewer({ open, onOpenChange, src, onApply }: Props) {
         context.fillStyle = "#fff"
         context.fillRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT)
       }
-      const width = PHOTO_WIDTH * view.zoom
-      const height = PHOTO_HEIGHT * view.zoom
+      // Cover the frame as the preview does, so an older portrait photo is cropped, never stretched.
+      const cover =
+        Math.max(
+          PHOTO_WIDTH / image.naturalWidth,
+          PHOTO_HEIGHT / image.naturalHeight,
+        ) * view.zoom
+      const width = image.naturalWidth * cover
+      const height = image.naturalHeight * cover
       context.drawImage(
         image,
         (PHOTO_WIDTH - width) / 2 + view.x * PHOTO_WIDTH,
@@ -145,10 +150,6 @@ export function PhotoViewer({ open, onOpenChange, src, onApply }: Props) {
       onOpenChange(false)
     }
   }
-
-  // The square that prints, centred in the portrait frame: its height is the frame width.
-  const guideTop = ((PHOTO_HEIGHT - PHOTO_WIDTH) / 2 / PHOTO_HEIGHT) * 100
-  const guideHeight = (PHOTO_WIDTH / PHOTO_HEIGHT) * 100
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -189,22 +190,6 @@ export function PhotoViewer({ open, onOpenChange, src, onApply }: Props) {
             style={{
               transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.zoom})`,
             }}
-          />
-          {/* Dim everything that will not print. */}
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 bg-black/45"
-            style={{ height: `${guideTop}%` }}
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/45"
-            style={{ height: `${guideTop}%` }}
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 border-y-2 border-dashed border-white/90"
-            style={{ top: `${guideTop}%`, height: `${guideHeight}%` }}
-            aria-hidden="true"
           />
         </div>
 

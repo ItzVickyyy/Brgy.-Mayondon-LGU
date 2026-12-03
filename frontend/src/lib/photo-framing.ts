@@ -1,5 +1,5 @@
 /**
- * Zoom and position of a photo inside its 3:4 frame, shared by the camera and the crop pop-up.
+ * Zoom and position of a photo inside its square frame, shared by the camera and the crop pop-up.
  * `x` and `y` are the shift of the picture as a fraction of the frame, as seen on screen.
  */
 export type PhotoView = { zoom: number; x: number; y: number }

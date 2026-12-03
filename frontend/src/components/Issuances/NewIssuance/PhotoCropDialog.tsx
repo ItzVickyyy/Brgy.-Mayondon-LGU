@@ -58,7 +58,7 @@ export function PhotoCropDialog({ picture, onCancel, onUse }: Props) {
           label={t("issuances.new.photoCapture.cropFrameLabel")}
           overlay={
             <div
-              className="pointer-events-none absolute left-1/2 top-[10%] h-[54%] w-[58%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/70"
+              className="pointer-events-none absolute left-1/2 top-[10%] h-[68%] w-[55%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/70"
               aria-hidden="true"
             />
           }

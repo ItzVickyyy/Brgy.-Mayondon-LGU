@@ -2035,7 +2035,7 @@
       },
       "photoViewer": {
         "title": "Photo",
-        "description": "Drag to move the photo and use the slider to zoom. The bright square is the part that prints on the form.",
+        "description": "Drag to move the photo and use the slider to zoom. The printed photo box may trim the edges slightly.",
         "frameLabel": "Photo. Drag or use the arrow keys to move, plus and minus to zoom.",
         "zoom": "Zoom",
         "zoomIn": "Zoom in",
