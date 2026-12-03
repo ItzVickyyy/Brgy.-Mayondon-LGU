@@ -27,6 +27,7 @@ The signed brief says **six staff accounts, all with full access**. The system i
 | Grant or end the Developers Privilege (`records.privilege`; 390, D-146); staff see only that a resident has it, never the note | No | Yes |
 | Issuance: create, review, print, correct with reason | Yes | Yes |
 | Issuance: void, archive, restore (hide, never delete; reason required; 385, D-143) | Yes | Yes |
+| Update button in the bell, and reading the update status (`system.update`; 400, decision 151) | Yes | Yes |
 | Barangay IDs: list, view; create/renew/print through Issuance | Yes | Yes |
 | Barangay IDs: override validity, set up the number series, type a number by hand while the series is on (all `id.override`) | No | Yes |
 | Assistance health condition | Single record only; masked in lists; each read audited | Same |

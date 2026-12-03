@@ -148,13 +148,19 @@ test("up to date shows nothing", async ({ page }) => {
   await expect(page.getByTestId("update-reminder")).toHaveCount(0)
 })
 
-test("staff never see it and the program never asks about it", async ({
-  page,
-}) => {
+test("staff see it and can press Update too (patch 400)", async ({ page }) => {
   const calls = await mockApi(page, staff, () => available)
   await openBell(page)
-  await expect(page.getByTestId("update-reminder")).toHaveCount(0)
-  expect(calls.status).toBe(0)
+  const reminder = page.getByTestId("update-reminder")
+  await expect(reminder).toBeVisible()
+  await reminder.getByRole("button", { name: "Update" }).click()
+  await expect(page.getByTestId("update-dialog")).toHaveAttribute(
+    "data-phase",
+    "confirm",
+  )
+  await page.getByTestId("update-confirm").click()
+  expect(calls.status).toBeGreaterThan(0)
+  expect(calls.request).toBe(1)
 })
 
 test("Filipino and a phone-width screen fit", async ({ page }) => {

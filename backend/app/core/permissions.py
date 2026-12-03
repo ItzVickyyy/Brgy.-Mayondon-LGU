@@ -27,6 +27,7 @@ class Permission(StrEnum):
     ISSUANCE_VOID = "issuance.void"
     ISSUANCE_ARCHIVE = "issuance.archive"  # hide and restore, never delete
     RECORDS_DEATH_RECORD = "records.death_record"  # record a death (397)
+    SYSTEM_UPDATE = "system.update"  # install a new program version from the bell (400)
 
     # System Administrator only
     USERS_MANAGE = "users.manage"  # user accounts, roles, access
@@ -40,7 +41,6 @@ class Permission(StrEnum):
     ACTIVITY_VIEW_ALL = "activity.view_all"
     REPORTS_VIEW = "reports.view"
     BACKUP_RESTORE = "backup.restore"
-    SYSTEM_UPDATE = "system.update"  # install a new program version from the bell
     SYSTEM_STATUS = "system.status"  # read-only installation status
 
 
@@ -54,6 +54,7 @@ _STAFF_PERMISSIONS = frozenset(
         Permission.ISSUANCE_VOID,
         Permission.ISSUANCE_ARCHIVE,
         Permission.RECORDS_DEATH_RECORD,
+        Permission.SYSTEM_UPDATE,
     }
 )
 

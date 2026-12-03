@@ -159,7 +159,8 @@ export function useSetupReminders(): SetupReminder[] {
     staleTime: 60_000,
   })
 
-  const update = useUpdateStatus(adminReady)
+  // Staff may press Update too (patch 400, permission `system.update`), so everyone signed in reads the update status.
+  const update = useUpdateStatus(Boolean(user) && ready)
   const protection = useDataProtection(adminReady)
   // Re-read the "remind me later" time when the dialog sets it.
   const [, setSnoozeTick] = useState(0)
@@ -256,7 +257,7 @@ export function useSetupReminders(): SetupReminder[] {
 
   const updateData = update.data
   if (
-    isAdmin &&
+    user &&
     updateData?.watcher_running &&
     (updateData.state === "available" ||
       updateData.state === "updating" ||

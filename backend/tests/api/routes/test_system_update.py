@@ -69,7 +69,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def test_only_administrators_see_or_press_it(
+def test_staff_and_administrators_see_and_press_it(
     client: TestClient,
     staff_token_headers: dict[str, str],
     superuser_token_headers: dict[str, str],
@@ -79,10 +79,11 @@ def test_only_administrators_see_or_press_it(
     _state(backups, "available")
     assert client.get(STATUS).status_code == 401
     assert client.post(REQUEST).status_code == 401
-    assert client.get(STATUS, headers=staff_token_headers).status_code == 403
-    assert client.post(REQUEST, headers=staff_token_headers).status_code == 403
-    assert not (backups / "update-request.json").exists()
     assert client.get(STATUS, headers=superuser_token_headers).status_code == 200
+    assert client.get(STATUS, headers=staff_token_headers).status_code == 200
+    r = client.post(REQUEST, headers=staff_token_headers)
+    assert r.status_code == 200
+    assert (backups / "update-request.json").exists()
 
 
 def test_a_computer_without_the_scripts_reports_nothing(
