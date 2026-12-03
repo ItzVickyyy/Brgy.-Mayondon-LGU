@@ -30,4 +30,6 @@ export type ResidentRecord = {
   registration: "Registered" | "Unregistered"
   status: "Active" | "Archived" | "Deceased"
   archiveReason?: string
+  /** The Developers Privilege is in force (free documents); only the flag, never the note. */
+  developersPrivilege?: boolean
 }

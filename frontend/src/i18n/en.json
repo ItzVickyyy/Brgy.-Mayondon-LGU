@@ -1441,6 +1441,53 @@
       "confirm": "Void death record"
     }
   },
+  "privilege": {
+    "badge": "Developers Privilege",
+    "paymentNote": "This resident has the Developers Privilege. The document is free of charge and the receipt number is FOC.",
+    "revokedError": "The Developers Privilege of this resident has ended, so this document is no longer free. Enter the official receipt number and try again.",
+    "dialog": {
+      "title": "Developers Privilege",
+      "description": "Free documents for {{name}}.",
+      "stateOn": "The Developers Privilege is in force: every document for this resident is free of charge.",
+      "stateOff": "No Developers Privilege. Documents for this resident are charged as usual.",
+      "explain": "Only administrators can grant or end it. Staff see only a small badge, never the note or the reason. Documents already issued stay free.",
+      "reasonLabel": "Reason for ending it",
+      "noteLabel": "Note: who approved it and why",
+      "reasonPlaceholder": "Why the privilege ends",
+      "notePlaceholder": "Who approved it and why",
+      "tooShort": "Write 3 to 500 characters, without < or >.",
+      "textHelp": "3 to 500 characters. Kept in the history and the Activity Log.",
+      "notActive": "Only an active resident can receive the Developers Privilege.",
+      "endConfirm": "End the privilege",
+      "grantConfirm": "Grant the privilege"
+    },
+    "history": {
+      "title": "History",
+      "loading": "Loading the history",
+      "loadError": "The history could not be loaded.",
+      "empty": {
+        "title": "No history yet",
+        "description": "The Developers Privilege was never granted to this resident."
+      },
+      "ended": "Ended",
+      "inForce": "In force",
+      "granted": "Granted on {{date}} by {{name}}",
+      "note": "Note",
+      "endedOn": "Ended on {{date}} by {{name}}",
+      "unknownPerson": "a removed account"
+    },
+    "actions": {
+      "manage": "Developers Privilege",
+      "grant": "Grant",
+      "menu": "Developers Privilege"
+    },
+    "notices": {
+      "granted": "Developers Privilege granted to {{name}}",
+      "ended": "Developers Privilege of {{name}} ended",
+      "grantedStored": "Developers Privilege granted",
+      "endedStored": "Developers Privilege ended"
+    }
+  },
   "issuances": {
     "title": "Issuance Management",
     "subtitle": "Prepare Barangay IDs and certificates, print records, and review past issuances.",
@@ -1651,7 +1698,8 @@
         "voidReason": "Void reason",
         "archivedOn": "Archived on",
         "archivedBy": "Archived by",
-        "archiveReason": "Archive reason"
+        "archiveReason": "Archive reason",
+        "freeOfChargePrivilege": "Free of charge (Developers Privilege)"
       }
     },
     "new": {

@@ -7,6 +7,7 @@ import {
 import { createFileRoute } from "@tanstack/react-router"
 import {
   Archive,
+  Award,
   CreditCard,
   Eye,
   FilePlus2,
@@ -45,6 +46,7 @@ import { ArchivedResidentsView } from "@/components/Records/ArchivedResidentsVie
 import { BarangayIdsView } from "@/components/Records/BarangayIdsView"
 import { DeceasedResidentsView } from "@/components/Records/DeceasedResidentsView"
 import { ImportMasterlistView } from "@/components/Records/ImportMasterlistView"
+import { PrivilegeDialog } from "@/components/Records/PrivilegeDialog"
 import {
   type DeathDialogMode,
   RecordDeathDialog,
@@ -139,6 +141,10 @@ function RecordsManagement() {
     mode: DeathDialogMode
   } | null>(null)
   const [voidDeathTarget, setVoidDeathTarget] = useState<ResidentPublic | null>(
+    null,
+  )
+  // Grant or end the Developers Privilege (administrators only).
+  const [privilegeTarget, setPrivilegeTarget] = useState<ResidentPublic | null>(
     null,
   )
   const { showErrorToast } = useCustomToast()
@@ -657,6 +663,21 @@ function RecordsManagement() {
                                         mode: "record",
                                       }),
                                   },
+                                  {
+                                    label: t("privilege.actions.menu"),
+                                    icon: (
+                                      <Award
+                                        aria-hidden="true"
+                                        className="size-4"
+                                      />
+                                    ),
+                                    adminOnly: true,
+                                    hidden:
+                                      resident.status !== "active" &&
+                                      !resident.developers_privilege,
+                                    onSelect: () =>
+                                      setPrivilegeTarget(resident),
+                                  },
                                 ]}
                               />
                             </td>
@@ -851,6 +872,20 @@ function RecordsManagement() {
           showSavedResident(saved)
         }}
       />
+      <PrivilegeDialog
+        resident={isAdmin ? privilegeTarget : null}
+        onOpenChange={(open) => {
+          if (!open) setPrivilegeTarget(null)
+        }}
+        onSaved={(saved, mode) => {
+          setPrivilegeTarget(null)
+          const key = mode === "grant" ? "granted" : "ended"
+          notify({ key: `privilege.notices.${key}Stored` }, "success", {
+            toastText: t(`privilege.notices.${key}`, { name: saved.full_name }),
+          })
+          showSavedResident(saved)
+        }}
+      />
       <ResidentFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -937,6 +972,13 @@ function RecordsManagement() {
           isAdmin
             ? () => {
                 if (selectedResident) setVoidDeathTarget(selectedResident)
+              }
+            : undefined
+        }
+        onPrivilege={
+          isAdmin
+            ? () => {
+                if (selectedResident) setPrivilegeTarget(selectedResident)
               }
             : undefined
         }

@@ -201,6 +201,7 @@ function toResidentRecord(
           ? "Deceased"
           : "Active",
     archiveReason: resident.archive_reason ?? undefined,
+    developersPrivilege: Boolean(resident.developers_privilege),
   }
   if (
     resident.emergency_contact_name ||

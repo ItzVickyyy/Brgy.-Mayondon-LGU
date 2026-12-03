@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import {
+  Award,
   CreditCard,
   FileCheck2,
   Flower2,
@@ -27,6 +28,7 @@ import {
   modalShell,
   modalTall,
 } from "@/components/Common/ModalLayout"
+import { PrivilegeBadge } from "@/components/Common/PrivilegeBadge"
 import { statusStyles } from "@/components/Common/statusStyles"
 import { issuanceApi } from "@/components/Issuances/NewIssuance/issuanceApi"
 import { Badge } from "@/components/ui/badge"
@@ -65,6 +67,8 @@ type ResidentProfileDialogProps = {
   onCorrectDeath?: () => void
   /** Administrators only: the death was recorded by mistake. */
   onVoidDeath?: () => void
+  /** Administrators only: grant or end the Developers Privilege (free documents). */
+  onPrivilege?: () => void
 }
 
 // statusStyles is keyed by the English status word, not by the shown label.
@@ -116,6 +120,7 @@ export function ResidentProfileDialog({
   onRecordDeath,
   onCorrectDeath,
   onVoidDeath,
+  onPrivilege,
 }: ResidentProfileDialogProps) {
   const { t } = useTranslation()
   const [tabEdges, setTabEdges] = useState({ left: false, right: false })
@@ -371,6 +376,9 @@ export function ResidentProfileDialog({
                   {residentAddress(resident, streets) ||
                     t("records.profile.noAddress")}
                 </p>
+                {resident.developers_privilege ? (
+                  <PrivilegeBadge className="mt-1.5" />
+                ) : null}
               </div>
               <Badge
                 variant="outline"
@@ -614,6 +622,9 @@ export function ResidentProfileDialog({
             {profileTab === "Details" &&
             ((onEdit && resident.status === "active") ||
               (onRecordDeath && resident.status === "active") ||
+              (onPrivilege &&
+                (resident.status === "active" ||
+                  resident.developers_privilege)) ||
               (deceased && (onCorrectDeath || onVoidDeath))) ? (
               <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-muted/30 px-5 py-3 sm:px-6">
                 {deceased && onVoidDeath ? (
@@ -638,6 +649,20 @@ export function ResidentProfileDialog({
                   >
                     <Pencil aria-hidden="true" />
                     {t("records.actions.correctDeath")}
+                  </Button>
+                ) : null}
+                {onPrivilege &&
+                (resident.status === "active" ||
+                  resident.developers_privilege) ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-testid="profile-privilege"
+                    className="min-h-11 px-4"
+                    onClick={onPrivilege}
+                  >
+                    <Award aria-hidden="true" />
+                    {t("privilege.actions.manage")}
                   </Button>
                 ) : null}
                 {resident.status === "active" && onRecordDeath ? (

@@ -1441,6 +1441,53 @@
       "confirm": "Pawalang-bisa ang talaan"
     }
   },
+  "privilege": {
+    "badge": "Developers Privilege",
+    "paymentNote": "May Developers Privilege ang residenteng ito. Libre ang dokumento at FOC ang numero ng resibo.",
+    "revokedError": "Natapos na ang Developers Privilege ng residenteng ito, kaya hindi na libre ang dokumentong ito. Ilagay ang numero ng opisyal na resibo at subukan muli.",
+    "dialog": {
+      "title": "Developers Privilege",
+      "description": "Libreng mga dokumento para kay {{name}}.",
+      "stateOn": "Umiiral ang Developers Privilege: libre ang bawat dokumento ng residenteng ito.",
+      "stateOff": "Walang Developers Privilege. Sinisingil ang mga dokumento ng residenteng ito gaya ng dati.",
+      "explain": "Mga administrator lang ang makapagbibigay o makapagtatapos nito. Maliit na badge lang ang nakikita ng staff, hindi ang tala o ang dahilan. Nananatiling libre ang mga dokumentong naisyu na.",
+      "reasonLabel": "Dahilan ng pagtatapos",
+      "noteLabel": "Tala: sino ang nag-apruba at bakit",
+      "reasonPlaceholder": "Bakit nagtatapos ang pribilehiyo",
+      "notePlaceholder": "Sino ang nag-apruba at bakit",
+      "tooShort": "Sumulat ng 3 hanggang 500 titik, na walang < o >.",
+      "textHelp": "3 hanggang 500 titik. Itinatago sa kasaysayan at sa Activity Log.",
+      "notActive": "Aktibong residente lang ang makatatanggap ng Developers Privilege.",
+      "endConfirm": "Tapusin ang pribilehiyo",
+      "grantConfirm": "Ibigay ang pribilehiyo"
+    },
+    "history": {
+      "title": "Kasaysayan",
+      "loading": "Kinukuha ang kasaysayan",
+      "loadError": "Hindi makuha ang kasaysayan.",
+      "empty": {
+        "title": "Wala pang kasaysayan",
+        "description": "Hindi pa naibigay ang Developers Privilege sa residenteng ito."
+      },
+      "ended": "Natapos",
+      "inForce": "Umiiral",
+      "granted": "Ibinigay noong {{date}} ni {{name}}",
+      "note": "Tala",
+      "endedOn": "Natapos noong {{date}} ni {{name}}",
+      "unknownPerson": "isang naalis na account"
+    },
+    "actions": {
+      "manage": "Developers Privilege",
+      "grant": "Ibigay",
+      "menu": "Developers Privilege"
+    },
+    "notices": {
+      "granted": "Naibigay ang Developers Privilege kay {{name}}",
+      "ended": "Natapos ang Developers Privilege ni {{name}}",
+      "grantedStored": "Naibigay ang Developers Privilege",
+      "endedStored": "Natapos ang Developers Privilege"
+    }
+  },
   "issuances": {
     "title": "Pamamahala ng mga Isyu ng Dokumento",
     "subtitle": "Maghanda ng mga Barangay ID at sertipiko, mag-print ng mga talaan, at suriin ang mga nakaraang isyu.",
@@ -1651,7 +1698,8 @@
         "voidReason": "Dahilan ng pag-void",
         "archivedOn": "Na-archive noong",
         "archivedBy": "Na-archive ni",
-        "archiveReason": "Dahilan ng pag-archive"
+        "archiveReason": "Dahilan ng pag-archive",
+        "freeOfChargePrivilege": "Libre (Developers Privilege)"
       }
     },
     "new": {

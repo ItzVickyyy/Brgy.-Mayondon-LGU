@@ -178,6 +178,7 @@ export const issuanceApi = {
       idStatus: "None",
       registration: "Unregistered",
       status: "Active",
+      developersPrivilege: false,
     }
     residents = [...residents, resident]
     if (

@@ -243,7 +243,9 @@ function IssuanceDetailsDialog({
                   value={
                     detail.payment
                       ? detail.payment.is_free
-                        ? t("issuances.history.details.freeOfCharge")
+                        ? detail.payment.free_basis === "developers_privilege"
+                          ? t("issuances.history.details.freeOfChargePrivilege")
+                          : t("issuances.history.details.freeOfCharge")
                         : detail.payment.official_receipt_no
                       : null
                   }

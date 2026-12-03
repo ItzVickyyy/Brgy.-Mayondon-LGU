@@ -6,6 +6,7 @@ import { BarangayIdsService } from "@/client"
 import { ConfirmDialog } from "@/components/Common/ConfirmDialog"
 import { FieldError } from "@/components/Common/FieldError"
 import { formControlClass } from "@/components/Common/formStyles"
+import { PrivilegeBadge } from "@/components/Common/PrivilegeBadge"
 import { PrintSummaryPanel } from "@/components/Issuances/PrintSummaryPanel"
 import { useExportIssuance } from "@/components/Issuances/useExportIssuance"
 import type { ResidentRecord } from "@/components/Records/records-sample-data"
@@ -169,8 +170,14 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   const { user: signedInUser } = useAuth()
   // The date of payment follows the receipt cut-off only until the clerk edits it.
   const paymentDateTouched = useRef(false)
+  // Developers Privilege (decision 146): the resident of the document decides. A privileged subject always gets a free
+  // payment with receipt FOC dated today, so the 1 PM payment-date rule does not apply; the server enforces it anyway.
+  const privileged = Boolean(selectedResident?.developersPrivilege) && selectedResident?.status === "Active" && Boolean(documentConfig[documentType]?.fields.some((field) => field.group === "payment"))
+  const privilegedRef = useRef(false)
+  privilegedRef.current = privileged
+  const privilegeLockRef = useRef(false)
   const applyReceiptCutOff = useCallback(() => {
-    if (paymentDateTouched.current || correctionDraftRef.current) return
+    if (paymentDateTouched.current || correctionDraftRef.current || privilegedRef.current) return
     const next = receiptDate()
     if (next !== localIsoDate() && form.getValues("payment.dateOfPayment") === localIsoDate()) {
       form.setValue("payment.dateOfPayment", next)
@@ -182,6 +189,25 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     const timer = window.setInterval(applyReceiptCutOff, 15_000)
     return () => window.clearInterval(timer)
   }, [open, applyReceiptCutOff])
+  // Keeps a privileged payment free (FOC, today) and undoes exactly that when another resident or document is chosen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `payment` is watched so a change of document type re-applies the lock
+  useEffect(() => {
+    if (!open) return
+    const current = form.getValues("payment")
+    if (!privileged) {
+      if (privilegeLockRef.current) {
+        privilegeLockRef.current = false
+        if (current?.isFree && current.officialReceiptNo === "FOC") form.setValue("payment", { ...current, isFree: false, officialReceiptNo: "" } as never)
+      }
+      return
+    }
+    privilegeLockRef.current = true
+    const base = current ?? { officialReceiptNo: "", isFree: false }
+    const keepDate = paymentDateTouched.current || correctionDraftRef.current
+    const date = keepDate && base.dateOfPayment ? base.dateOfPayment : localIsoDate()
+    if (base.isFree && base.officialReceiptNo === "FOC" && base.dateOfPayment === date) return
+    form.setValue("payment", { ...base, isFree: true, officialReceiptNo: "FOC", dateOfPayment: date } as never)
+  }, [open, privileged, payment, documentType, form])
   const seriesQuery = useQuery({ queryKey: ["id-series-status"], queryFn: async () => (await BarangayIdsService.idsSeriesStatus()).data, enabled: open && documentType === "BARANGAY_ID", staleTime: 10_000 })
   // With automatic numbering a new card needs no typed number; only an administrator may type one.
   const seriesOn = documentType === "BARANGAY_ID" && seriesQuery.data?.enabled === true
@@ -386,6 +412,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   }
 
   function setPayment(name: PaymentKey, value: string | boolean) {
+    if (privileged && (name === "isFree" || name === "officialReceiptNo")) return
     const current = form.getValues("payment") ?? { officialReceiptNo: "", isFree: false }
     if (name === "certifiedBy") certifiedByTouched.current = true
     if (name === "dateOfPayment") paymentDateTouched.current = true
@@ -475,7 +502,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       if (field.group === "payment") {
         return <div key={field.name} className={fieldLabelClass}>
           <span aria-hidden="true" className="hidden select-none sm:block">&nbsp;</span>
-          <CheckField variant="box" className="w-full" id={fieldId} checked={Boolean(value)} onChange={(checked) => onValueChange(checked)} label={fieldLabel(field.label, t)} invalid={invalid} describedBy={describedBy} />
+          <CheckField variant="box" className="w-full" id={fieldId} checked={Boolean(value)} onChange={(checked) => onValueChange(checked)} label={fieldLabel(field.label, t)} invalid={invalid} describedBy={describedBy} disabled={field.name === "isFree" && privileged} />
         </div>
       }
       return <div key={field.name} className="flex min-h-11 items-center">
@@ -764,6 +791,12 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
         // The server asks for a confirmation: nothing was issued and the draft is kept.
         const info = (error as { detail?: Record<string, unknown> }).detail ?? {}
         setSameDay({ referenceNo: String(info.reference_no ?? ""), issueDate: String(info.issue_date ?? ""), andPrint })
+      } else if ((error as { code?: string }).code === "privilege_revoked") {
+        // The privilege ended after this draft was made: nothing was issued. Unlock the payment (the effect clears it) and ask for a receipt.
+        paymentDateTouched.current = false
+        setSelectedResident((previous) => (previous ? { ...previous, developersPrivilege: false } : previous))
+        setFormError(t("privilege.revokedError"))
+        if (selectedResident) void issuanceApi.fetchResident(selectedResident.id)
       } else {
         setFormError(error instanceof Error ? error.message : t("issuances.new.errors.issue"))
       }
@@ -1284,6 +1317,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
                   <div className="min-w-0">
                     <p className="text-base font-semibold">{selectedResident.name}</p>
                     <p className="mt-0.5 text-sm">{getResidentAddress(selectedResident)}</p>
+                    {selectedResident.developersPrivilege ? <PrivilegeBadge className="mt-1.5" /> : null}
                     <p className="mt-0.5 text-sm text-muted-foreground">{selectedResident.birthdate ? t("issuances.new.resident.yearsOld", { age: calculateAge(selectedResident.birthdate, issueDate) }) : t("issuances.new.resident.birthdateNotRecorded")} · {selectedResident.civilStatus ? civilStatusLabel(selectedResident.civilStatus, t) : t("issuances.new.resident.civilStatusNotRecorded")}</p>
                     {residentBlocked ? <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">{residentDeceased ? t("issuances.new.resident.deceasedWarning") : t("issuances.new.resident.archivedWarning")}</p> : null}
                   </div>
@@ -1361,7 +1395,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
 
             {hasRequirements ? <IssuanceSection id="issuance-step-requirements" step={requirementsStep} title={fieldsByGroup("payment").length ? t("issuances.new.requirementsStep.titleWithPayment") : t("issuances.new.requirementsStep.titleIdOnly")} description={t("issuances.new.requirementsStep.description")} done={requirementsDone}>
               {fieldsByGroup("identity").length ? <div className="space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("issuances.new.requirementsStep.proofOfIdentity")}</p><div className="grid gap-4 sm:grid-cols-2">{fieldsByGroup("identity").map(renderField)}</div></div> : null}
-              {fieldsByGroup("payment").length ? <div className="space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("issuances.new.requirementsStep.payment")}</p><div className="grid items-start gap-4 sm:grid-cols-2">{fieldsByGroup("payment").map(renderField)}</div></div> : null}
+              {fieldsByGroup("payment").length ? <div className="space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("issuances.new.requirementsStep.payment")}</p>{privileged ? <div data-testid="privilege-payment-note" className="flex flex-col items-start gap-1.5 rounded-md border border-gold/40 border-l-[3px] border-l-gold bg-gold-soft px-3 py-2 text-sm text-gold-foreground"><PrivilegeBadge className="border-0 bg-transparent p-0" /><p>{t("privilege.paymentNote")}</p></div> : null}<div className="grid items-start gap-4 sm:grid-cols-2">{fieldsByGroup("payment").map(renderField)}</div></div> : null}
             </IssuanceSection> : null}
 
             {duplicate ? <p role="alert" className="rounded-md border border-destructive/40 bg-background p-3 text-sm">{t("issuances.new.duplicate", { reference: duplicate.referenceNo, date: duplicate.issueDate })}</p> : null}
