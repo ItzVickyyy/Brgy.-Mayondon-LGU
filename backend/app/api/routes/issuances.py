@@ -602,12 +602,16 @@ def _sorted_issuances(stmt: Any, sort_by: IssuanceSort | None, sort_dir: str) ->
     """Order the history list by a heading the person clicked (316).
 
     Empty values go last either way (a draft has no date issued, as the table
-    shows). Ties, and the default order, are newest created first, then id, so
-    a page never reshuffles between clicks. Document sorts by its stored name,
-    Status as Issued, Pending (draft), Voided.
+    shows). Ties are newest created first, then id, so a page never reshuffles
+    between clicks. With no heading clicked the default order is Pending (draft)
+    rows first, then newest created first (402). Document sorts by its stored
+    name, Status as Issued, Pending (draft), Voided.
     """
     keys: list[Any] = []
-    if sort_by == "resident":
+    if sort_by is None:
+        keys = [case((col(Issuance.status) == "draft", 0), else_=1)]
+        sort_dir = "asc"
+    elif sort_by == "resident":
         keys = [sa_func.lower(Resident.last_name), sa_func.lower(Resident.first_name)]
     elif sort_by == "document":
         keys = [sa_func.lower(DocumentType.name)]

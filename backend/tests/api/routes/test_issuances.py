@@ -1334,7 +1334,8 @@ def test_history_sorts_the_whole_result_not_one_page(
             extra["purpose_id"] = purposes[purpose].id
         return _clearance(client, staff_token_headers, res["id"], **extra)
 
-    # Made in this order, so the default (newest first) is C, B, A.
+    # Made in this order, so newest first is C, B, A; the default puts the Pending
+    # (draft) one, B, on top (402).
     alpha = _issue(client, staff_token_headers, make("Alpha", 2, "b")["id"])
     bravo = make("Bravo", 1, None)  # stays a draft, no purpose
     charlie = _issue(client, staff_token_headers, make("Charlie", 5, "c")["id"])
@@ -1356,7 +1357,7 @@ def test_history_sorts_the_whole_result_not_one_page(
         return [x["id"] for x in r.json()["data"]]
 
     a, b, c = alpha["id"], bravo["id"], charlie["id"]
-    assert order() == [c, b, a]
+    assert order() == [b, c, a]
     assert order(sort_by="resident") == [a, b, c]
     assert order(sort_by="resident", sort_dir="desc") == [c, b, a]
     # A draft has no date issued, and an empty value goes last either way.
