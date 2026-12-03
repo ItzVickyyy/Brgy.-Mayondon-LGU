@@ -2847,6 +2847,7 @@
     "banner": {
       "admin": "Set up two-factor sign-in. As an administrator you are always asked to use it; it protects the account that can change everyone else's.",
       "staff": "An administrator asked you to turn on two-factor sign-in. It takes about two minutes and needs an authenticator app on your phone.",
+      "staffOptional": "Set up two-factor sign-in to protect your account. It takes about two minutes and needs an authenticator app on your phone.",
       "action": "Set up now"
     },
     "turnOn": "Turn on two-factor",

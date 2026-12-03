@@ -68,8 +68,6 @@ export function daysSinceGoodBackup(
   return Math.max(0, Math.floor((now - newest) / 86_400_000))
 }
 
-const dismissKey = (userId: string) => `sq-banner-dismissed:${userId}`
-
 const httpSnoozeKey = (userId: string) => `https-reminder-snoozed:${userId}`
 /** "Remind me later" on the plain-HTTP reminder hides it this long. */
 export const HTTP_SNOOZE_DAYS = 14
@@ -110,23 +108,14 @@ export function snoozeHttpReminder(userId: string, now = Date.now()): void {
   window.dispatchEvent(new Event(HTTP_SNOOZE_EVENT))
 }
 
-function wasDismissed(userId: string): boolean {
-  try {
-    return localStorage.getItem(dismissKey(userId)) === "1"
-  } catch {
-    return false
-  }
-}
-
 /**
  * The two "finish setting up your account" reminders that used to be banners
  * above every page: recovery questions, and two-factor sign-in. They now live
- * in the notification bell. The rules are the same as the banners had:
- * - Recovery questions: shown until they are set. A System Administrator
- *   cannot dismiss it; staff may choose "Not now" (remembered in
- *   `sq-banner-dismissed:<userId>`).
- * - Two-factor: shown while it is off, for a System Administrator (always)
- *   and for a staff member an administrator asked. No "Not now".
+ * in the notification bell, and an administrator and a staff member see them the
+ * same way (patch 402):
+ * - Recovery questions: shown until they are set. Nobody can dismiss it.
+ * - Two-factor: shown while it is off. No "Not now". Red for an administrator and for a
+ *   staff member an administrator asked (`required`); amber for other staff.
  * - Backup tool missing: System Administrator only (moved here from the top of
  *   the Backup and Restore page).
  * - New version ready (patch 206): System Administrator only, and only on a computer whose
@@ -137,9 +126,8 @@ function wasDismissed(userId: string): boolean {
  * - Health-condition key (patch 214): System Administrator only. Red when saved values cannot be
  *   opened with the key on this computer, amber when no key is set (they are stored as plain
  *   text). No "remind me later": it is fixed once, on the server computer.
- * Severity: two-factor and the missing backup tool are urgent (red); recovery
- * questions an administrator cannot dismiss are soon (amber); recovery
- * questions staff may postpone are optional (green).
+ * Severity: the missing backup tool, and two-factor for someone asked, are urgent (red);
+ * recovery questions and optional two-factor are soon (amber).
  */
 export function useSetupReminders(): SetupReminder[] {
   const { t } = useTranslation()
@@ -148,7 +136,6 @@ export function useSetupReminders(): SetupReminder[] {
   const ready = useDeferredStart()
   const questions = useSecurityQuestionsStatus(Boolean(user) && ready)
   const mfa = useMfaStatus(Boolean(user) && ready)
-  const [dismissed, setDismissed] = useState(false)
   const isAdmin = Boolean(user) && isSystemAdministrator(user)
   const adminReady = isAdmin && ready
   // Same query as the Backup and Restore page, so it is fetched once.
@@ -173,46 +160,35 @@ export function useSetupReminders(): SetupReminder[] {
   if (!user) return []
   const reminders: SetupReminder[] = []
 
+  // Staff are shown it exactly like an administrator, until it is set (patch 402). No "Not now".
   const questionsData = questions.data
-  if (
-    questionsData &&
-    !questionsData.configured &&
-    (isAdmin || !(dismissed || wasDismissed(user.id)))
-  ) {
+  if (questionsData && !questionsData.configured) {
     reminders.push({
       id: "securityQuestions",
       testId: "security-questions-banner",
-      severity: isAdmin ? "soon" : "optional",
+      severity: "soon",
       text: isAdmin
         ? t("securityQuestions.banner.admin")
         : t("securityQuestions.banner.staff"),
       teaser: t("notifications.teaser.securityQuestions"),
       action: t("securityQuestions.banner.action"),
-      dismissLabel: isAdmin ? undefined : t("securityQuestions.banner.dismiss"),
-      onDismiss: isAdmin
-        ? undefined
-        : () => {
-            try {
-              localStorage.setItem(dismissKey(user.id), "1")
-            } catch {
-              // Private browsing: just hide it for this page view.
-            }
-            setDismissed(true)
-          },
     })
   }
 
+  // Staff are shown it while it is off, like an administrator (patch 402). It stays red for an
+  // administrator and for a staff member an administrator asked; amber for other staff.
   const mfaData = mfa.data
-  if (
-    mfaData?.available === true &&
-    mfaData.enabled === false &&
-    (isAdmin || mfaData.required === true)
-  ) {
+  if (mfaData?.available === true && mfaData.enabled === false) {
+    const asked = isAdmin || mfaData.required === true
     reminders.push({
       id: "twoFactor",
       testId: "two-factor-banner",
-      severity: "urgent",
-      text: isAdmin ? t("twoFactor.banner.admin") : t("twoFactor.banner.staff"),
+      severity: asked ? "urgent" : "soon",
+      text: isAdmin
+        ? t("twoFactor.banner.admin")
+        : mfaData.required === true
+          ? t("twoFactor.banner.staff")
+          : t("twoFactor.banner.staffOptional"),
       teaser: t("notifications.teaser.twoFactor"),
       action: t("twoFactor.banner.action"),
     })

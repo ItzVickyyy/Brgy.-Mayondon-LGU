@@ -2847,6 +2847,7 @@
     "banner": {
       "admin": "I-set up ang two-factor na pag-sign in. Bilang administrator, lagi kang hinihilingang gumamit nito; pinoprotektahan nito ang account na kayang magbago sa lahat ng iba.",
       "staff": "Hiniling ng isang administrator na i-on mo ang two-factor na pag-sign in. Mga dalawang minuto lang ito at kailangan ng authenticator app sa telepono mo.",
+      "staffOptional": "I-set up ang two-factor na pag-sign in para maprotektahan ang account mo. Mga dalawang minuto lang ito at kailangan ng authenticator app sa telepono mo.",
       "action": "Itakda ngayon"
     },
     "turnOn": "I-on ang two-factor",

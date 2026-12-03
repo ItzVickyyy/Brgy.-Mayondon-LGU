@@ -12,11 +12,7 @@ import {
   UsersService,
 } from "@/client"
 import { endSession } from "@/lib/endSession"
-import {
-  CURRENT_USER_KEY,
-  clearCurrentUser,
-  currentUserQueryOptions,
-} from "@/lib/queryClient"
+import { clearCurrentUser, currentUserQueryOptions } from "@/lib/queryClient"
 import { clearSignOutNotice } from "@/lib/signOutNotice"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
@@ -66,7 +62,7 @@ const useAuth = () => {
   const finishSignIn = (result: LoginResult) => {
     if (!result.access_token) return false
     // A new sign-in must never show the previous person's cached details.
-    queryClient.removeQueries({ queryKey: CURRENT_USER_KEY })
+    clearCurrentUser()
     localStorage.setItem("access_token", result.access_token)
     clearSignOutNotice()
     return true

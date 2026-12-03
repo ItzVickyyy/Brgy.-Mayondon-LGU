@@ -95,4 +95,8 @@ export async function loadCurrentUser(): Promise<UserPublic> {
 /** Forget who was signed in (sign-in, sign-out, 401/403). */
 export function clearCurrentUser(): void {
   queryClient.removeQueries({ queryKey: CURRENT_USER_KEY })
+  // Their own setup status (recovery questions, two-factor) must not be shown to the next
+  // person who signs in on this browser (patch 402).
+  queryClient.removeQueries({ queryKey: ["security-questions"] })
+  queryClient.removeQueries({ queryKey: ["mfa"] })
 }

@@ -71,7 +71,7 @@ async function ask(userId: string, required: boolean) {
   expect(response.status).toBe(200)
 }
 
-test("a staff member sees the banner only after being asked, enrols from it and keeps the codes", async ({
+test("a staff member sees the banner at once (more strongly once asked), enrols from it and keeps the codes", async ({
   page,
 }) => {
   test.skip(
@@ -83,16 +83,14 @@ test("a staff member sees the banner only after being asked, enrols from it and 
   const created = await createUser({ email, password })
   await logInUser(page, email, password)
 
-  // Not asked yet: no reminder in the bell.
+  // Not asked yet: the reminder is already in the bell, with the plain wording (patch 402).
   await page.getByTestId("notification-bell").click()
-  await expect(page.getByTestId("notification-bell")).toHaveAttribute(
-    "aria-expanded",
-    "true",
+  await expect(page.getByTestId("two-factor-banner")).toContainText(
+    "Set up two-factor sign-in to protect your account",
   )
-  await expect(page.getByTestId("two-factor-banner")).toHaveCount(0)
   await page.keyboard.press("Escape")
 
-  // Asked: the banner and a bell notice appear.
+  // Asked: the wording changes and a bell notice appears.
   await ask(created.id, true)
   await page.reload()
   const banner = page.getByTestId("two-factor-banner")
