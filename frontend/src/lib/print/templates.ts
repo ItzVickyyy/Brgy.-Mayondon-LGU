@@ -543,14 +543,12 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
         size: 11,
         page: 2,
       },
-      // Certification on the barangay's PRE-PRINTED, already signed paper (patch 373; "Data only"). The paper is not the form image above: its lines sit 10 to 26 pt lower, so these are separate positions, measured on the owner's photo of the paper (2026-12-01, 0.242 pt per pixel, +/- 2 pt; photo slightly tilted): `y` = rule y minus 10.2 pt; patch 374a/375 then raised every paper `y` by 2.9 to 6.7 pt after a paper print at the right scale showed the text baseline 1.4 to 5.2 pt BELOW its rule (now about 1.5 pt above it), as on the other sheets. Rules: Mr./Ms 253.5 (x 252-459), years 273.6 (x 323-379, the paper already prints "years/months" after it, so only the number is typed), day 445.4 (x 138-201), month 445.6 (x 243-402), "20__" 445.9 (x 424-444), witness 705.5 (x 305-535), Date 773.0 (x 344-539). There is no signatory: the paper carries the printed, signed name of the Punong Barangay. The paper has no room between the witness rule and its label "Barangay Official/Designation/Position" (13 pt), so the designation is a small 9 pt line there.
+      // Certification on the barangay's PRE-PRINTED, already signed paper (patch 373; "Data only"). The paper is not the form image above: its lines sit 10 to 26 pt lower, so these are separate positions, measured on the owner's photo of the paper (2026-12-01, 0.242 pt per pixel, +/- 2 pt; photo slightly tilted): `y` = rule y minus 10.2 pt; patch 374a/375 then raised every paper `y` by 2.9 to 6.7 pt after a paper print at the right scale showed the text baseline 1.4 to 5.2 pt BELOW its rule (now about 1.5 pt above it), as on the other sheets. Rules: Mr./Ms 253.5 (x 252-459), years 273.6 (x 323-379, the paper already prints "years/months" after it, so only the number is typed), day 445.4 (x 138-201), month 445.6 (x 243-402), "20__" 445.9 (x 424-444), Date 773.0 (x 344-539). There is no signatory: the paper carries the printed, signed name of the Punong Barangay. The witness name and designation are not printed on this paper (patch 394, owner request): the paper already has its witness pre-printed.
       { key: "name", x: 255, y: 236.6, w: 202, size: 11, page: 2, sheet: "paper" },
       { key: "yearsNumber", x: 351, y: 257.5, w: 54, align: "center", size: 11, page: 2, sheet: "paper" },
       { key: "dayOrdinal", x: 170, y: 429.9, w: 60, align: "center", size: 11, page: 2, sheet: "paper" },
       { key: "month", x: 322.5, y: 429.0, w: 156, align: "center", size: 11, page: 2, sheet: "paper" },
       { key: "yearShort", x: 434, y: 429.0, w: 20, align: "center", size: 11, page: 2, sheet: "paper" },
-      { key: "witnessName", x: 420, y: 692.4, w: 226, align: "center", size: 11, page: 2, sheet: "paper" },
-      { key: "witnessDesignation", x: 420, y: 704.1, w: 226, align: "center", size: 9, page: 2, font: "formRegular", sheet: "paper" },
       { key: "date", x: 347, y: 757.4, w: 188, size: 11, page: 2, font: "formRegular", sheet: "paper" },
     ] as PrintFieldBox[]).map((field) => ({
       ...field,

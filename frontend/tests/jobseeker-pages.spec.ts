@@ -44,13 +44,14 @@ test.describe("First-Time Jobseeker: pre-printed Certification and page choice",
       "dayOrdinal",
       "month",
       "yearShort",
-      "witnessName",
-      "witnessDesignation",
       "date",
     ])
     expect(certification).not.toContain("signatoryName")
     expect(certification).not.toContain("signatoryPosition")
     expect(certification).not.toContain("yearsResident")
+    // Patch 394: the paper already has its witness pre-printed.
+    expect(certification).not.toContain("witnessName")
+    expect(certification).not.toContain("witnessDesignation")
   })
 
   test("Form and data: the Certification keeps its form positions, signatory included", () => {
@@ -103,12 +104,7 @@ test.describe("First-Time Jobseeker: pre-printed Certification and page choice",
     expect(y("yearsNumber")).toBeCloseTo(257.5 - 1.5, 1)
     expect(y("dayOrdinal")).toBeCloseTo(429.9 - 1.5, 1)
     expect(y("month")).toBeCloseTo(429.0 - 1.5, 1)
-    expect(y("witnessName")).toBeCloseTo(692.4 - 1.5, 1)
     expect(y("date")).toBeCloseTo(757.4 - 1.5, 1)
-    // The designation fits the 13 pt between the witness rule and its label (9 pt type).
-    expect(
-      certification.texts.find((t) => t.key === "witnessDesignation")!.size,
-    ).toBe(9)
   })
 
   test("calibration covers the Certification only", () => {

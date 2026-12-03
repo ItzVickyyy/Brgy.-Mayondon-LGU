@@ -74,7 +74,7 @@ test.describe("print calibration", () => {
     const jobseeker = calibrationTargets("jobseeker").map((t) => t.id)
     // Patch 373: only the pre-printed Certification (sheet 2) is calibrated; the Application and the Oath print on their form image.
     expect(jobseeker).toContain("2:date")
-    expect(jobseeker).toContain("2:witnessName")
+    expect(jobseeker).not.toContain("2:witnessName")
     expect(jobseeker).not.toContain("1:date")
     expect(jobseeker).not.toContain("0:name")
     expect(jobseeker).not.toContain("photo")
