@@ -305,6 +305,104 @@ def _resolve_tricycle(
     return created
 
 
+def _vehicle_of(tricycle: Tricycle) -> dict[str, Any]:
+    return tricycle.model_dump(exclude={"id"})
+
+
+def _correction_vehicle(
+    session: Session, data: FranchiseIn, original_id: uuid.UUID
+) -> dict[str, Any] | None:
+    """Franchise values for a correction draft that stays on the original's tricycle.
+
+    Returns the columns to store, or None when the ordinary rules apply (the
+    plate or motor number points at another tricycle, or both are new). The
+    shared tricycle row is not touched until the correction is issued.
+    """
+    original = session.get(IssuanceFranchise, original_id)
+    if original is None:
+        return None
+    plate = _norm(data.plate_number).upper()
+    motor = _norm(data.motor_number).upper()
+    matches = session.exec(
+        select(Tricycle.id).where(
+            (col(Tricycle.plate_number) == plate)
+            | (col(Tricycle.motor_number) == motor)
+        )
+    ).all()
+    if set(matches) != {original.tricycle_id}:
+        return None
+    if session.get(TricycleAssociation, data.association_id) is None:
+        raise HTTPException(status_code=422, detail="Unknown tricycle association")
+    tricycle = session.get(Tricycle, original.tricycle_id)
+    assert tricycle is not None
+    typed: dict[str, Any] = {
+        "association_id": data.association_id,
+        "make": _norm(data.make),
+        "body_type": _norm(data.body_type),
+        "motor_number": motor,
+        "color": _norm(data.color),
+        "plate_number": plate,
+    }
+    return {
+        "tricycle_id": tricycle.id,
+        "vehicle": None if typed == _vehicle_of(tricycle) else typed,
+    }
+
+
+def _apply_corrected_vehicle(session: Session, issuance: Issuance) -> None:
+    """When a franchise correction is issued, move its changes to the tricycle.
+
+    Every other issued or voided document of that tricycle first keeps its own
+    copy of the old details, so what was printed never changes.
+    """
+    mine = session.get(IssuanceFranchise, issuance.id)
+    if mine is None or mine.vehicle is None or issuance.corrects_issuance_id is None:
+        return
+    original = session.get(IssuanceFranchise, issuance.corrects_issuance_id)
+    tricycle = session.exec(
+        select(Tricycle)
+        .where(Tricycle.id == mine.tricycle_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    before = _vehicle_of(tricycle)
+    if original is not None and mine.vehicle == (original.vehicle or before):
+        return  # nothing about the vehicle was changed by this correction
+    taken = session.exec(
+        select(Tricycle.id).where(
+            Tricycle.id != tricycle.id,
+            (col(Tricycle.plate_number) == mine.vehicle["plate_number"])
+            | (col(Tricycle.motor_number) == mine.vehicle["motor_number"]),
+        )
+    ).first()
+    if taken is not None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "tricycle_conflict",
+                "message": "The plate and motor numbers belong to different tricycles",
+            },
+        )
+    others = session.exec(
+        select(IssuanceFranchise)
+        .join(Issuance, col(Issuance.id) == col(IssuanceFranchise.issuance_id))
+        .where(
+            IssuanceFranchise.tricycle_id == tricycle.id,
+            IssuanceFranchise.issuance_id != issuance.id,
+            col(IssuanceFranchise.vehicle).is_(None),
+            Issuance.status != "draft",
+        )
+    ).all()
+    for row in others:
+        row.vehicle = before
+        session.add(row)
+    for key, value in mine.vehicle.items():
+        setattr(tricycle, key, value)
+    session.add(tricycle)
+    mine.vehicle = None
+    session.add(mine)
+
+
 def _user_display_name(user: User) -> str:
     """The signed-in user's full name for a printed witness line.
 
@@ -427,15 +525,22 @@ def _apply_sections(
         if data.franchise is None:
             _replace_one(session, IssuanceFranchise, issuance.id, None)
         else:
-            tricycle = _resolve_tricycle(
-                session,
-                data.franchise,
-                existing.tricycle_id if existing else None,
-                issuance.id,
+            values = (
+                _correction_vehicle(
+                    session, data.franchise, issuance.corrects_issuance_id
+                )
+                if issuance.corrects_issuance_id is not None
+                else None
             )
-            _replace_one(
-                session, IssuanceFranchise, issuance.id, {"tricycle_id": tricycle.id}
-            )
+            if values is None:
+                tricycle = _resolve_tricycle(
+                    session,
+                    data.franchise,
+                    existing.tricycle_id if existing else None,
+                    issuance.id,
+                )
+                values = {"tricycle_id": tricycle.id}
+            _replace_one(session, IssuanceFranchise, issuance.id, values)
     if "assistance" in sent and "assistance" in allowed:
         _replace_one(
             session,
@@ -561,7 +666,7 @@ def _public(
         tricycle = session.get(Tricycle, fr.tricycle_id)
         assert tricycle is not None
         data["franchise"] = FranchisePublic.model_validate(
-            {**tricycle.model_dump(), "tricycle_id": tricycle.id}
+            {**tricycle.model_dump(), **(fr.vehicle or {}), "tricycle_id": tricycle.id}
         )
     assist = session.get(IssuanceAssistance, issuance.id)
     if assist:
@@ -1314,6 +1419,7 @@ def issue(
             )
     if doc_type.code == "FRANCHISE_CLEARANCE":
         _require_free_tricycle(session, issuance)
+        _apply_corrected_vehicle(session, issuance)
     payment = session.get(IssuancePayment, issuance.id)
     if (
         payment is not None

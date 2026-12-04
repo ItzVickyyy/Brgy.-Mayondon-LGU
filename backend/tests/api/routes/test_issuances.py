@@ -931,6 +931,49 @@ def test_franchise_with_different_details_for_a_known_tricycle_is_refused(
     assert r.json()["detail"]["code"] == "tricycle_mismatch"
 
 
+@pytest.mark.parametrize("field", ["color", "plate_number"])
+def test_correcting_an_issued_franchise_keeps_the_original_as_printed(
+    client: TestClient,
+    staff_token_headers: Headers,
+    street_id: int,
+    association_id: int,
+    field: str,
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    data = _franchise(association_id)
+    first = _issue(
+        client,
+        staff_token_headers,
+        _franchise_draft(client, staff_token_headers, res["id"], data)["id"],
+    )
+    new_value = f"FIX{random_lower_string()[:6].upper()}"
+    draft = client.post(
+        f"{ISS}/{first['id']}/correct",
+        headers=staff_token_headers,
+        json={"reason": "Typing mistake"},
+    ).json()
+    changed = client.patch(
+        f"{ISS}/{draft['id']}",
+        headers=staff_token_headers,
+        json={"franchise": {**data, field: new_value}, "payment": _receipt()},
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["franchise"][field] == new_value
+
+    def shown(issuance_id: str) -> str:
+        r = client.get(f"{ISS}/{issuance_id}", headers=staff_token_headers)
+        return r.json()["franchise"][field]
+
+    # Saving the draft changes nothing on the issued document.
+    assert shown(first["id"]) == data[field]
+    corrected = _issue(client, staff_token_headers, draft["id"])
+    assert corrected["franchise"][field] == new_value
+    assert corrected["franchise"]["tricycle_id"] == first["franchise"]["tricycle_id"]
+    assert shown(first["id"]) == data[field]
+    # The corrected details are now the tricycle's own, so a renewal accepts them.
+    _franchise_draft(client, staff_token_headers, res["id"], {**data, field: new_value})
+
+
 def test_plate_and_motor_of_different_tricycles_conflict(
     client: TestClient,
     staff_token_headers: Headers,

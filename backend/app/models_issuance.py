@@ -17,7 +17,7 @@ Rules that shape the tables:
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import StringConstraints, field_validator, model_validator
 from sqlalchemy import (
@@ -29,6 +29,7 @@ from sqlalchemy import (
     SmallInteger,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.core.dates import receipt_date, today_manila
@@ -391,6 +392,11 @@ class IssuanceFranchise(SQLModel, table=True):
         foreign_key="issuances.id", primary_key=True, ondelete="CASCADE"
     )
     tricycle_id: int = Field(foreign_key="tricycles.id", ondelete="RESTRICT")
+    # The vehicle details this document shows when they differ from the shared
+    # tricycle row (a correction, or a document issued before one). Else NULL.
+    vehicle: dict[str, Any] | None = Field(
+        default=None, sa_column=Column(JSONB(none_as_null=True))
+    )
 
 
 class IssuanceAssistance(SQLModel, table=True):

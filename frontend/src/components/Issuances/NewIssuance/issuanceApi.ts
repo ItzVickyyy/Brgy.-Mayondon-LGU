@@ -672,7 +672,9 @@ function toMockIssuance(issuance: IssuancePublic): MockIssuance {
     case "FRANCHISE_CLEARANCE":
       details = {
         type: code,
-        tricycleId: franchise ? String(franchise.tricycle_id) : undefined,
+        // The issuance id: two documents of one tricycle can show different
+        // details after a correction, so the vehicle is read per document.
+        tricycleId: franchise ? issuance.id : undefined,
       }
       break
     case "UTILITY_CLEARANCE":
@@ -1062,9 +1064,8 @@ export const issuanceApi = {
     }
   },
 
-  /** A franchise is read from the issuance itself; the tricycle id is the API's number. */
-  async getTricycle(id?: string) {
-    const issuanceId = id ? tricycleIssuance.get(id) : undefined
+  /** A franchise is read from the issuance itself (`tricycleId` holds its id). */
+  async getTricycle(issuanceId?: string) {
     if (!issuanceId) return undefined
     const data = await loadLookups()
     const response = await IssuancesService.getIssuance({
@@ -1203,7 +1204,6 @@ export const issuanceApi = {
 }
 
 const purposeLabels = new Map<number, string>()
-const tricycleIssuance = new Map<string, string>()
 
 /** The body of the issue call: only what was asked for, nothing at all when empty. */
 function issueBody(purposeName: string | undefined, confirmDuplicate: boolean) {
@@ -1225,8 +1225,5 @@ async function finish(issuance: IssuancePublic): Promise<MockIssuance> {
   const data = await loadLookups()
   for (const purpose of data.purposes)
     purposeLabels.set(purpose.id, purpose.name)
-  if (issuance.franchise) {
-    tricycleIssuance.set(String(issuance.franchise.tricycle_id), issuance.id)
-  }
   return toMockIssuance(issuance)
 }
