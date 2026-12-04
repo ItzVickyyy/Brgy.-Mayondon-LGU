@@ -199,6 +199,30 @@ function Get-ErrorCode($err) {
     return 0
 }
 
+# The approved commit WITHOUT the GitHub API (patch 416, decision 159). The API allows 60 requests per
+# hour for every anonymous address and answers 403 after that; an office or home connection shared with
+# other people can use them all, and the look every 15 minutes then fails for the rest of the hour. The
+# plain Git address of the repository ("info/refs", the page `git ls-remote` reads) lists every branch
+# with its commit and is not part of that limit. Result: ok (Sha is set), missing (GitHub answered but
+# the branch is not there) or error (anything else; the caller then asks the API as before).
+function Get-BranchCommit {
+    $none = @{ Result = "error"; Sha = "" }
+    try {
+        $answer = Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/info/refs?service=git-upload-pack" -Headers @{ "User-Agent" = "Mayondon-AutoUpdate" } -TimeoutSec 30
+        $text = $answer.Content
+        if ($text -is [byte[]]) { $text = [Text.Encoding]::ASCII.GetString($text) }
+        $text = [string]$text
+        if ($text -notmatch "# service=git-upload-pack") { return $none }
+        # Each line starts with four hex digits (its length) right before the commit: the 40 characters
+        # in front of the space are the commit.
+        $found = [regex]::Match($text, "([0-9a-f]{40}) refs/heads/" + [regex]::Escape($Ref) + "(?![\w./-])")
+        if ($found.Success) { return @{ Result = "ok"; Sha = $found.Groups[1].Value } }
+        return @{ Result = "missing"; Sha = "" }
+    } catch {
+        return $none
+    }
+}
+
 try {
     # ------------------------------------------------------------ safe to run here?
     if (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) {
@@ -215,15 +239,22 @@ try {
     # ------------------------------------------------ which commit is approved?
     $headers = @{ "User-Agent" = "Mayondon-AutoUpdate"; "Accept" = "application/vnd.github+json" }
     $target = ""
-    try {
-        $info = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/commits/$Ref" -Headers $headers -TimeoutSec 30
-        $target = [string]$info.sha
-    } catch {
-        $http = Get-ErrorCode $_
-        if ($http -eq 404 -or $http -eq 422) {
-            Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
+    $branch = Get-BranchCommit
+    if ($branch.Result -eq "ok") {
+        $target = $branch.Sha
+    } elseif ($branch.Result -eq "missing") {
+        Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
+    } else {
+        try {
+            $info = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/commits/$Ref" -Headers $headers -TimeoutSec 30
+            $target = [string]$info.sha
+        } catch {
+            $http = Get-ErrorCode $_
+            if ($http -eq 404 -or $http -eq 422) {
+                Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
+            }
+            Finish "skipped" $true "GitHub could not be reached ($($_.Exception.Message)); will try again at the next update time."
         }
-        Finish "skipped" $true "GitHub could not be reached ($($_.Exception.Message)); will try again at the next update time."
     }
     if ($target -notmatch "^[0-9a-f]{40}$") { Finish "skipped" $true "GitHub gave an answer that was not understood; nothing was changed." }
     $short = $target.Substring(0, 7)
@@ -253,7 +284,16 @@ try {
         Finish "skipped" $false "Version $short failed on this computer before and was not tried again. Waiting for a newer approved version, or ask the developers." $target
     }
 
-    # Never go backwards or sideways (for example after a force-push of the branch).
+    $from = if ($installed) { $installed.Substring(0, 7) } else { "unknown" }
+    if ($CheckOnly) {
+        Finish "would_update" $true "Would update from $from to $short (nothing was changed)." $target
+    }
+    if (-not $Now -and -not (Test-NightWindow)) {
+        Finish "waiting_for_night" $true "Version $short is ready (installed: $from). It is installed at the update times ($NightFrom, each for $NightHours hours), or when an administrator presses Update in the program." $target
+    }
+
+    # Never go backwards or sideways (for example after a force-push of the branch). Asked only now,
+    # just before a real install, so the looks every 15 minutes need no API request (patch 416).
     if ($installed) {
         try {
             $cmp = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/compare/$installed...$target" -Headers $headers -TimeoutSec 30
@@ -269,14 +309,6 @@ try {
             # A network hiccup must not mark the version as failed for good: try again tomorrow.
             Finish "skipped" $true "GitHub could not be reached to compare versions ($($_.Exception.Message)); nothing was changed, will try again at the next update time."
         }
-    }
-
-    $from = if ($installed) { $installed.Substring(0, 7) } else { "unknown" }
-    if ($CheckOnly) {
-        Finish "would_update" $true "Would update from $from to $short (nothing was changed)." $target
-    }
-    if (-not $Now -and -not (Test-NightWindow)) {
-        Finish "waiting_for_night" $true "Version $short is ready (installed: $from). It is installed at the update times ($NightFrom, each for $NightHours hours), or when an administrator presses Update in the program." $target
     }
 
     # --------------------------------------------------------------- download

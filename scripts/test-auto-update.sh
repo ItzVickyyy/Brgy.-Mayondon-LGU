@@ -6,7 +6,8 @@
 # when the database changed), already installed, a version that failed before, and
 # -CheckOnly, the night-only rule (a run in the daytime only records that a version is waiting;
 # -Now installs at any hour and uses up the Update button's request file) and
-# update-watcher.ps1 (one pass: request, night, check). Run from anywhere inside the clone:  bash scripts/test-auto-update.sh
+# update-watcher.ps1 (one pass: request, night, check) and, since patch 416, that a look at GitHub uses the
+# plain Git address and makes no API request. Run from anywhere inside the clone:  bash scripts/test-auto-update.sh
 # Exit code 0 = good, 1 = problem. Takes about a minute.
 set -eu
 root=$(git rev-parse --show-toplevel)
@@ -38,13 +39,26 @@ with zipfile.ZipFile(os.path.join(tmp, "release.zip"), "w") as z:
     z.writestr("repo-" + new + "/frontend/build-info.json", '{"commit":"' + new[:7] + '","full":"' + new + '"}')
 PY
 cat > "$tmp/server.py" <<'PY'
-import http.server, json, sys
+import http.server, json, os, sys
 tmp, old, new, repo = sys.argv[1:5]
+def pkt(t): return ("%04x" % (len(t) + 4) + t).encode()
+def adv(branches):
+    # what GitHub's plain Git address (info/refs) lists: HEAD and the branches, with their commits
+    body = b"001e# service=git-upload-pack\n0000" + pkt(new + " HEAD\0multi_ack thin-pack\n")
+    for b in branches: body += pkt(new + " refs/heads/" + b + "\n")
+    return body + b"0000"
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         p = self.path
-        if p == f"/repos/{repo}/commits/Production": body, kind = json.dumps({"sha": new}).encode(), "application/json"
+        open(f"{tmp}/requests.log", "a").write(p + "\n")
+        if p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-on"):
+            body, kind = adv(["Production", "master"]), "application/x-git-upload-pack-advertisement"
+        elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-nobranch"):
+            body, kind = adv(["master"]), "application/x-git-upload-pack-advertisement"
+        elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-garbage"):
+            body, kind = b"<html>not a Git answer</html>", "text/html"
+        elif p == f"/repos/{repo}/commits/Production": body, kind = json.dumps({"sha": new}).encode(), "application/json"
         elif p.startswith(f"/repos/{repo}/compare/"): body, kind = json.dumps({"status": "ahead"}).encode(), "application/json"
         elif p == f"/{repo}/archive/{new}.zip": body, kind = open(f"{tmp}/release.zip", "rb").read(), "application/zip"
         else: self.send_response(404); self.end_headers(); return
@@ -288,6 +302,36 @@ REQUEST=1 watch $OLD --
 [ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the request install ran to the end" $a
 [ "$(cat "$tmp/app/.installed-commit")" = "$NEW" ] && a=ok || a=bad; check "and the new commit is recorded" $a
 grep -q "error:" "$tmp/app/backups/update-watcher.log" && a=bad || a=ok; check "the watcher log has no error line" $a
+
+echo "-- patch 416: the look at GitHub uses the plain Git address, not the rate-limited API"
+touch "$tmp/refs-on"
+rm -f "$tmp/requests.log"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && a=ok || a=bad; check "a look finds the new version (state available)" $a
+grep -q "info/refs" "$tmp/requests.log" && a=ok || a=bad; check "it asked the Git address" $a
+grep -q "/repos/" "$tmp/requests.log" && a=bad || a=ok; check "it made no API request at all (no commits, no compare)" $a
+rm -f "$tmp/requests.log"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 --
+[ "$(result)" = waiting_for_night ] && a=ok || a=bad; check "a daytime run only records the waiting version" $a
+grep -q "/repos/" "$tmp/requests.log" && a=bad || a=ok; check "and made no API request" $a
+rm -f "$tmp/requests.log"
+run $NEW A=1 --
+[ "$(result)" = up_to_date ] && a=ok || a=bad; check "an installed version is up_to_date" $a
+grep -q "/repos/" "$tmp/requests.log" && a=bad || a=ok; check "and made no API request" $a
+rm -f "$tmp/requests.log"
+run $OLD A=1 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "a real install still works" $a
+grep -q "/repos/$REPO/compare/" "$tmp/requests.log" && a=ok || a=bad; check "the comparison (never go backwards) is asked just before the install" $a
+grep -q "/repos/$REPO/commits/" "$tmp/requests.log" && a=bad || a=ok; check "the commit itself was not asked from the API" $a
+rm -f "$tmp/refs-on"; touch "$tmp/refs-nobranch"
+run $OLD A=1 --
+[ "$(result)" = no_release ] && a=ok || a=bad; check "an answer without the branch is no_release" $a
+rm -f "$tmp/refs-nobranch"; touch "$tmp/refs-garbage"
+rm -f "$tmp/requests.log"
+run $OLD A=1 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "an answer that is not Git's falls back to the API and still updates" $a
+grep -q "/repos/$REPO/commits/" "$tmp/requests.log" && a=ok || a=bad; check "the fallback asked the API" $a
+rm -f "$tmp/refs-garbage"
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail
