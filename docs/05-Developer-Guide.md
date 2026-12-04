@@ -21,7 +21,17 @@ How the team works: where to start, branching and releases, reviews, testing, da
 
 **Feature workflow:** check the task against client-approved requirements → start from the latest `master` → implement the smallest complete change with tests and docs → run the checks → open a PR (what, why, how tested, known limits) → a teammate reviews (never approve your own PR) → fix feedback, wait for CI, merge → resolve conflicts deliberately and re-run affected checks.
 
-**Release workflow:** confirm `master` matches client-approved requirements → run the full checks → move `Production` forward only (fast-forward, e.g. `git push origin master:Production`) → note the commit hash in the release record and be available that day. Avoid a migration in an update the office installs by itself at noon: a migration cannot be rolled back automatically. A branch named `Production` proves nothing is deployed; the first automatic update on a computer without `.installed-commit` reinstalls the approved version even if identical, so test a real second update ([08](08-Host-Checks-and-Testing.md) section H check n).
+**Release workflow** (only when the owner asks for a release):
+
+1. Confirm `master` matches client-approved requirements, run the full checks and, where possible, install that commit on a test computer.
+2. Commit a release patch: move every line of `unreleased` in `frontend/src/config/releases.json` into a new entry (version, date, headline) and set the same version in `frontend/package.json` and `bun.lock`.
+3. `git fetch origin`, then `powershell -ExecutionPolicy Bypass -File .\scripts\check-release.ps1`. Go on only at "ready to release".
+4. If it warns about the database: choose a time when someone can watch, and press **Back up now** on the office computer first. A migration cannot be rolled back automatically, so do not let the 1 AM window install it.
+5. Move `Production` forward only: `git push origin master:Production`. Never force-push. Note the commit hash.
+6. Watch the install (an update window or the **Update** button), then run `Check-Mayondon.cmd` and look at the footer **Version**.
+7. If the release changed `register-update-task.ps1` or `update-watcher.ps1`, run `register-update-task.ps1` once on that computer.
+
+A branch named `Production` proves nothing is deployed ([08](08-Host-Checks-and-Testing.md) section H check n).
 
 **GitHub ruleset for `Production`** (re-created Nov 29, 2026): Active, with "Restrict deletions" and "Block force pushes" ticked. Do **not** tick "Require a pull request" or "Restrict updates" while the owner releases with the push above. Keep the GitHub accounts of everyone who may push to `Production` on two-factor.
 

@@ -40,6 +40,7 @@ frontend/** text eol=lf
 /scripts/*.ps1 -export-ignore
 /scripts/dev-db.ps1 export-ignore
 /scripts/test-backup-restore.ps1 export-ignore
+/scripts/check-release.ps1 export-ignore
 
 # Backend: the app, migrations and the container entry point
 /backend/Dockerfile -export-ignore

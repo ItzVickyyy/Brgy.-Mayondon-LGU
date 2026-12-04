@@ -8,6 +8,7 @@
 #   3. scripts/ensure-data-key.ps1 (patch 213): adds the key once, keeps CRLF, never changes an
 #      existing key and never prints it.
 #   4-5. enable-https.ps1 (patches 220, 238); 6. status.ps1 watcher lines (patch 414).
+#   7. check-release.ps1 (patch 423) against a throw-away Git project.
 # Run from anywhere inside the clone:  bash scripts/test-office-scripts.sh
 # Exit code 0 = good, 1 = problem.
 set -eu
@@ -195,6 +196,43 @@ check "status.ps1: a failed state is a PROBLEM" $a
 out=$(statuscase 0.2 available 7 Running)
 echo "$out" | grep -q "OK       Last look at GitHub.*newer version is ready.*17:00, 01:00, 09:00" && a=ok || a=bad
 check "status.ps1: an available version names the update times" $a
+
+# --- 7. check-release.ps1
+rel="$tmp/rel"
+git init -q "$rel"
+mkdir -p "$rel/frontend/src/config" "$rel/backend/app/alembic/versions"
+g() { git -C "$rel" -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false "$@"; }
+# write_release <notes version> <package version> <unreleased JSON> <program text>
+write_release() {
+  printf '{"unreleased":%s,"releases":[{"version":"%s"}]}\n' "$3" "$1" > "$rel/frontend/src/config/releases.json"
+  printf '{"version":"%s"}\n' "$2" > "$rel/frontend/package.json"
+  printf '{ "workspaces": {\n "frontend": {\n  "name": "frontend",\n  "version": "%s"\n } } }\n' "$2" > "$rel/bun.lock"
+  echo "$4" > "$rel/frontend/src/app.txt"
+  g add -A; g commit -qm "$4"
+}
+relcheck() { (cd "$rel" && pwsh -NoProfile -File "$root/scripts/check-release.ps1" -Base released 2>&1); }
+write_release 1.5.0 1.5.0 '[]' first
+g branch released
+out=$(relcheck) && a=ok || a=bad
+check "check-release.ps1: nothing changed is ready" $a
+write_release 1.6.0 1.6.0 '[]' second
+echo x > "$rel/backend/app/alembic/versions/abc_new.py"; g add -A; g commit -qm migration
+out=$(relcheck) && a=ok || a=bad
+echo "$out" | grep -q "CHANGES THE DATABASE" || a=bad
+check "check-release.ps1: a higher version is ready and a migration is warned about" $a
+write_release 1.5.0 1.5.0 '[]' third
+out=$(relcheck) && a=bad || a=ok
+echo "$out" | grep -q "not higher than the released 1.5.0" || a=bad
+check "check-release.ps1: a changed program needs a higher version" $a
+write_release 1.7.0 1.6.0 '[{"text":"waiting"}]' fourth
+out=$(relcheck) && a=bad || a=ok
+echo "$out" | grep -q "Versions differ" || a=bad
+echo "$out" | grep -q "1 note(s) still in 'unreleased'" || a=bad
+check "check-release.ps1: differing versions and waiting notes are refused" $a
+g branch -f released HEAD; g reset -q --hard HEAD~1
+out=$(relcheck) && a=bad || a=ok
+echo "$out" | grep -q "is not part of HEAD" || a=bad
+check "check-release.ps1: a release branch that is ahead is refused" $a
 
 [ $fail = 0 ] && echo "Office scripts OK." || echo "Office scripts have problems."
 exit $fail
