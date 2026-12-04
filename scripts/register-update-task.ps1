@@ -1,6 +1,6 @@
 # Register (or remove) the Windows Task Scheduler task "Mayondon Auto Update" (docs/08 section H).
 # The task starts update-watcher.ps1 when this Windows user signs in; the watcher keeps running,
-# hidden, and
+# without a window (and is started again within 5 minutes if it stops), and
 #   - installs the approved version only inside the update windows: three times a day, 5 PM,
 #     1 AM and 9 AM (from each time in -Time, for 3 hours),
 #   - looks for a new version every 15 minutes and tells the program (its notification then
@@ -76,17 +76,30 @@ if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "auto-update.ps1") -Pa
 $userName = "$env:USERDOMAIN\$env:USERNAME"
 $nightFrom = $normalised -join ","
 $arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Repo `"$Repo`" -Ref `"$Ref`" -NightFrom `"$nightFrom`""
-$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $repoRoot
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $userName
-# The watcher never ends on its own, so there is no time limit; if it stops it is started again.
+# Windows 11 (Windows Terminal as the default console) shows a window even with -WindowStyle Hidden,
+# and closing that window ended the watcher (patch 418). "conhost.exe --headless" runs it without one.
+$conhost = Join-Path $env:SystemRoot "System32\conhost.exe"
+$action = New-ScheduledTaskAction -Execute $conhost -Argument "--headless powershell.exe $arguments" -WorkingDirectory $repoRoot
+# At sign-in, and every 5 minutes: a watcher that was closed or has crashed is started again.
+# While one is running the extra starts are ignored (MultipleInstances IgnoreNew).
+$trigger = @(
+    (New-ScheduledTaskTrigger -AtLogOn -User $userName),
+    (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5))
+)
+# The watcher never ends on its own, so there is no time limit.
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 5) `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $principal = New-ScheduledTaskPrincipal -UserId $userName -LogonType Interactive
+# An older watcher that is still running keeps its old settings until it is stopped.
+if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+}
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
     -Principal $principal -Force | Out-Null
 
 Write-Host "Scheduled task '$TaskName' registered: starts when $userName signs in and keeps watching."
+Write-Host "It runs without a window; if it stops it starts again within 5 minutes."
 Write-Host "It installs the approved version of branch '$Ref' of $Repo only in the update windows (from $($normalised -join ', '); 3 hours each)."
 Write-Host "An administrator can also press Update in the program (the notification bell) at any hour."
 Write-Host "See what it would do now:  .\scripts\auto-update.ps1 -CheckOnly"
