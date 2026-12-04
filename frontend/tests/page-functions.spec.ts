@@ -168,8 +168,8 @@ test("Get help opens a small menu beside the button with Help and What's new", a
   await menu.getByRole("menuitem", { name: "What’s new" }).click()
   const dialog = page.getByRole("dialog", { name: "What’s new" })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByTestId("whats-new-list")).toContainText(
-    "Backup and Restore",
+  await expect(dialog.getByTestId("whats-new-current")).toContainText(
+    "You are on this version",
   )
   await page.keyboard.press("Escape")
 

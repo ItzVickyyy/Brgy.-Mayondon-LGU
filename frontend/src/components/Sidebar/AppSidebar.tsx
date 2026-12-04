@@ -15,9 +15,10 @@ import {
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { HelpDialog, WhatsNewDialog } from "@/components/Common/InfoDialogs"
+import { HelpDialog } from "@/components/Common/InfoDialogs"
 import { Logo } from "@/components/Common/Logo"
 import { SidebarBackdrop } from "@/components/Common/SidebarBackdrop"
+import { WhatsNewDialog } from "@/components/Common/WhatsNewDialog"
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -7,9 +7,10 @@ import {
   TermsDialog,
   VersionDialog,
 } from "@/components/Common/InfoDialogs"
+import { WhatsNewDialog } from "@/components/Common/WhatsNewDialog"
 import { SITE } from "@/config/site"
 
-type Popup = "version" | "devNote" | "terms" | "privacy" | null
+type Popup = "version" | "whatsNew" | "devNote" | "terms" | "privacy" | null
 
 const linkClass =
   "rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -110,6 +111,14 @@ export function Footer({ variant = "default" }: FooterProps) {
           <button
             type="button"
             className={linkClass}
+            data-testid="footer-whats-new"
+            onClick={() => setPopup("whatsNew")}
+          >
+            {t("userMenu.whatsNew")}
+          </button>
+          <button
+            type="button"
+            className={linkClass}
             onClick={() => setPopup("devNote")}
           >
             {t("footer.devNote")}
@@ -131,6 +140,7 @@ export function Footer({ variant = "default" }: FooterProps) {
         </nav>
       </div>
       {dialogs}
+      <WhatsNewDialog open={popup === "whatsNew"} onOpenChange={close} />
     </footer>
   )
 }

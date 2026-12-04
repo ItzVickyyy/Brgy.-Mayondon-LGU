@@ -31,6 +31,28 @@
     "utilizationCert": "Utilization Cert.",
     "logout": "Logout"
   },
+  "whatsNew": {
+    "current": "You are on this version",
+    "search": "Search the release notes",
+    "noMatch": "No release notes match your search.",
+    "nothingForYou": "No changes for your account in this version.",
+    "kinds": {
+      "new": "New",
+      "improved": "Improved",
+      "fixed": "Fixed"
+    },
+    "areas": {
+      "issuances": "Issuances",
+      "records": "Records",
+      "printing": "Printing",
+      "reports": "Reports",
+      "accounts": "Accounts",
+      "updates": "Updates",
+      "backup": "Backup",
+      "activity": "Activity Log",
+      "screens": "Screens"
+    }
+  },
   "utilization": {
     "printFailed": "Could not record the print",
     "loadFailed": "Could not load the figures"

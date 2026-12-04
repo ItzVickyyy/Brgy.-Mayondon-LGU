@@ -31,6 +31,28 @@
     "utilizationCert": "Sertipiko ng Paggamit",
     "logout": "Mag-logout"
   },
+  "whatsNew": {
+    "current": "Ito ang bersyong gamit mo",
+    "search": "Maghanap sa mga tala",
+    "noMatch": "Walang talang tumutugma sa hinanap mo.",
+    "nothingForYou": "Walang pagbabago para sa account mo sa bersyong ito.",
+    "kinds": {
+      "new": "Bago",
+      "improved": "Pinahusay",
+      "fixed": "Inayos"
+    },
+    "areas": {
+      "issuances": "Mga Dokumento",
+      "records": "Mga Rekord",
+      "printing": "Pag-print",
+      "reports": "Mga Ulat",
+      "accounts": "Mga Account",
+      "updates": "Mga Update",
+      "backup": "Backup",
+      "activity": "Activity Log",
+      "screens": "Mga Screen"
+    }
+  },
   "utilization": {
     "printFailed": "Hindi naitala ang pag-print",
     "loadFailed": "Hindi ma-load ang mga bilang"

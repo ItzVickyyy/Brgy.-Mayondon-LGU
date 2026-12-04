@@ -1,0 +1,384 @@
+{
+  "unreleased": [
+    {
+      "kind": "new",
+      "area": "screens",
+      "text": "What’s new now lists releases with a version number and date, can be searched, and opens from the footer too.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "issuances",
+      "text": "A Franchise Clearance that was already issued can now be corrected, including its vehicle details.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "screens",
+      "text": "The notification message beside the bell no longer sits in the wrong place when there is no Update button.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "updates",
+      "text": "The update checker now runs without a window, starts again by itself if it stops, and only one copy runs. This takes effect on a computer after the update task is set up there again.",
+      "audience": "admin"
+    }
+  ],
+  "releases": [
+    {
+      "version": "1.5.0",
+      "date": "2026-12-04",
+      "headline": "Update button in the top bar",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "updates",
+          "text": "An Update button appears beside the bell when a new version is ready or being installed.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "The system looks for a new version every 15 minutes.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "The Certificate of Indigency now prints “Requested by”.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "screens",
+          "text": "On phones and tablets, the Issuance History heading and the selected-rows bar stay inside the screen.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "updates",
+          "text": "Looking for a new version no longer stops when too many requests have gone to GitHub from the same internet connection.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "Check-Mayondon shows the installed version, whether the update checker is running and when it last looked for a new version.",
+          "audience": "admin"
+        }
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-03",
+      "headline": "Easier issuing, voiding and signing in",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "issuances",
+          "text": "A “To follow” box for a payment whose official receipt number is not yet known. Correct the document later to enter the number.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "printing",
+          "text": "History can print the Documentary Stamp alone on documents that have a stamp box.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "issuances",
+          "text": "Tick several documents in History to archive or void them together, with one reason.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "A voided document is moved to the archive automatically.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "Pending documents are listed first in Issuance History until you sort by a column.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "The office on the Certificate of Indigency is optional, and a free document prints N/A as its date of payment.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "New resident photos are square.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "records",
+          "text": "Staff can now record a death. Only an administrator can correct or void it.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "accounts",
+          "text": "The sign-in page has a “Remember password” box. It keeps the password only until the end of that day.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "accounts",
+          "text": "Staff now see the reminders for recovery questions and two-factor sign-in in the bell.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "Staff can now press Update.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "printing",
+          "text": "The top of a printed document shows only the document ID.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "The pre-printed Jobseeker Certification no longer prints the witness when printing data only.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "reports",
+          "text": "The Certificate of Utilization counts clients served as the number of documents issued.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "updates",
+          "text": "The system no longer reports “up to date” after an update that did not finish.",
+          "audience": "all"
+        }
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-12-02",
+      "headline": "Simpler sign-in, payment dates and photos",
+      "changes": [
+        {
+          "kind": "improved",
+          "area": "accounts",
+          "text": "Passwords need at least 8 characters, and the first sign-in goes straight into the system after the new password is saved.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "accounts",
+          "text": "A strength indicator shows while you type a new password.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "accounts",
+          "text": "After an automatic sign-out, the sign-in page shows a message explaining why.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "After 1:00 PM on a Wednesday the payment date is filled in as Thursday, and on a Friday as Monday. You can still change it.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "issuances",
+          "text": "The camera can zoom and flip, and an uploaded photo can be cropped.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "issuances",
+          "text": "Removing the photo background works again.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "Staff can now archive, restore and void documents.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "Updates are installed at three times of day: 5 PM, 1 AM and 9 AM.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "Certificate of Indigency: the sector, purpose and addressed-to lines are the same size as the rest.",
+          "audience": "all"
+        }
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-01",
+      "headline": "Printing on the pre-printed paper",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "printing",
+          "text": "Printing setup can move each printed line, the photo and the stamp box on its own.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "printing",
+          "text": "Lines on the Barangay Clearance, Franchise Clearance, Utility Clearance, Indigency and Assistance Certification were moved to match the pre-printed paper.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "The wording of the Certificate of Residency can be typed and changed for each person.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "printing",
+          "text": "The Certificate of Residency follows the new form and the barangay’s Word layout.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "printing",
+          "text": "The First-Time Jobseeker Certification can be printed on the pre-printed paper, and you choose which pages to print.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "First-Time Jobseeker asks for the resident’s photo again.",
+          "audience": "all"
+        }
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-11-28",
+      "headline": "Franchise and Jobseeker printing",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "issuances",
+          "text": "First-Time Jobseeker has a box for the witness’s designation.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "printing",
+          "text": "A free Franchise Clearance or Utility Clearance prints FOC on the receipt line.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "Franchise Clearance lines now follow the form.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "The First-Time Jobseeker applicant sheet prints the resident’s photo, and its names, dates and witness lines are better placed.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "issuances",
+          "text": "“Certified by” is kept when a draft is reopened or the document type is changed.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "Click a pop-up message to close it.",
+          "audience": "all"
+        }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-11-27",
+      "headline": "Deceased residents, sortable tables and safer restore",
+      "changes": [
+        {
+          "kind": "new",
+          "area": "records",
+          "text": "Records Management has a Deceased tab. A death is recorded from a resident’s profile or row menu, with the date as far as it is known and whether it was reported or verified.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "records",
+          "text": "A deceased resident is no longer counted and cannot be given new documents.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "screens",
+          "text": "Click a column heading to sort a table; click again to reverse, and a third time to go back.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "Tick rows to export, print or count them. The number of ticked rows shows in the top bar.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "records",
+          "text": "Names, birthdates and phone numbers are checked more carefully when a resident is saved.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "activity",
+          "text": "Each Activity Log entry reads in labelled lines, and a corrected document shows as Document Edited and Voided.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "accounts",
+          "text": "Passwords are changed every 90 days; a reminder screen appears when it is time.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "reports",
+          "text": "Management Reports has a Deaths report.",
+          "audience": "admin"
+        },
+        {
+          "kind": "improved",
+          "area": "backup",
+          "text": "Restore asks for its confirmation in a pop-up, and several backup files can be verified at once.",
+          "audience": "admin"
+        },
+        {
+          "kind": "improved",
+          "area": "records",
+          "text": "Importing a masterlist refuses disguised or risky files.",
+          "audience": "admin"
+        }
+      ]
+    }
+  ]
+}
