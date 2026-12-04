@@ -10,6 +10,7 @@ import { useMfaStatus } from "@/components/TwoFactor/useMfaStatus"
 import { useUpdateStatus } from "@/components/Updates/useUpdateStatus"
 import useAuth from "@/hooks/useAuth"
 import { useDeferredStart } from "@/hooks/useDeferredStart"
+import { useUnseenReleases } from "@/hooks/useUnseenReleases"
 import { isSystemAdministrator } from "@/lib/access"
 
 /**
@@ -30,6 +31,7 @@ export type SetupReminder = {
     | "dataKey"
     | "secondAdmin"
     | "backupStale"
+    | "whatsNew"
   testId: string
   severity: ReminderSeverity
   /** A short heading (only when the text below is a longer instruction). */
@@ -126,6 +128,7 @@ export function snoozeHttpReminder(userId: string, now = Date.now()): void {
  * - Health-condition key (patch 214): System Administrator only. Red when saved values cannot be
  *   opened with the key on this computer, amber when no key is set (they are stored as plain
  *   text). No "remind me later": it is fixed once, on the server computer.
+ * - New release notes (patch 422): everyone, blue, until What's new is opened.
  * Severity: the missing backup tool, and two-factor for someone asked, are urgent (red);
  * recovery questions and optional two-factor are soon (amber).
  */
@@ -149,6 +152,7 @@ export function useSetupReminders(): SetupReminder[] {
   // Staff may press Update too (patch 400, permission `system.update`), so everyone signed in reads the update status.
   const update = useUpdateStatus(Boolean(user) && ready)
   const protection = useDataProtection(adminReady)
+  const unseen = useUnseenReleases()
   // Re-read the "remind me later" time when the dialog sets it.
   const [, setSnoozeTick] = useState(0)
   useEffect(() => {
@@ -298,6 +302,19 @@ export function useSetupReminders(): SetupReminder[] {
       teaser: t("notifications.teaser.secondAdmin"),
       action: t("security.secondAdmin.action"),
       to: "/admin",
+    })
+  }
+
+  // Everyone, until What's new is opened (from here, the footer or Get help).
+  if (ready && unseen.length > 0) {
+    reminders.push({
+      id: "whatsNew",
+      testId: "whats-new-reminder",
+      severity: "optional",
+      title: t("whatsNew.reminder.title"),
+      text: t("whatsNew.reminder.text"),
+      teaser: t("notifications.teaser.whatsNew"),
+      action: t("whatsNew.reminder.action"),
     })
   }
 

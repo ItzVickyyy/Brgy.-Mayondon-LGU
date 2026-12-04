@@ -24,6 +24,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { type NotificationItem, NotificationsService } from "@/client"
+import { WhatsNewDialog } from "@/components/Common/WhatsNewDialog"
 import { DataKeyDialog } from "@/components/Security/DataKeyDialog"
 import { PlainHttpDialog } from "@/components/Security/PlainHttpDialog"
 import { useDataProtection } from "@/components/Security/useDataProtection"
@@ -352,6 +353,7 @@ export function NotificationBell({ ownerId }: { ownerId: string }) {
   const [updateOpen, setUpdateOpen] = useState(false)
   const [httpOpen, setHttpOpen] = useState(false)
   const [dataKeyOpen, setDataKeyOpen] = useState(false)
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const { user: signedIn } = useAuth()
   // The bubble sits beside the bell; it drops below it only while the Update button is there.
   const updateButtonShown = useUpdateButtonState(
@@ -395,6 +397,7 @@ export function NotificationBell({ ownerId }: { ownerId: string }) {
       else if (id === "update") setUpdateOpen(true)
       else if (id === "plainHttp") setHttpOpen(true)
       else if (id === "dataKey") setDataKeyOpen(true)
+      else if (id === "whatsNew") setWhatsNewOpen(true)
       else setTwoFactorOpen(true)
     }, 80)
   }
@@ -604,6 +607,7 @@ export function NotificationBell({ ownerId }: { ownerId: string }) {
         open={twoFactorOpen}
         onOpenChange={setTwoFactorOpen}
       />
+      <WhatsNewDialog open={whatsNewOpen} onOpenChange={setWhatsNewOpen} />
       {/* Always mounted, like the two above: the reminder disappears the moment the update
         starts, but the dialog must stay open to follow it. */}
       <UpdateDialog open={updateOpen} onOpenChange={setUpdateOpen} />

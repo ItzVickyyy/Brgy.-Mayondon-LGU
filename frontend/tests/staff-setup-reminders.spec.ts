@@ -48,6 +48,11 @@ async function mockApi(
     localStorage.setItem("access_token", "test-token")
     localStorage.setItem("app-language", "en")
     localStorage.setItem("vite-ui-theme", "light")
+    // Release notes already read, so only the two setup reminders are counted.
+    localStorage.setItem(
+      "release-seen:22222222-0000-0000-0000-000000000002",
+      "999.0.0",
+    )
     // An old "Not now" from before patch 402 must not hide the reminder.
     localStorage.setItem(
       "sq-banner-dismissed:22222222-0000-0000-0000-000000000002",

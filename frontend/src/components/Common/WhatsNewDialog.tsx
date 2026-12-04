@@ -1,5 +1,5 @@
 import { ChevronDown, Sparkles } from "lucide-react"
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { InfoDialog } from "@/components/Common/InfoDialogs"
@@ -12,8 +12,10 @@ import {
 } from "@/config/releases"
 import { SITE } from "@/config/site"
 import useAuth from "@/hooks/useAuth"
+import { useUnseenReleases } from "@/hooks/useUnseenReleases"
 import { isSystemAdministrator } from "@/lib/access"
 import { formatLocaleDate } from "@/lib/locale"
+import { markReleaseSeen } from "@/lib/releaseSeen"
 import { cn } from "@/lib/utils"
 
 const kindClass: Record<ChangeKind, string> = {
@@ -67,14 +69,29 @@ function Changes({ release }: { release: Release }) {
   )
 }
 
+function UnseenLabel() {
+  const { t } = useTranslation()
+  return (
+    <span
+      data-testid="whats-new-unseen"
+      className="inline-block rounded-sm bg-brand/15 px-1.5 py-0.5 text-[11px] font-semibold text-foreground"
+    >
+      {t("whatsNew.unseen")}
+    </span>
+  )
+}
+
 function OlderRelease({
   release,
   forceOpen,
+  unseen,
 }: {
   release: Release
   forceOpen: boolean
+  unseen: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  // A release that is new to this person starts open; it can still be closed.
+  const [open, setOpen] = useState(unseen)
   const panel = useId()
   const shown = forceOpen || open
   return (
@@ -95,6 +112,7 @@ function OlderRelease({
             <span className="block text-xs text-muted-foreground">
               {release.version} · {longDate(release.date)}
             </span>
+            {unseen ? <UnseenLabel /> : null}
           </span>
           {forceOpen ? null : (
             <ChevronDown
@@ -149,6 +167,18 @@ export function WhatsNewDialog({
   const { user } = useAuth()
   const [query, setQuery] = useState("")
   const releases = releasesFor(isSystemAdministrator(user))
+  // Taken as the window opens: looking marks the notes as seen, but the labels stay.
+  const unseen = useUnseenReleases()
+  const [wasOpen, setWasOpen] = useState(false)
+  const [fresh, setFresh] = useState<string[]>([])
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setFresh(unseen.map((release) => release.version))
+  }
+  const userId = user?.id
+  useEffect(() => {
+    if (open && userId) markReleaseSeen(userId, __APP_VERSION__)
+  }, [open, userId])
   const searching = query.trim() !== ""
   const found = searching
     ? search(
@@ -197,6 +227,11 @@ export function WhatsNewDialog({
       }
     >
       <div className="space-y-5" data-testid="whats-new-list">
+        {fresh.length > 0 && !searching ? (
+          <p className="text-xs text-muted-foreground">
+            {t("whatsNew.unseenHint")}
+          </p>
+        ) : null}
         {current ? (
           <section
             className="rounded-lg border border-brand/40 p-4"
@@ -205,6 +240,7 @@ export function WhatsNewDialog({
             <p className="mb-1 text-xs font-medium text-brand">
               {t("whatsNew.current")}
             </p>
+            {fresh.includes(current.version) ? <UnseenLabel /> : null}
             <h3 className="text-base font-semibold" lang="en">
               {current.headline}
             </h3>
@@ -222,6 +258,7 @@ export function WhatsNewDialog({
                 key={release.version}
                 release={release}
                 forceOpen={searching}
+                unseen={fresh.includes(release.version)}
               />
             ))}
           </div>

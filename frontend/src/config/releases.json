@@ -3,6 +3,12 @@
     {
       "kind": "new",
       "area": "screens",
+      "text": "The bell and Get help now show when there are release notes you have not read.",
+      "audience": "all"
+    },
+    {
+      "kind": "new",
+      "area": "screens",
       "text": "What’s new now lists releases with a version number and date, can be searched, and opens from the footer too.",
       "audience": "all"
     },

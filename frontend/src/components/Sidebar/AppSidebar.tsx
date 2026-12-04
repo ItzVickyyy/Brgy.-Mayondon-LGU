@@ -12,7 +12,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { HelpDialog } from "@/components/Common/InfoDialogs"
@@ -36,6 +36,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { useDeferredStart } from "@/hooks/useDeferredStart"
+import { useUnseenReleases } from "@/hooks/useUnseenReleases"
 import { isSystemAdministrator } from "@/lib/access"
 import { type Item, Main, NAV_BUTTON_CLASS, NAV_LABEL_CLASS } from "./Main"
 
@@ -106,10 +108,21 @@ const items: NavigationItem[] = [
 // menu beside the button (Help, What's new). The pop-ups themselves are kept by
 // AppSidebar, outside the menu: on a phone the menu closes when an item is chosen, and a
 // pop-up inside it would close with it.
+function UnseenDot({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`size-2 shrink-0 rounded-full bg-red-500 ${className}`}
+    />
+  )
+}
+
 function HelpButton({
+  unseen,
   onHelp,
   onWhatsNew,
 }: {
+  unseen: boolean
   onHelp: () => void
   onWhatsNew: () => void
 }) {
@@ -133,6 +146,19 @@ function HelpButton({
             >
               <CircleHelp aria-hidden="true" />
               <span className={NAV_LABEL_CLASS}>{t("userMenu.getHelp")}</span>
+              {unseen ? (
+                <>
+                  <span
+                    data-testid="get-help-dot"
+                    className="absolute left-6 top-1.5 flex group-data-[collapsible=icon]:left-5 group-data-[collapsible=icon]:top-1"
+                  >
+                    <UnseenDot className="" />
+                  </span>
+                  <span className="sr-only">
+                    {t("whatsNew.reminder.title")}
+                  </span>
+                </>
+              ) : null}
               <ChevronRight
                 aria-hidden="true"
                 className="ml-auto size-4 opacity-60 group-data-[collapsible=icon]:hidden"
@@ -159,6 +185,7 @@ function HelpButton({
             >
               <Sparkles className="size-4" aria-hidden="true" />
               {t("userMenu.whatsNew")}
+              {unseen ? <UnseenDot className="ml-auto" /> : null}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -172,6 +199,13 @@ export function AppSidebar() {
   const { t } = useTranslation()
   const [helpOpen, setHelpOpen] = useState(false)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
+  const ready = useDeferredStart()
+  const unseen = useUnseenReleases()
+  // A release marked important opens by itself once; opening it marks it as seen.
+  const important = ready && unseen.some((release) => release.important)
+  useEffect(() => {
+    if (important) setWhatsNewOpen(true)
+  }, [important])
   const visibleItems: Item[] = items
     .filter((item) => !item.adminOnly || isSystemAdministrator(currentUser))
     .map(({ titleKey, sectionKey, ...item }) => ({
@@ -192,6 +226,7 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter className="relative border-t border-sidebar-border p-2">
           <HelpButton
+            unseen={unseen.length > 0}
             onHelp={() => setHelpOpen(true)}
             onWhatsNew={() => setWhatsNewOpen(true)}
           />

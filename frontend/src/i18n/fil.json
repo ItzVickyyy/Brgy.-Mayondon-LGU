@@ -51,6 +51,13 @@
       "backup": "Backup",
       "activity": "Activity Log",
       "screens": "Mga Screen"
+    },
+    "unseen": "Bago sa iyo",
+    "unseenHint": "Ang “Bago sa iyo” ay ang mga nagbago mula noong huli kang tumingin.",
+    "reminder": {
+      "title": "May bago sa system",
+      "text": "May mga tala ng pagbabago na hindi mo pa nababasa.",
+      "action": "Tingnan ang bago"
     }
   },
   "utilization": {
@@ -133,7 +140,8 @@
       "plainHttp": "Hindi protektado ang network",
       "dataKey": "Hindi protektado ang mga kondisyong pangkalusugan",
       "secondAdmin": "Magdagdag ng pangalawang administrator",
-      "backupStale": "Gumawa ng bagong backup"
+      "backupStale": "Gumawa ng bagong backup",
+      "whatsNew": "Tingnan ang bago"
     },
     "events": {
       "user_create": "{{actor}} ang gumawa ng user account para kay {{target}}.",

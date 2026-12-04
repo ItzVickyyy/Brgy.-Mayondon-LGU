@@ -33,7 +33,7 @@ export type Release = {
   /** YYYY-MM-DD */
   date: string
   headline: string
-  /** Reserved for the one-time notice after an update. */
+  /** Opens What's new by itself, once for each person on each computer. */
   important?: boolean
   changes: ReleaseChange[]
 }

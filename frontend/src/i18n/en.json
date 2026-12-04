@@ -51,6 +51,13 @@
       "backup": "Backup",
       "activity": "Activity Log",
       "screens": "Screens"
+    },
+    "unseen": "New to you",
+    "unseenHint": "“New to you” marks what changed since you last looked.",
+    "reminder": {
+      "title": "New in this system",
+      "text": "There are release notes you have not read yet.",
+      "action": "See what's new"
     }
   },
   "utilization": {
@@ -133,7 +140,8 @@
       "plainHttp": "The network is not protected",
       "dataKey": "Health conditions are not protected",
       "secondAdmin": "Add a second administrator",
-      "backupStale": "Make a new backup"
+      "backupStale": "Make a new backup",
+      "whatsNew": "See what's new"
     },
     "events": {
       "user_create": "{{actor}} created a user account for {{target}}.",
