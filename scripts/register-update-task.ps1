@@ -3,7 +3,7 @@
 # hidden, and
 #   - installs the approved version only inside the update windows: three times a day, 5 PM,
 #     1 AM and 9 AM (from each time in -Time, for 3 hours),
-#   - looks for a new version a few times a day and tells the program (its notification then
+#   - looks for a new version every 15 minutes and tells the program (its notification then
 #     shows an Update button for administrators),
 #   - installs at once when an administrator presses that Update button.
 #   .\scripts\register-update-task.ps1                    # windows from 17:00, 01:00 and 09:00

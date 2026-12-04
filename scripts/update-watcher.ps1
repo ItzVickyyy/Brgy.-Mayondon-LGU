@@ -25,7 +25,7 @@ param(
     [ValidateRange(1, 8)]
     [int]$NightHours = 3,
     [ValidateRange(10, 1440)]
-    [int]$CheckEveryMinutes = 180,
+    [int]$CheckEveryMinutes = 15,
     [ValidateRange(1, 600)]
     [int]$PollSeconds = 20,
     [switch]$Once,

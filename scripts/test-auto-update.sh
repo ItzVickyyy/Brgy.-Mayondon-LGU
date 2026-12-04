@@ -245,6 +245,10 @@ CLOCK=2026-11-22T12:30:00 watch $OLD --
 [ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "12:30 (between windows) installs nothing" $a
 [ "$(statefield state)" = available ] && a=ok || a=bad; check "12:30 state is available" $a
 
+echo "-- patch 412: the watcher looks at GitHub every 15 minutes by default"
+grep -q 'CheckEveryMinutes = 15,' "$root/scripts/update-watcher.ps1" && a=ok || a=bad; check "the default interval is 15 minutes" $a
+grep -q "check every 15 min" "$tmp/app/backups/update-watcher.log" && a=ok || a=bad; check "the running watcher reports it in its log" $a
+
 echo "-- patch 404: a build that fails half way (new files copied) is not mistaken for up to date"
 INFO_SHA=$OLD run none FAKE_BUILDFAIL=1 --
 [ "$(result)" = failed ] && a=ok || a=bad; check "the failed build is reported as failed" $a
