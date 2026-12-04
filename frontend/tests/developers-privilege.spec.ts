@@ -194,6 +194,10 @@ test("a privileged resident gets a locked free payment with receipt FOC", async 
   )
   await expect(dialog.getByTestId("privilege-badge").first()).toBeVisible()
   await expect(dialog.getByTestId("privilege-payment-note")).toBeVisible()
+  // A privileged payment is dated today, so the 1 PM cut-off hint would be wrong.
+  await expect(
+    dialog.getByText(/Wednesday and Friday from 1:00 PM/),
+  ).toHaveCount(0)
   const free = dialog.locator("#issuance-isFree")
   await expect(free).toBeChecked()
   await expect(free).toBeDisabled()
@@ -242,6 +246,9 @@ test("a resident without the privilege pays as usual", async ({ page }) => {
   const dialog = await openNewIssuance(page, "Franchise Clearance", "Ana Reyes")
   await expect(dialog.getByTestId("privilege-badge")).toHaveCount(0)
   await expect(dialog.getByTestId("privilege-payment-note")).toHaveCount(0)
+  await expect(
+    dialog.getByText(/Wednesday and Friday from 1:00 PM/),
+  ).toBeVisible()
   await expect(dialog.locator("#issuance-isFree")).toBeEnabled()
   await expect(dialog.locator("#issuance-officialReceiptNo")).not.toHaveValue(
     "FOC",

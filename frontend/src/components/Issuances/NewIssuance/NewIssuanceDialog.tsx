@@ -550,7 +550,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       {control}
       {field.type === "date" ? null : messageNode}
       {field.type === "multiselect" && field.maxSelected ? <span className="text-xs font-normal text-muted-foreground">{t("issuances.new.detailsStep.chooseUpTo", { count: field.maxSelected })}</span> : null}
-      {autoIdNumber ? <span className="text-xs font-normal text-muted-foreground">{t(canTypeIdNumber ? "issuances.new.series.helpAdmin" : String(value).trim() !== "" ? "issuances.new.series.helpKept" : "issuances.new.series.helpStaff", { number: seriesQuery.data?.preview ?? "" })}</span> : field.help ? <span className="text-xs font-normal text-muted-foreground">{fieldHelp(field.help, t)}</span> : null}
+      {autoIdNumber ? <span className="text-xs font-normal text-muted-foreground">{t(canTypeIdNumber ? "issuances.new.series.helpAdmin" : String(value).trim() !== "" ? "issuances.new.series.helpKept" : "issuances.new.series.helpStaff", { number: seriesQuery.data?.preview ?? "" })}</span> : field.help && !(privileged && field.name === "dateOfPayment") ? <span className="text-xs font-normal text-muted-foreground">{fieldHelp(field.help, t)}</span> : null}
       {field.name === "validUntil" && documentType === "BARANGAY_ID" ? (() => {
         const noteKey = idValidityNoteKey(issueDate, String((details as unknown as Record<string, unknown>).transactionType ?? "new"), selectedResident)
         return noteKey ? <span className="text-xs font-normal text-muted-foreground">{t(noteKey)}</span> : null

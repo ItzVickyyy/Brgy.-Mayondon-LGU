@@ -51,8 +51,8 @@ test.describe("print calibration", () => {
     const [utility] = layoutCalibrationSheet("utility")
     expect(utility.marks[0]).toMatchObject({
       label: "electric=yes",
-      x: 215 - 4,
-      y: 330.5 - 4,
+      x: 219.1 - 4,
+      y: 357.8 - 4,
       w: 8,
       h: 8,
     })

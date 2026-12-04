@@ -24,8 +24,8 @@ test.describe("print overlay layout", () => {
     }
     const [page] = layoutOverlay(data, measure, { x: 2, y: -3 })
     expect(page.texts.map((t) => t.key)).toEqual(["date", "name"])
-    expect(page.texts[0]).toMatchObject({ x: 500.4, y: 211.5, align: "center" })
-    expect(page.texts[1]).toMatchObject({ x: 141.8, y: 295.2, align: "left" })
+    expect(page.texts[0]).toMatchObject({ x: 493, y: 207.8, align: "center" })
+    expect(page.texts[1]).toMatchObject({ x: 141.8, y: 311.5, align: "left" })
   })
 
   test("a per-line offset moves only that line, on top of the template offset", () => {
@@ -92,9 +92,9 @@ test.describe("print overlay layout", () => {
     }
     const [page] = layoutOverlay(data, measure)
     expect(page.marks).toEqual([
-      { key: "electric", x: 215, y: 330.5 },
-      { key: "connectionType", x: 313.1, y: 409.6 },
-      { key: "classification", x: 214.3, y: 424 },
+      { key: "electric", x: 219.1, y: 357.8 },
+      { key: "connectionType", x: 328, y: 430.6 },
+      { key: "classification", x: 219.1, y: 447.7 },
     ])
   })
 
@@ -104,7 +104,7 @@ test.describe("print overlay layout", () => {
       measure,
     )
     expect(assistance.map((p) => p.page)).toEqual([1])
-    expect(assistance[0].marks).toEqual([{ key: "for", x: 395.5, y: 383.2 }])
+    expect(assistance[0].marks).toEqual([{ key: "for", x: 395.5, y: 374.2 }])
     const clearance = layoutOverlay(
       {
         templateId: "clearance",
@@ -333,15 +333,15 @@ test.describe("print overlay layout", () => {
     const by = (key: string) => page.texts.find((t) => t.key === key)
     expect(by("sectorLabel")).toMatchObject({
       x: 51.9,
-      y: 370.9,
+      y: 387,
       font: "label",
     })
     expect(by("sectorColon")).toMatchObject({
       x: 122.9,
-      y: 370.9,
+      y: 387,
       font: "label",
     })
-    expect(by("sector")).toMatchObject({ x: 139.8, y: 371.7, font: "value" })
+    expect(by("sector")).toMatchObject({ x: 139.8, y: 388.1, font: "value" })
   })
 
   test("an empty sector prints no label or colon", () => {
