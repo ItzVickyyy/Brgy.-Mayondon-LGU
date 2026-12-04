@@ -101,10 +101,46 @@ foreach ($name in @("Mayondon Database Backup", "Mayondon Start at Sign-in")) {
 if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
     if (Get-ScheduledTask -TaskName "Mayondon Auto Update" -ErrorAction SilentlyContinue) { Ok "Scheduled task 'Mayondon Auto Update' exists." }
     else { Warn "Scheduled task 'Mayondon Auto Update' is missing, so updates are not installed by themselves. Run: powershell -ExecutionPolicy Bypass -File .\scripts\register-update-task.ps1" }
+    # Installed version (patch 413). The files on disk, not proof of what is running: the footer
+    # "Version" link in the program shows the commit the running program was built from.
+    # Same order as auto-update.ps1: .installed-commit (written after a healthy update), else the
+    # commit Git wrote into frontend\build-info.json when the release archive was made.
+    $markerCommit = ""
+    $markerFile = Join-Path $repoRoot ".installed-commit"
+    if (Test-Path -LiteralPath $markerFile) {
+        $text = (Get-Content -LiteralPath $markerFile -Raw -ErrorAction SilentlyContinue)
+        if ($text) { $text = $text.Trim(); if ($text -match "^[0-9a-f]{40}$") { $markerCommit = $text } }
+    }
+    $infoCommit = ""; $infoDay = ""
+    $infoFile = Join-Path $repoRoot "frontend\build-info.json"
+    if (Test-Path -LiteralPath $infoFile) {
+        try {
+            $info = Get-Content -LiteralPath $infoFile -Raw | ConvertFrom-Json
+            if ([string]$info.full -match "^[0-9a-f]{40}$") { $infoCommit = [string]$info.full }
+            if ([string]$info.released -match "^\d{4}-\d{2}-\d{2}$") { $infoDay = [string]$info.released }
+        } catch { }
+    }
+    $installedFull = if ($markerCommit) { $markerCommit } else { $infoCommit }
+    $installedShort = if ($installedFull) { $installedFull.Substring(0, 7) } else { "" }
+    if (-not $installedFull) {
+        Warn "Cannot tell which version is installed (no .installed-commit and no commit in frontend\build-info.json). Open the program, footer, Version, to see the commit it was built from."
+    } else {
+        $day = if ($infoDay -and $installedFull -eq $infoCommit) { ", saved $infoDay" } else { "" }
+        $source = if ($markerCommit) { ".installed-commit" } else { "frontend\build-info.json" }
+        Ok "Installed files: version $installedShort$day (from $source). The program's footer, Version, shows what is running."
+        if ($markerCommit -and $infoCommit -and $markerCommit -ne $infoCommit) {
+            Warn "The files say version $($infoCommit.Substring(0, 7)) but the last healthy update was ${installedShort}: an update may have stopped half way. Do not retry blindly; tell the developers."
+        }
+    }
     $autoFile = Join-Path $backups "last-autoupdate.json"
     if (Test-Path $autoFile) {
         $a = Get-Content $autoFile -Raw | ConvertFrom-Json
-        if ($a.ok) { Ok "Automatic update ($($a.finished_at)): $($a.message)" } else { Bad "Automatic update needs attention ($($a.finished_at)): $($a.message)" }
+        # The result is a record of the last run, not a live reading: say so when it names another version.
+        $older = ""
+        if ($installedShort -and ([string]$a.message) -match "Version ([0-9a-f]{7}) is installed" -and $Matches[1] -ne $installedShort) {
+            $older = " (an older result: it names version $($Matches[1]), the files are $installedShort; it is renewed at the next check)"
+        }
+        if ($a.ok) { Ok "Automatic update ($($a.finished_at)): $($a.message)$older" } else { Bad "Automatic update needs attention ($($a.finished_at)): $($a.message)$older" }
     }
 }
 
