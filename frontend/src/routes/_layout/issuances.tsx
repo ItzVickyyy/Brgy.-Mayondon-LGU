@@ -54,7 +54,7 @@ function IssuancesManagement() {
       </style>
 
       {/* Page header */}
-      <header className="print:hidden flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="print:hidden flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <h1 className="page-title relative mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
             {t("issuances.title")}
