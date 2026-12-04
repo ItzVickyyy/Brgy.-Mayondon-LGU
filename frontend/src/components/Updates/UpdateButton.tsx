@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import useAuth from "@/hooks/useAuth"
 import { useDeferredStart } from "@/hooks/useDeferredStart"
 import { UpdateDialog } from "./UpdateDialog"
-import { useUpdateStatus } from "./useUpdateStatus"
+import { useUpdateButtonState } from "./useUpdateStatus"
 
 /**
  * The Update button of the top bar, on the left of the notification bell. It shows only on a
@@ -21,16 +21,7 @@ export function UpdateButton() {
   const { user } = useAuth()
   const ready = useDeferredStart()
   const [open, setOpen] = useState(false)
-  const status = useUpdateStatus(Boolean(user) && ready)
-  const data = status.data
-
-  const show =
-    Boolean(user) &&
-    Boolean(data?.watcher_running) &&
-    (data?.state === "available" ||
-      data?.state === "updating" ||
-      data?.requested)
-  const running = data?.state === "updating" || Boolean(data?.requested)
+  const { show, running } = useUpdateButtonState(Boolean(user) && ready)
   const Icon = running ? RefreshCw : Download
   const action = running
     ? t("update.reminder.viewProgress")

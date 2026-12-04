@@ -22,3 +22,18 @@ export function useUpdateStatus(enabled: boolean, fast = false) {
     refetchIntervalInBackground: false,
   })
 }
+
+/**
+ * Whether the Update button of the top bar is showing (patch 420). The button and the notification
+ * bell both read this, so the bell bubble can move below the bell only while the button is there.
+ * It is the same query as `useUpdateStatus`, so nothing more is fetched.
+ */
+export function useUpdateButtonState(enabled: boolean) {
+  const data = useUpdateStatus(enabled).data
+  const running = data?.state === "updating" || Boolean(data?.requested)
+  const show =
+    enabled &&
+    Boolean(data?.watcher_running) &&
+    (data?.state === "available" || running)
+  return { show, running }
+}

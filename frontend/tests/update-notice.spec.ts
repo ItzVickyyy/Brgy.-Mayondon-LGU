@@ -201,3 +201,34 @@ test("the same Update button also sits in the top bar, left of the bell", async 
   )
   expect(calls.request).toBe(0)
 })
+
+test("the bell bubble goes under the bell only while the Update button shows", async ({
+  page,
+}) => {
+  let status: Status = available
+  await mockApi(page, admin, () => status)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  const teaser = page.getByTestId("notification-teaser")
+  const bell = page.getByTestId("notification-bell")
+  await expect(page.getByTestId("update-button")).toBeVisible()
+  await expect(teaser).toHaveAttribute("data-placement", "below")
+  const bellBox = await bell.boundingBox()
+  // The bubble slides into place (transition), so wait for it to settle before measuring.
+  await expect
+    .poll(async () => (await teaser.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(bellBox!.y + bellBox!.height)
+
+  // No new version: no Update button, the bubble is back beside the bell.
+  status = { ...available, state: "up_to_date", target: "1111111" }
+  await page.reload()
+  await expect(page.getByTestId("update-button")).toHaveCount(0)
+  await expect(teaser).toHaveAttribute("data-placement", "beside")
+  const bellBox2 = await bell.boundingBox()
+  await expect
+    .poll(async () => {
+      const box = await teaser.boundingBox()
+      return box!.x + box!.width
+    })
+    .toBeLessThanOrEqual(bellBox2!.x)
+})
