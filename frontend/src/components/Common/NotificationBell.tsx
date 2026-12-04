@@ -131,8 +131,9 @@ function useNow() {
   return now
 }
 
-// The bubble next to the bell: a few words at a time, like the label that
-// appears beside an icon of the collapsed sidebar, but on a loop. It shows
+// The bubble under the bell (so it never covers the Update button on the left
+// of the bell): a few words at a time, like the label that appears beside an
+// icon of the collapsed sidebar, but on a loop. It shows
 // one message for SHOW_MS, hides for HIDE_MS, then shows the next one. It
 // stops while the list is open and is not drawn at all for people who asked
 // their system for reduced motion.
@@ -412,14 +413,14 @@ export function NotificationBell({ ownerId }: { ownerId: string }) {
         aria-hidden="true"
         data-testid="notification-teaser"
         data-visible={teaser.visible ? "true" : "false"}
-        className={`pointer-events-none fixed right-3 top-16 z-20 w-max max-w-[min(16rem,calc(100vw-1.5rem))] origin-right sm:absolute sm:right-full sm:top-1/2 sm:mr-3 sm:-translate-y-1/2 transition-all duration-300 ease-out motion-reduce:hidden ${
+        className={`pointer-events-none fixed right-3 top-16 z-20 w-max max-w-[min(16rem,calc(100vw-1.5rem))] origin-top sm:absolute sm:right-0 sm:top-full sm:mt-3 transition-all duration-300 ease-out motion-reduce:hidden ${
           teaser.visible
-            ? "translate-x-0 opacity-100"
-            : "translate-x-1 opacity-0"
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-1 opacity-0"
         }`}
       >
         <div className="relative rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-md">
-          <span className="absolute -right-1 top-1/2 hidden size-2 -translate-y-1/2 rotate-45 bg-foreground sm:block" />
+          <span className="absolute -top-1 right-3.5 hidden size-2 rotate-45 bg-foreground sm:block" />
           <span className="block truncate">{teaser.text}</span>
         </div>
       </div>

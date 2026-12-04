@@ -178,3 +178,26 @@ test("Filipino and a phone-width screen fit", async ({ page }) => {
   expect(box?.x).toBeGreaterThanOrEqual(0)
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
 })
+
+test("the same Update button also sits in the top bar, left of the bell", async ({
+  page,
+}) => {
+  const calls = await mockApi(page, admin, () => available)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  const button = page.getByTestId("update-button")
+  await expect(button).toBeVisible()
+  const bellBox = await page.getByTestId("notification-bell").boundingBox()
+  const buttonBox = await button.boundingBox()
+  expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(bellBox!.x)
+  // The bell still lists it too.
+  await page.getByTestId("notification-bell").click()
+  await expect(page.getByTestId("update-reminder")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await button.click()
+  await expect(page.getByTestId("update-dialog")).toHaveAttribute(
+    "data-phase",
+    "confirm",
+  )
+  expect(calls.request).toBe(0)
+})

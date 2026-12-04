@@ -24,6 +24,7 @@ import { AppShellSkeleton } from "@/components/Common/PageSkeleton"
 import { QuickSearch } from "@/components/Common/QuickSearch"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import { User } from "@/components/Sidebar/User"
+import { UpdateButton } from "@/components/Updates/UpdateButton"
 import { Button } from "@/components/ui/button"
 import {
   SidebarInset,
@@ -190,6 +191,7 @@ function Layout() {
           </div>
 
           <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
+            {currentUserId ? <UpdateButton /> : null}
             {currentUserId ? (
               <NotificationBell ownerId={String(currentUserId)} />
             ) : null}
