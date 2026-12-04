@@ -202,7 +202,7 @@ export function SelectionBar({
   children,
   inline = false,
   reserveLine = false,
-  lineClassName = "min-h-11",
+  lineClassName = "min-h-11 max-[369px]:min-h-24",
   barClassName = "",
 }: {
   count: number
@@ -231,7 +231,8 @@ export function SelectionBar({
   /**
    * (320) Height of the reserved line. It equals the bar's own height in the
    * layout (44 px: the bar is 48 px with a -2 px margin top and bottom, so it
-   * does not make a row of 44 px inputs taller). Backup uses two lines on a phone.
+   * does not make a row of 44 px inputs taller). Backup uses two lines on a phone. (409) Up to 369 px the
+   * buttons may wrap to two lines, so the default reserve and the bar are both two lines tall there.
    */
   lineClassName?: string
   /**
@@ -262,7 +263,7 @@ export function SelectionBar({
         aria-label={t("common.selection.bar")}
         className={
           inline
-            ? `selection-bar animate-selection-in -my-0.5 flex min-h-12 w-full flex-wrap items-center gap-2 rounded-lg bg-brand/5 px-2 py-0.5 text-sm sm:ml-auto sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:whitespace-nowrap ${barClassName}`
+            ? `selection-bar animate-selection-in -my-0.5 flex min-h-12 w-full flex-wrap items-center gap-2 rounded-lg bg-brand/5 px-2 py-0.5 text-sm sm:ml-auto sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:whitespace-nowrap max-[369px]:min-h-[100px] ${barClassName}`
             : "selection-bar flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-brand/5 px-4 py-2 text-sm sm:px-5"
         }
       >
