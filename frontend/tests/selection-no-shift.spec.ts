@@ -117,9 +117,15 @@ const pages = [
   { name: "User Accounts", path: "/admin" },
 ]
 
+// 320 px is guarded for Issuance History only (the Archive and Void buttons made
+// its bar three lines there, 407); Activity Log and User Accounts still shift there.
 for (const { name, path } of pages) {
   for (const language of ["en", "fil"]) {
-    for (const width of [1440, 1399, 1280, 1024, 390]) {
+    const widths =
+      name === "Issuance History"
+        ? [1440, 1399, 1280, 1024, 600, 390, 320]
+        : [1440, 1399, 1280, 1024, 600, 390]
+    for (const width of widths) {
       test(`${name}: ticking a row does not move the rows at ${width} px (${language})`, async ({
         page,
       }) => {

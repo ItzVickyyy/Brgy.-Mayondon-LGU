@@ -203,6 +203,7 @@ export function SelectionBar({
   inline = false,
   reserveLine = false,
   lineClassName = "min-h-11",
+  barClassName = "",
 }: {
   count: number
   onClear: () => void
@@ -233,6 +234,12 @@ export function SelectionBar({
    * does not make a row of 44 px inputs taller). Backup uses two lines on a phone.
    */
   lineClassName?: string
+  /**
+   * Extra classes for the inline bar. A table whose bar has many buttons uses it
+   * to give the bar a fixed number of lines on a phone, so `lineClassName` can
+   * match its height (a wrapping row is two lines at one width, three at another).
+   */
+  barClassName?: string
 }) {
   const { t } = useTranslation()
   const [exportOpen, setExportOpen] = useState(false)
@@ -255,7 +262,7 @@ export function SelectionBar({
         aria-label={t("common.selection.bar")}
         className={
           inline
-            ? "selection-bar animate-selection-in -my-0.5 flex min-h-12 w-full flex-wrap items-center gap-2 rounded-lg bg-brand/5 px-2 py-0.5 text-sm sm:ml-auto sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:whitespace-nowrap"
+            ? `selection-bar animate-selection-in -my-0.5 flex min-h-12 w-full flex-wrap items-center gap-2 rounded-lg bg-brand/5 px-2 py-0.5 text-sm sm:ml-auto sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1 sm:whitespace-nowrap ${barClassName}`
             : "selection-bar flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-brand/5 px-4 py-2 text-sm sm:px-5"
         }
       >

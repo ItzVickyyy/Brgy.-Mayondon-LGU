@@ -131,7 +131,7 @@ test("a draft alone can be neither archived nor voided; no bulk tools in Archive
 })
 
 for (const language of ["en", "fil"]) {
-  for (const width of [1440, 1280, 1024, 768, 640, 639, 390, 360]) {
+  for (const width of [1440, 1280, 1024, 880, 850, 768, 640, 639, 390, 360]) {
     test(`the tools fit and rows stay still at ${width} px (${language})`, async ({
       page,
     }) => {

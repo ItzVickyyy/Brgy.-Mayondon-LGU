@@ -846,7 +846,14 @@ export function IssuanceHistory({
           inline
           reserveLine="always"
           lineClassName={
-            view === "active" ? "min-h-24 sm:min-h-11" : "min-h-11"
+            view === "active"
+              ? "min-h-[148px] sm:min-h-11 md:max-[879px]:min-h-[140px]!"
+              : "min-h-11"
+          }
+          barClassName={
+            view === "active"
+              ? "max-sm:grid max-sm:grid-cols-2 md:max-[879px]:grid! md:max-[879px]:w-full! md:max-[879px]:grid-cols-2"
+              : ""
           }
           count={pick.count}
           onClear={pick.clear}
