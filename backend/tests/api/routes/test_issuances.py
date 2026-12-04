@@ -902,6 +902,73 @@ def test_franchise_stores_and_reuses_the_tricycle(
     )
 
 
+def test_partly_typed_franchise_boxes_stay_on_the_draft(
+    client: TestClient,
+    staff_token_headers: Headers,
+    street_id: int,
+    association_id: int,
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    partial = {"make": "Honda", "plate_number": "AB 12"}
+    r = client.post(
+        f"{ISS}/",
+        headers=staff_token_headers,
+        json={
+            "document_type_id": _doc(
+                client, staff_token_headers, "FRANCHISE_CLEARANCE"
+            ),
+            "resident_id": res["id"],
+            "identification": _ident(client, staff_token_headers),
+            "payment": _receipt(),
+            "franchise_draft": partial,
+        },
+    )
+    assert r.status_code == 201, r.text
+    url = f"{ISS}/{r.json()['id']}"
+    saved = client.get(url, headers=staff_token_headers).json()
+    assert saved["franchise"] is None
+    assert saved["franchise_draft"]["plate_number"] == "AB 12"
+    assert saved["franchise_draft"]["motor_number"] == ""
+    # A partly typed vehicle is not enough to issue.
+    refused = client.post(f"{url}/issue", headers=staff_token_headers, json={})
+    assert refused.status_code >= 400, refused.text
+
+    whole = _franchise(association_id)
+    both = client.patch(
+        url,
+        headers=staff_token_headers,
+        json={"franchise": whole, "franchise_draft": partial},
+    )
+    assert both.status_code == 422, both.text
+    done = client.patch(url, headers=staff_token_headers, json={"franchise": whole})
+    assert done.json()["franchise"]["plate_number"] == whole["plate_number"]
+    assert done.json()["franchise_draft"] is None
+    # One box emptied again: the others are kept.
+    back = client.patch(
+        url,
+        headers=staff_token_headers,
+        json={"franchise": None, "franchise_draft": {**partial, "color": "Red"}},
+    )
+    assert back.json()["franchise"] is None
+    assert back.json()["franchise_draft"]["color"] == "Red"
+
+
+def test_franchise_draft_boxes_only_apply_to_a_franchise(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    res = _resident(client, staff_token_headers, street_id)
+    r = client.post(
+        f"{ISS}/",
+        headers=staff_token_headers,
+        json={
+            "document_type_id": _doc(client, staff_token_headers, "BARANGAY_CLEARANCE"),
+            "resident_id": res["id"],
+            "franchise_draft": {"make": "Honda"},
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
 def test_franchise_with_different_details_for_a_known_tricycle_is_refused(
     client: TestClient,
     staff_token_headers: Headers,

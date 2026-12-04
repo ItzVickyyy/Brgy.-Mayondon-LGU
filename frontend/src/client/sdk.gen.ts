@@ -1558,6 +1558,8 @@ export class IssuancesService {
     
     /**
      * Void
+     *
+     * Void an issued document and archive it with the same reason.
      */
     public static void<ThrowOnError extends boolean = true>(options: Options<issuancesVoidData, ThrowOnError>) {
         return (options.client ?? client).post<issuancesVoidResponses, issuancesVoidErrors, ThrowOnError>({

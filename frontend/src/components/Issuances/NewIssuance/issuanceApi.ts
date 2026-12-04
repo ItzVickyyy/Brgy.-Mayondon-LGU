@@ -577,6 +577,23 @@ async function buildSections(input: IssuanceInput, data: LookupData) {
         "color",
         "plateNumber",
       ].every((key) => text(details[key] as string))
+      // Until all six are filled, what was typed is kept on the draft (patch 424).
+      // The body type starts as "TRICYCLE", so that alone is not typing.
+      const typed =
+        ["associationName", "make", "motorNumber", "color", "plateNumber"].some(
+          (key) => text(details[key] as string),
+        ) || text(details.bodyType as string) !== "TRICYCLE"
+      sections.franchise_draft =
+        !complete && typed
+          ? {
+              association_name: text(details.associationName as string),
+              make: text(details.make as string),
+              body_type: text(details.bodyType as string),
+              motor_number: text(details.motorNumber as string),
+              color: text(details.color as string),
+              plate_number: text(details.plateNumber as string),
+            }
+          : null
       sections.franchise = complete
         ? {
             association_id: await associationIdFor(
@@ -663,6 +680,7 @@ async function toUpdateBody(
 function toMockIssuance(issuance: IssuancePublic): MockIssuance {
   const code = issuance.document_type_code as DocumentCode
   const franchise = issuance.franchise
+  const partial = issuance.franchise_draft
   const utility = issuance.utility
   const idCard = issuance.barangay_id
   const jobseeker = issuance.jobseeker
@@ -675,6 +693,17 @@ function toMockIssuance(issuance: IssuancePublic): MockIssuance {
         // The issuance id: two documents of one tricycle can show different
         // details after a correction, so the vehicle is read per document.
         tricycleId: franchise ? issuance.id : undefined,
+        // A draft that is not complete brings its typed boxes back.
+        ...(partial
+          ? {
+              associationName: partial.association_name ?? "",
+              make: partial.make ?? "",
+              bodyType: partial.body_type ?? "",
+              motorNumber: partial.motor_number ?? "",
+              color: partial.color ?? "",
+              plateNumber: partial.plate_number ?? "",
+            }
+          : {}),
       }
       break
     case "UTILITY_CLEARANCE":

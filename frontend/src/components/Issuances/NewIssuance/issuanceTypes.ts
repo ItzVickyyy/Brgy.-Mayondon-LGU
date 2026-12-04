@@ -48,7 +48,9 @@ export type StoredDocumentDetails =
       DocumentDetails,
       { type: "FIRST_TIME_JOBSEEKER" | "FRANCHISE_CLEARANCE" }
     >
-  | { type: "FRANCHISE_CLEARANCE"; tricycleId?: string }
+  | ({ type: "FRANCHISE_CLEARANCE"; tricycleId?: string } & Partial<
+      Omit<Extract<DocumentDetails, { type: "FRANCHISE_CLEARANCE" }>, "type">
+    >)
   | Omit<Extract<DocumentDetails, { type: "FIRST_TIME_JOBSEEKER" }>, "parts">
 export type StoredIssuancePayload = Omit<
   IssuanceInput,

@@ -860,6 +860,38 @@ export type ExpiringPublic = {
 };
 
 /**
+ * FranchiseDraftIn
+ *
+ * Whatever has been typed so far; every box may be empty.
+ */
+export type FranchiseDraftIn = {
+    /**
+     * Association Name
+     */
+    association_name?: string;
+    /**
+     * Make
+     */
+    make?: string;
+    /**
+     * Body Type
+     */
+    body_type?: string;
+    /**
+     * Motor Number
+     */
+    motor_number?: string;
+    /**
+     * Color
+     */
+    color?: string;
+    /**
+     * Plate Number
+     */
+    plate_number?: string;
+};
+
+/**
  * FranchiseIn
  */
 export type FranchiseIn = {
@@ -1396,6 +1428,7 @@ export type IssuanceCreate = {
     utility?: UtilityIn | null;
     indigency?: IndigencyIn | null;
     franchise?: FranchiseIn | null;
+    franchise_draft?: FranchiseDraftIn | null;
     assistance?: AssistanceIn | null;
     jobseeker?: JobseekerIn | null;
     barangay_id?: BarangayIdIn | null;
@@ -1584,6 +1617,7 @@ export type IssuancePublic = {
     utility?: UtilityPublic | null;
     indigency?: IndigencyPublic | null;
     franchise?: FranchisePublic | null;
+    franchise_draft?: FranchiseDraftIn | null;
     assistance?: AssistancePublic | null;
     jobseeker?: JobseekerPublic | null;
     barangay_id?: BarangayIdPublic | null;
@@ -1669,6 +1703,7 @@ export type IssuanceUpdate = {
     utility?: UtilityIn | null;
     indigency?: IndigencyIn | null;
     franchise?: FranchiseIn | null;
+    franchise_draft?: FranchiseDraftIn | null;
     assistance?: AssistanceIn | null;
     jobseeker?: JobseekerIn | null;
     barangay_id?: BarangayIdIn | null;

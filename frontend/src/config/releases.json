@@ -1,6 +1,12 @@
 {
   "unreleased": [
     {
+      "kind": "fixed",
+      "area": "issuances",
+      "text": "A Franchise Clearance draft now keeps the vehicle boxes you have filled, even when some are still empty.",
+      "audience": "all"
+    },
+    {
       "kind": "new",
       "area": "screens",
       "text": "The bell and Get help now show when there are release notes you have not read.",

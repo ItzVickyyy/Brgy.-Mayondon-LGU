@@ -67,6 +67,7 @@ DOCUMENT_RULES: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "FRANCHISE_CLEARANCE": {
         "sections": ("identification", "payment", "franchise"),
+        "optional_sections": ("franchise_draft",),
         "resident_fields": ADDRESS_FIELDS,
     },
     "UTILITY_CLEARANCE": {
@@ -132,6 +133,7 @@ ALL_SECTIONS = (
     "utility",
     "indigency",
     "franchise",
+    "franchise_draft",
     "assistance",
     "jobseeker",
     "barangay_id",
@@ -397,6 +399,20 @@ class IssuanceFranchise(SQLModel, table=True):
     vehicle: dict[str, Any] | None = Field(
         default=None, sa_column=Column(JSONB(none_as_null=True))
     )
+
+
+class IssuanceFranchiseDraft(SQLModel, table=True):
+    """Vehicle boxes of a franchise draft that is not complete yet (patch 424).
+
+    Kept apart from ``issuance_franchise``, which needs a whole vehicle. The
+    row is removed as soon as the vehicle is complete."""
+
+    __tablename__ = "issuance_franchise_draft"
+
+    issuance_id: uuid.UUID = Field(
+        foreign_key="issuances.id", primary_key=True, ondelete="CASCADE"
+    )
+    details: dict[str, Any] = Field(sa_column=Column(JSONB, nullable=False))
 
 
 class IssuanceAssistance(SQLModel, table=True):
@@ -680,6 +696,17 @@ class FranchiseIn(SQLModel):
     ]
 
 
+class FranchiseDraftIn(SQLModel):
+    """Whatever has been typed so far; every box may be empty."""
+
+    association_name: str = Field(default="", max_length=255)
+    make: str = Field(default="", max_length=100)
+    body_type: str = Field(default="", max_length=100)
+    motor_number: str = Field(default="", max_length=100)
+    color: str = Field(default="", max_length=50)
+    plate_number: str = Field(default="", max_length=30)
+
+
 class AssistanceIn(SQLModel):
     assistance_type: Literal["financial", "medical", "burial"]
     # Required for medical assistance only; dropped for the other types.
@@ -756,6 +783,7 @@ class IssuanceCreate(SQLModel):
     utility: UtilityIn | None = None
     indigency: IndigencyIn | None = None
     franchise: FranchiseIn | None = None
+    franchise_draft: FranchiseDraftIn | None = None
     assistance: AssistanceIn | None = None
     jobseeker: JobseekerIn | None = None
     barangay_id: BarangayIdIn | None = None
@@ -790,6 +818,7 @@ class IssuanceUpdate(SQLModel):
     utility: UtilityIn | None = None
     indigency: IndigencyIn | None = None
     franchise: FranchiseIn | None = None
+    franchise_draft: FranchiseDraftIn | None = None
     assistance: AssistanceIn | None = None
     jobseeker: JobseekerIn | None = None
     barangay_id: BarangayIdIn | None = None
@@ -947,6 +976,7 @@ class IssuancePublic(IssuanceListItem):
     utility: UtilityPublic | None = None
     indigency: IndigencyPublic | None = None
     franchise: FranchisePublic | None = None
+    franchise_draft: FranchiseDraftIn | None = None
     assistance: AssistancePublic | None = None
     jobseeker: JobseekerPublic | None = None
     barangay_id: BarangayIdPublic | None = None

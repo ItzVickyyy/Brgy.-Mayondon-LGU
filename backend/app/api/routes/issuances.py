@@ -63,6 +63,7 @@ from app.models_issuance import (
     TO_FOLLOW_RECEIPT,
     AssistancePublic,
     BarangayIdPublic,
+    FranchiseDraftIn,
     FranchiseIn,
     FranchisePublic,
     IdentificationPublic,
@@ -74,6 +75,7 @@ from app.models_issuance import (
     IssuanceCreate,
     IssuanceFirstTimeJobseeker,
     IssuanceFranchise,
+    IssuanceFranchiseDraft,
     IssuanceIdentification,
     IssuanceIndigency,
     IssuanceListItem,
@@ -541,6 +543,22 @@ def _apply_sections(
                 )
                 values = {"tricycle_id": tricycle.id}
             _replace_one(session, IssuanceFranchise, issuance.id, values)
+            # A whole vehicle replaces whatever was partly typed before.
+            _replace_one(session, IssuanceFranchiseDraft, issuance.id, None)
+    if "franchise_draft" in sent and "franchise_draft" in allowed:
+        partial = data.franchise_draft
+        if partial is not None and data.franchise is not None:
+            raise HTTPException(
+                status_code=422,
+                detail="Send either franchise or franchise_draft, not both",
+            )
+        # A null sent beside a whole vehicle has nothing left to remove.
+        _replace_one(
+            session,
+            IssuanceFranchiseDraft,
+            issuance.id,
+            None if partial is None else {"details": partial.model_dump()},
+        )
     if "assistance" in sent and "assistance" in allowed:
         _replace_one(
             session,
@@ -668,6 +686,9 @@ def _public(
         data["franchise"] = FranchisePublic.model_validate(
             {**tricycle.model_dump(), **(fr.vehicle or {}), "tricycle_id": tricycle.id}
         )
+    partial = session.get(IssuanceFranchiseDraft, issuance.id)
+    if partial:
+        data["franchise_draft"] = FranchiseDraftIn.model_validate(partial.details)
     assist = session.get(IssuanceAssistance, issuance.id)
     if assist:
         data["assistance"] = AssistancePublic.model_validate(
@@ -1626,6 +1647,7 @@ def correct(
         IssuanceUtility,
         IssuanceIndigency,
         IssuanceFranchise,
+        IssuanceFranchiseDraft,
         IssuanceAssistance,
         IssuanceFirstTimeJobseeker,
         IssuanceBarangayId,
