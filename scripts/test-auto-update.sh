@@ -244,6 +244,12 @@ REQUEST=1 watch $OLD --
 [ ! -e "$tmp/app/backups/update-request.json" ] && a=ok || a=bad; check "the request file was used up" $a
 [ -f "$tmp/app/backups/update-watcher.json" ] && a=ok || a=bad; check "the watcher wrote its heartbeat" $a
 
+echo "-- patch 419: a second watcher does nothing while one holds the lock"
+rm -f "$tmp/app/backups/update-watcher.json"
+LOCK="$tmp/app/backups/update-watcher.lock" APP="$tmp/app" pwsh -NoProfile -Command '$h = [IO.File]::Open($env:LOCK, "OpenOrCreate", "ReadWrite", "None"); Set-Location $env:APP; pwsh -NoProfile -File scripts/update-watcher.ps1 -Once; $h.Close()' > "$tmp/second.txt" 2>&1
+grep -q "already running" "$tmp/second.txt" && a=ok || a=bad; check "the second watcher says one is already running" $a
+[ -f "$tmp/app/backups/update-watcher.json" ] && a=bad || a=ok; check "the second watcher wrote nothing" $a
+
 echo "-- the watcher: with no request in the daytime it only checks"
 watch $OLD --
 [ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "nothing was installed" $a

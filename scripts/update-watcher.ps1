@@ -109,6 +109,16 @@ function Invoke-AutoUpdate([string[]]$extra) {
     }
 }
 
+# Only one watcher may run: two could start two installs at once. Stopping the task ends conhost.exe
+# but can leave this PowerShell process running, and the task would then start a second one (patch 419).
+# The open file is the lock; Windows releases it when the process ends, however it ends.
+try {
+    $script:lock = [IO.File]::Open((Join-Path $backups "update-watcher.lock"), [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+} catch [IO.IOException] {
+    Write-Host "Another update watcher is already running."
+    exit 0
+}
+
 $script:lastNight = ""
 $script:lastCheck = [datetime]::MinValue
 
