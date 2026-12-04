@@ -237,8 +237,10 @@ export function buildPrintData(
     values.connectionType = cap(details.connectionType)
     values.classification = cap(details.classification)
   }
-  if (details.type === "INDIGENCY")
+  if (details.type === "INDIGENCY") {
     values.addressedTo = details.addressedToOffice ?? ""
+    values.requestedBy = details.requestedBy?.trim() ?? ""
+  }
   if (details.type === "ASSISTANCE") {
     values.assistanceType = cap(details.assistanceType)
     values.for = details.forSelf ? "Myself" : "Someone else"

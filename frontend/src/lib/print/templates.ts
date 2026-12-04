@@ -283,6 +283,16 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
         y: 437.7,
         w: 390,
       },
+      // One line under "Addressed to". Not pre-printed, so the app writes the label too. Not yet measured on paper.
+      {
+        key: "requestedBy",
+        prefix: "Requested by: ",
+        font: "note",
+        size: 10.2,
+        x: 139.8,
+        y: 451.7,
+        w: 390,
+      },
     ],
   },
   // Page 2 of Barangay_Certification_of_Marginalized_Sector.docx (Certification for assistance request). The health condition is stored but not printed: the form has no line for it.

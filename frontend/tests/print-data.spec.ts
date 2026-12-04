@@ -736,4 +736,17 @@ test.describe("buildPrintData", () => {
     )!
     expect(paid.values.orNumber).toBe("OR-9")
   })
+
+  test("indigency prints Requested by only when it is filled in", () => {
+    const build = (requestedBy?: string) =>
+      buildPrintData(
+        make("INDIGENCY", {
+          details: { type: "INDIGENCY", addressedToOffice: "", requestedBy },
+        }),
+        lookups,
+        name,
+      )!.values.requestedBy
+    expect(build(" Sample Relative ")).toBe("Sample Relative")
+    expect(build()).toBe("")
+  })
 })
