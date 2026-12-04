@@ -10,6 +10,23 @@ function Ok([string]$t) { Write-Host "  OK       $t" -ForegroundColor Green }
 function Warn([string]$t) { $script:warnings++; Write-Host "  WARNING  $t" -ForegroundColor Yellow }
 function Bad([string]$t) { $script:problems++; Write-Host "  PROBLEM  $t" -ForegroundColor Red }
 
+# A time written by the update scripts ("o" format: local time with an offset). Windows PowerShell 5.1
+# leaves it as text, PowerShell 7 turns it into a date: accept both. $null when it cannot be read.
+function Get-StampTime($value) {
+    if ($value -is [datetime]) { return $value.ToLocalTime() }
+    $parsed = [datetimeoffset]::MinValue
+    if ([datetimeoffset]::TryParse([string]$value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) { return $parsed.LocalDateTime }
+    return $null
+}
+function Format-Age([datetime]$when) {
+    $span = (Get-Date) - $when
+    if ($span.TotalSeconds -lt 0) { $span = [timespan]::Zero }
+    if ($span.TotalMinutes -lt 1) { return "$([int]$span.TotalSeconds) s ago" }
+    if ($span.TotalHours -lt 1) { return "$([int]$span.TotalMinutes) min ago" }
+    if ($span.TotalDays -lt 2) { return "$([int]$span.TotalHours) h ago" }
+    return "$([int]$span.TotalDays) days ago"
+}
+
 Write-Host "Barangay Mayondon system check  ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
 Write-Host ""
 
@@ -101,6 +118,76 @@ foreach ($name in @("Mayondon Database Backup", "Mayondon Start at Sign-in")) {
 if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
     if (Get-ScheduledTask -TaskName "Mayondon Auto Update" -ErrorAction SilentlyContinue) { Ok "Scheduled task 'Mayondon Auto Update' exists." }
     else { Warn "Scheduled task 'Mayondon Auto Update' is missing, so updates are not installed by themselves. Run: powershell -ExecutionPolicy Bypass -File .\scripts\register-update-task.ps1" }
+    # Update watcher and last look at GitHub (patch 414). The watcher (task "Mayondon Auto Update") rewrites
+    # backups\update-watcher.json every ~20 seconds and, every 15 minutes, runs a check that rewrites
+    # backups\update-state.json. When GitHub cannot be reached, or Docker is stopped, a check changes
+    # NOTHING, so the time in update-state.json is the last time GitHub really answered. Without a
+    # watcher nothing installs by itself and the Update button never shows, while every other line
+    # here can still say OK: these lines make a dead watcher visible.
+    $watcherFile = Join-Path $backups "update-watcher.json"
+    $stateFile = Join-Path $backups "update-state.json"
+    $alive = $null; $nightFromText = ""
+    if (Test-Path -LiteralPath $watcherFile) {
+        try {
+            $hb = Get-Content -LiteralPath $watcherFile -Raw | ConvertFrom-Json
+            $alive = Get-StampTime $hb.alive_at
+            $nightFromText = [string]$hb.night_from
+        } catch { }
+    }
+    $upState = $null; $checkedAt = $null
+    if (Test-Path -LiteralPath $stateFile) {
+        try {
+            $upState = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+            $checkedAt = Get-StampTime $upState.checked_at
+        } catch { $upState = $null }
+    }
+    $stateName = if ($upState) { [string]$upState.state } else { "" }
+    # An install blocks the watcher for several minutes (the build takes about 9), so it writes no
+    # heartbeat then; the program itself allows 45 minutes for "updating" (core/update_state.py).
+    $installing = ($stateName -eq "updating") -and $checkedAt -and (((Get-Date) - $checkedAt).TotalMinutes -le 45)
+    $heartbeatMinutes = if ($alive) { [math]::Max(0, ((Get-Date) - $alive).TotalMinutes) } else { [double]::PositiveInfinity }
+    if ($heartbeatMinutes -le 3) {
+        Ok "Update watcher is running (heartbeat $(Format-Age $alive))."
+    } elseif ($installing) {
+        Ok "Update watcher is busy installing an update (last heartbeat $(Format-Age $alive))."
+    } elseif ($heartbeatMinutes -le 15) {
+        Warn "Update watcher: last heartbeat $(Format-Age $alive). That is normal while it waits for the program to start or finishes a look at GitHub; run this check again in a few minutes."
+    } else {
+        $since = if ($alive) { "its last heartbeat was $(Format-Age $alive), $($alive.ToString('yyyy-MM-dd HH:mm'))" } else { "it has never written a heartbeat here" }
+        $task = Get-ScheduledTask -TaskName "Mayondon Auto Update" -ErrorAction SilentlyContinue
+        $fix = ""
+        if ($task -and "$($task.State)" -eq "Running") { $fix = " The task says it is Running but it writes nothing: tell the developers, do not start a second copy." }
+        elseif ($task) { $fix = " The task is $($task.State). Start it with: Start-ScheduledTask -TaskName 'Mayondon Auto Update' (it also starts when this Windows user signs in)." }
+        Warn "Update watcher is NOT running ($since), so nothing is installed by itself, the 'new version' notice is not renewed and the Update button is hidden.$fix"
+    }
+    if (-not $checkedAt) {
+        Warn "No look at GitHub is recorded yet (backups\update-state.json is missing or unreadable). Normal in the first minutes after the watcher starts; if it stays, GitHub cannot be reached or the program is not healthy (see backups\update-watcher.log)."
+    } else {
+        $checkMinutes = [math]::Max(0, ((Get-Date) - $checkedAt).TotalMinutes)
+        $stateWords = switch ($stateName) {
+            "up_to_date" { "up to date" }
+            "available" { "a newer version is ready" }
+            "updating" { "an update started" }
+            "failed" { "the last attempt FAILED" }
+            default { "state unknown" }
+        }
+        $versions = ""
+        $haveInstalled = [string]$upState.installed; $haveTarget = [string]$upState.target
+        if ($haveInstalled -match "^[0-9a-f]{7}$" -and $haveTarget -match "^[0-9a-f]{7}$" -and $haveInstalled -ne $haveTarget) { $versions = " (installed $haveInstalled, approved $haveTarget)" }
+        elseif ($haveTarget -match "^[0-9a-f]{7}$") { $versions = " (version $haveTarget)" }
+        $lookText = "Last look at GitHub: $(Format-Age $checkedAt) ($($checkedAt.ToString('yyyy-MM-dd HH:mm'))), $stateWords$versions."
+        if ($stateName -eq "updating" -and $checkMinutes -gt 45) {
+            Bad "$lookText It never reported back (an update normally takes under 15 minutes), so the program may have stopped half way. Do not retry blindly; read backups\auto-update.log and tell the developers."
+        } elseif ($checkMinutes -gt 45) {
+            Warn "$lookText That is old: the watcher looks every 15 minutes, so GitHub could not be reached, Docker or the program was not running, or the watcher is stopped. See backups\update-watcher.log."
+        } elseif ($stateName -eq "failed") {
+            Bad "$lookText $([string]$upState.message)"
+        } elseif ($stateName -eq "available" -and $nightFromText) {
+            Ok "$lookText It installs at the update times ($($nightFromText -replace ',', ', ')), or when an administrator presses Update in the program."
+        } else {
+            Ok $lookText
+        }
+    }
     # Installed version (patch 413). The files on disk, not proof of what is running: the footer
     # "Version" link in the program shows the commit the running program was built from.
     # Same order as auto-update.ps1: .installed-commit (written after a healthy update), else the

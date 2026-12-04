@@ -7,6 +7,7 @@
 #      update prints the no-internet way back only when backend:previous exists.
 #   3. scripts/ensure-data-key.ps1 (patch 213): adds the key once, keeps CRLF, never changes an
 #      existing key and never prints it.
+#   4-5. enable-https.ps1 (patches 220, 238); 6. status.ps1 watcher lines (patch 414).
 # Run from anywhere inside the clone:  bash scripts/test-office-scripts.sh
 # Exit code 0 = good, 1 = problem.
 set -eu
@@ -141,6 +142,59 @@ check "enable-https gives up after one retry" $a
 [ "$(grep -c 'up -d' "$tmp/eb.log")" = 2 ] && echo "$out" | grep -q 'Way back' && ! grep -q ' down' "$tmp/eb.log" && a=ok || a=bad
 check "enable-https prints the way back and never runs down" $a
 unset MAYONDON_RETRY_SECONDS
+
+
+# --- 6. status.ps1: update watcher heartbeat and last look at GitHub (patch 414)
+# A fake installed copy (no .git); the Windows-only cmdlets are stubbed. The point of the lines is that a
+# dead watcher or a GitHub that has not answered for a long time can never look healthy.
+st="$tmp/status-case"; mkdir -p "$st"
+cat > "$tmp/status-case.ps1" <<'CASE'
+param([string]$Dir, [string]$Hb, [string]$State, [int]$StateAge, [string]$Task, [string]$Script)
+New-Item -ItemType Directory -Force "$Dir/scripts", "$Dir/backups" | Out-Null
+Copy-Item $Script "$Dir/scripts/status.ps1" -Force
+Remove-Item "$Dir/backups/update-watcher.json", "$Dir/backups/update-state.json" -ErrorAction SilentlyContinue
+if ($Hb -ne "none") {
+    ([ordered]@{ alive_at = (Get-Date).AddMinutes(-[double]$Hb).ToString("o"); night_from = "17:00,01:00,09:00"; night_hours = 3 } | ConvertTo-Json) | Set-Content "$Dir/backups/update-watcher.json" -Encoding UTF8
+}
+if ($State -ne "none") {
+    ([ordered]@{ checked_at = (Get-Date).AddMinutes(-$StateAge).ToString("o"); state = $State; installed = "d83c516"; target = "58116a7"; message = "Test message." } | ConvertTo-Json) | Set-Content "$Dir/backups/update-state.json" -Encoding UTF8
+}
+$env:FAKE_TASK_STATE = if ($Task -eq "none") { "" } else { $Task }
+function Get-ScheduledTask { [CmdletBinding()] param($TaskName) if ($env:FAKE_TASK_STATE) { [pscustomobject]@{ State = $env:FAKE_TASK_STATE } } }
+function Get-NetConnectionProfile { [CmdletBinding()] param() @() }
+& "$Dir/scripts/status.ps1" 2>&1 | Out-String -Width 400 | ForEach-Object { $_ -split "`r?`n" } | Where-Object { $_ -match "watcher|GitHub" }
+CASE
+statuscase() { pwsh -NoProfile -File "$tmp/status-case.ps1" "$st" "$1" "$2" "$3" "$4" "$root/scripts/status.ps1" 2>&1; }
+out=$(statuscase 0.2 up_to_date 4 Running)
+echo "$out" | grep -q "OK       Update watcher is running" && echo "$out" | grep -q "OK       Last look at GitHub: 4 min ago" && a=ok || a=bad
+check "status.ps1: a live watcher and a recent check are OK" $a
+out=$(statuscase 40 up_to_date 4 Ready)
+echo "$out" | grep -q "WARNING  Update watcher is NOT running" && echo "$out" | grep -q "The task is Ready" && a=ok || a=bad
+check "status.ps1: a watcher with an old heartbeat is a WARNING and names the task state" $a
+out=$(statuscase 40 up_to_date 4 Running)
+echo "$out" | grep -q "do not start a second copy" && a=ok || a=bad
+check "status.ps1: a Running task without a heartbeat says so" $a
+out=$(statuscase none none 0 none)
+echo "$out" | grep -q "never written a heartbeat" && echo "$out" | grep -q "No look at GitHub is recorded" && a=ok || a=bad
+check "status.ps1: no heartbeat and no state file are both WARNINGs" $a
+out=$(statuscase 8 up_to_date 4 Ready)
+echo "$out" | grep -q "WARNING  Update watcher: last heartbeat 8 min ago" && a=ok || a=bad
+check "status.ps1: a heartbeat a few minutes old is a softer WARNING" $a
+out=$(statuscase 0.2 up_to_date 120 Running)
+echo "$out" | grep -q "WARNING  Last look at GitHub: 2 h ago" && a=ok || a=bad
+check "status.ps1: a GitHub check older than 45 minutes is a WARNING even with a live watcher" $a
+out=$(statuscase 30 updating 3 Running)
+echo "$out" | grep -q "OK       Update watcher is busy installing" && a=ok || a=bad
+check "status.ps1: no heartbeat during an install is not a false alarm" $a
+out=$(statuscase 0.2 updating 90 Running)
+echo "$out" | grep -q "PROBLEM  Last look at GitHub" && echo "$out" | grep -q "never reported back" && a=ok || a=bad
+check "status.ps1: an update that never finished is a PROBLEM" $a
+out=$(statuscase 0.2 failed 7 Running)
+echo "$out" | grep -q "PROBLEM  Last look at GitHub: 7 min ago.*FAILED" && a=ok || a=bad
+check "status.ps1: a failed state is a PROBLEM" $a
+out=$(statuscase 0.2 available 7 Running)
+echo "$out" | grep -q "OK       Last look at GitHub.*newer version is ready.*17:00, 01:00, 09:00" && a=ok || a=bad
+check "status.ps1: an available version names the update times" $a
 
 [ $fail = 0 ] && echo "Office scripts OK." || echo "Office scripts have problems."
 exit $fail
