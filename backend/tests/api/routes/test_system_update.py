@@ -254,3 +254,120 @@ def test_an_unwritable_folder_gives_a_plain_message(
     r = client.post(REQUEST, headers=superuser_token_headers)
     assert r.status_code == 409
     assert "not writable" in r.json()["detail"]
+
+
+# ---- patch 441: the release notes of the waiting version
+
+
+def _notes(items: list[object], version: str = "1.7.0") -> dict[str, object]:
+    return {"notes": {"version": version, "items": items}}
+
+
+def test_notes_of_the_waiting_version_are_passed_on(
+    client: TestClient, superuser_token_headers: dict[str, str], backups: Path
+) -> None:
+    _watcher(backups)
+    _state(
+        backups,
+        "available",
+        **_notes([{"text": "Receipts print faster.", "audience": "all"}]),
+    )
+    body = client.get(STATUS, headers=superuser_token_headers).json()
+    assert body["notes"] == {
+        "version": "1.7.0",
+        "items": [{"text": "Receipts print faster.", "audience": "all"}],
+    }
+
+
+def test_no_notes_when_the_script_recorded_none(
+    client: TestClient, superuser_token_headers: dict[str, str], backups: Path
+) -> None:
+    _watcher(backups)
+    _state(backups, "available")
+    assert client.get(STATUS, headers=superuser_token_headers).json()["notes"] is None
+
+
+def test_administrator_only_notes_do_not_reach_staff(
+    client: TestClient,
+    staff_token_headers: dict[str, str],
+    superuser_token_headers: dict[str, str],
+    backups: Path,
+) -> None:
+    _watcher(backups)
+    _state(
+        backups,
+        "available",
+        **_notes(
+            [
+                {"text": "For everyone.", "audience": "all"},
+                {"text": "Administrators only.", "audience": "admin"},
+            ]
+        ),
+    )
+    staff = client.get(STATUS, headers=staff_token_headers).json()["notes"]
+    assert [i["text"] for i in staff["items"]] == ["For everyone."]
+    admin = client.get(STATUS, headers=superuser_token_headers).json()["notes"]
+    assert [i["audience"] for i in admin["items"]] == ["all", "admin"]
+
+
+def test_staff_get_no_notes_when_every_note_is_for_administrators(
+    client: TestClient, staff_token_headers: dict[str, str], backups: Path
+) -> None:
+    _watcher(backups)
+    _state(
+        backups, "available", **_notes([{"text": "Only admins.", "audience": "admin"}])
+    )
+    assert client.get(STATUS, headers=staff_token_headers).json()["notes"] is None
+
+
+def test_notes_are_capped_and_cleaned_again(
+    client: TestClient, superuser_token_headers: dict[str, str], backups: Path
+) -> None:
+    _watcher(backups)
+    items: list[object] = [{"text": f"Note {n}", "audience": "all"} for n in range(30)]
+    items[0] = {"text": "x" * 500, "audience": "secret"}
+    items[1] = {"text": "   ", "audience": "all"}
+    items[2] = {"text": 5, "audience": "all"}
+    items[3] = "not an object"
+    _state(backups, "available", **_notes(items))
+    notes = client.get(STATUS, headers=superuser_token_headers).json()["notes"]
+    assert len(notes["items"]) == 12
+    assert notes["items"][0] == {"text": "x" * 200, "audience": "all"}
+    assert notes["items"][1]["text"] == "Note 4"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"version": "1.7", "items": [{"text": "a", "audience": "all"}]},
+        {"version": "<b>1.7.0</b>", "items": [{"text": "a", "audience": "all"}]},
+        {"version": 170, "items": [{"text": "a", "audience": "all"}]},
+        {"version": "1.7.0", "items": "text"},
+        {"version": "1.7.0", "items": []},
+        "text",
+        ["list"],
+    ],
+)
+def test_bad_notes_mean_no_notes(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    backups: Path,
+    bad: object,
+) -> None:
+    _watcher(backups)
+    _state(backups, "available", notes=bad)
+    r = client.get(STATUS, headers=superuser_token_headers)
+    assert r.status_code == 200
+    assert r.json()["notes"] is None
+
+
+@pytest.mark.parametrize("state", ["up_to_date", "updating", "failed"])
+def test_notes_only_show_while_a_version_is_waiting(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    backups: Path,
+    state: str,
+) -> None:
+    _watcher(backups)
+    _state(backups, state, **_notes([{"text": "Old.", "audience": "all"}]))
+    assert client.get(STATUS, headers=superuser_token_headers).json()["notes"] is None

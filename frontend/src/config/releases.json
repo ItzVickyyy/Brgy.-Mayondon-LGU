@@ -1,5 +1,12 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "new",
+      "area": "updates",
+      "text": "The Update window now lists what is new in the version that is waiting.",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.6.0",

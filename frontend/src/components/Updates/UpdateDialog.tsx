@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { LoadingButton } from "@/components/ui/loading-button"
+import { RELEASES } from "@/config/releases"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import { UPDATE_STATUS_KEY, useUpdateStatus } from "./useUpdateStatus"
@@ -110,6 +111,16 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
     }
   }, [phase, data, status.dataUpdatedAt, t])
 
+  // The release notes of the waiting version (patch 441). Nothing is shown when there are none, or
+  // when they are the notes of the version already running (a commit without its own entry yet).
+  const notes =
+    data?.state === "available" &&
+    data.notes &&
+    data.notes.items.length > 0 &&
+    data.notes.version !== RELEASES[0]?.version
+      ? data.notes
+      : null
+
   // The window cannot be closed while the program is being replaced.
   const locked = phase === "running"
 
@@ -145,6 +156,18 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
               <li>{t("update.dialog.points.unavailable")}</li>
               <li>{t("update.dialog.points.safe")}</li>
             </ul>
+          ) : null}
+          {phase === "confirm" && notes ? (
+            <section className="grid gap-1.5" data-testid="update-notes">
+              <h3 className="font-medium">
+                {t("update.dialog.notes.title", { version: notes.version })}
+              </h3>
+              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                {notes.items.map((item) => (
+                  <li key={`${item.audience}:${item.text}`}>{item.text}</li>
+                ))}
+              </ul>
+            </section>
           ) : null}
           {phase === "running" ? (
             <div className="flex items-start gap-3" role="status">

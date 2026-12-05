@@ -245,6 +245,9 @@
         "unavailable": "The program is unavailable for about a minute while it restarts, for everyone using it. The whole update takes a few minutes.",
         "safe": "Your records are kept. If the new version does not start, the computer tries to put the previous one back."
       },
+      "notes": {
+        "title": "What’s in this version ({{version}})"
+      },
       "starting": "Starting the update…",
       "updating": "Installing the new version…",
       "reconnecting": "The program is restarting…",

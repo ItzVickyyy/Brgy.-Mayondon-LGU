@@ -82,6 +82,7 @@ $script:work = $null
 $script:knownFailed = ""
 $script:stateInstalled = ""
 $script:stateTarget = ""
+$script:stateNotes = $null
 
 # The optional update token (patch 429). Without a token file $script:token stays empty and nothing below changes.
 $tokenHelper = Join-Path $PSScriptRoot "update-token.ps1"
@@ -137,10 +138,13 @@ function Test-NightWindow {
 function Write-State([string]$state, [string]$message) {
     try {
         $tmp = "$stateFile.tmp"
-        ([ordered]@{
+        $body = [ordered]@{
             checked_at = (Get-Date).ToString("o"); state = $state
             installed = $script:stateInstalled; target = $script:stateTarget; message = $message
-        } | ConvertTo-Json) | Set-Content -LiteralPath $tmp -Encoding UTF8
+        }
+        # Patch 441: the release notes of the waiting version, only while it is waiting.
+        if ($state -eq "available" -and $script:stateNotes) { $body["notes"] = $script:stateNotes }
+        ($body | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $tmp -Encoding UTF8
         Move-Item -LiteralPath $tmp -Destination $stateFile -Force
     } catch { }
 }
@@ -344,6 +348,58 @@ function Get-BranchCommit {
 # API's zipball address (a private repository's archive cannot be fetched from github.com with a token); the
 # API answers with a redirect to a signed address, which is followed here WITHOUT the token so the token is
 # only ever sent to the API.
+# ---- the release notes of the waiting version (patch 441)
+# Frontend files are not part of the installed copy, so the notes come from the waiting commit's own
+# frontend/src/config/releases.json: fetched ONCE per waiting commit (a look for a commit that update-state.json
+# already names fetches nothing and keeps what was recorded) and never allowed to fail or delay a look.
+# Result: { version, items: [{ text, audience }] } (at most 12 items of 200 characters), or $null.
+function Get-CleanNotes([string]$version, $changes) {
+    if ($version -notmatch "^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$") { return $null }
+    $items = New-Object System.Collections.ArrayList
+    foreach ($change in @($changes)) {
+        if ($items.Count -ge 12) { break }
+        $text = ""
+        try { $text = [string]$change.text } catch { }
+        $text = ($text -replace "[\x00-\x1f]", " ").Trim()
+        if (-not $text) { continue }
+        if ($text.Length -gt 200) { $text = $text.Substring(0, 200) }
+        $audience = "all"
+        try { if ([string]$change.audience -eq "admin") { $audience = "admin" } } catch { }
+        [void]$items.Add([ordered]@{ text = $text; audience = $audience })
+    }
+    if ($items.Count -eq 0) { return $null }
+    return [ordered]@{ version = $version; items = @($items) }
+}
+function Get-WaitingNotes([string]$target, [string]$short) {
+    try {
+        if (Test-Path -LiteralPath $stateFile) {
+            $old = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+            if ([string]$old.target -eq $short) {
+                if ($old.notes) { return (Get-CleanNotes ([string]$old.notes.version) $old.notes.items) }
+                return $null
+            }
+        }
+    } catch { }
+    if (-not ($CheckOnly -and $Record)) { return $null }
+    try {
+        $answer = Invoke-Authed "api" {
+            param($h)
+            $h["Accept"] = "application/vnd.github.raw+json"
+            Invoke-WebRequest -UseBasicParsing -Uri "$ApiBase/repos/$Repo/contents/frontend/src/config/releases.json?ref=$target" -Headers $h -TimeoutSec 15
+        }
+        $text = $answer.Content
+        if ($text -is [byte[]]) { $text = [Text.Encoding]::UTF8.GetString($text) }
+        $text = ([string]$text).TrimStart([char]0xFEFF)
+        if (-not $text -or $text.Length -gt 2MB) { return $null }
+        $newest = @(($text | ConvertFrom-Json).releases)[0]
+        if (-not $newest) { return $null }
+        return (Get-CleanNotes ([string]$newest.version) $newest.changes)
+    } catch {
+        Write-Host "[notes] release notes of $short not recorded ($($_.Exception.Message))"
+        return $null
+    }
+}
+
 function Save-Release([string]$commit, [string]$file) {
     if ($script:token -and -not $script:tokenRefused) {
         try {
@@ -444,6 +500,7 @@ try {
     }
 
     $from = if ($installed) { $installed.Substring(0, 7) } else { "unknown" }
+    $script:stateNotes = Get-WaitingNotes $target $short
     if ($CheckOnly) {
         Finish "would_update" $true "Would update from $from to $short (nothing was changed)." $target
     }

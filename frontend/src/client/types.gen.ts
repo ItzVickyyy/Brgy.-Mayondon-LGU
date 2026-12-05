@@ -3272,6 +3272,34 @@ export type SnapshotPublic = {
 };
 
 /**
+ * UpdateNotePublic
+ */
+export type UpdateNotePublic = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Audience
+     */
+    audience: string;
+};
+
+/**
+ * UpdateNotesPublic
+ */
+export type UpdateNotesPublic = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Items
+     */
+    items: Array<UpdateNotePublic>;
+};
+
+/**
  * UpdatePassword
  */
 export type UpdatePassword = {
@@ -3317,6 +3345,7 @@ export type UpdateStatusPublic = {
      * Message
      */
     message: string;
+    notes?: UpdateNotesPublic | null;
 };
 
 /**

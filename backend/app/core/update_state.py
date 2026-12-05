@@ -44,10 +44,29 @@ STATE_STALE = timedelta(days=2)
 
 _STATES = {"up_to_date", "available", "updating", "failed"}
 _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+_VERSION = re.compile(r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
+
+# Patch 441: the release notes of the waiting version, copied by the script from the new commit's
+# releases.json. The file is never trusted: the caps are applied again here.
+NOTES_MAX_ITEMS = 12
+NOTES_MAX_TEXT = 200
 
 
 class UpdateNotPossible(Exception):
     """The request cannot be made now; the message says why in plain words."""
+
+
+@dataclass(frozen=True)
+class UpdateNote:
+    text: str
+    # all | admin (an administrator-only note)
+    audience: str
+
+
+@dataclass(frozen=True)
+class UpdateNotes:
+    version: str
+    items: tuple[UpdateNote, ...]
 
 
 @dataclass(frozen=True)
@@ -60,6 +79,8 @@ class UpdateStatus:
     checked_at: datetime | None
     requested: bool
     message: str
+    # None when the script recorded none (or the state is not "available").
+    notes: UpdateNotes | None = None
 
 
 def _folder() -> Path:
@@ -91,6 +112,30 @@ def _commit(value: object) -> str:
     return text[:7] if _COMMIT.match(text) else ""
 
 
+def _notes(value: object) -> UpdateNotes | None:
+    """Clean the notes block of the state file; anything odd means no notes."""
+    if not isinstance(value, dict):
+        return None
+    version = value.get("version")
+    if not isinstance(version, str) or not _VERSION.match(version):
+        return None
+    raw_items = value.get("items")
+    if not isinstance(raw_items, list):
+        return None
+    items: list[UpdateNote] = []
+    for raw in raw_items:
+        if len(items) >= NOTES_MAX_ITEMS:
+            break
+        if not isinstance(raw, dict) or not isinstance(raw.get("text"), str):
+            continue
+        text = " ".join(raw["text"].split())[:NOTES_MAX_TEXT]
+        if not text:
+            continue
+        audience = "admin" if raw.get("audience") == "admin" else "all"
+        items.append(UpdateNote(text=text, audience=audience))
+    return UpdateNotes(version=version, items=tuple(items)) if items else None
+
+
 def read_status(now: datetime | None = None) -> UpdateStatus:
     now = now or datetime.now(UTC)
     alive = _when((_read_json(WATCHER_FILE) or {}).get("alive_at"))
@@ -113,6 +158,7 @@ def read_status(now: datetime | None = None) -> UpdateStatus:
         checked_at=checked_at,
         requested=requested,
         message=message[:300] if isinstance(message, str) else "",
+        notes=_notes(raw.get("notes")) if state == "available" else None,
     )
 
 

@@ -27,6 +27,17 @@ UpdateUser = Annotated[User, Depends(require_permission(Permission.SYSTEM_UPDATE
 StatusUser = Annotated[User, Depends(require_permission(Permission.SYSTEM_STATUS))]
 
 
+class UpdateNotePublic(BaseModel):
+    text: str
+    # all | admin
+    audience: str
+
+
+class UpdateNotesPublic(BaseModel):
+    version: str
+    items: list[UpdateNotePublic]
+
+
 class UpdateStatusPublic(BaseModel):
     # False on a computer that has no update service: show nothing then.
     watcher_running: bool
@@ -38,9 +49,25 @@ class UpdateStatusPublic(BaseModel):
     # An administrator pressed Update and the service has not started it yet.
     requested: bool
     message: str
+    # What is in the waiting version (patch 441). Administrator-only notes are left out for staff.
+    notes: UpdateNotesPublic | None = None
 
 
-def _public(status: update_state.UpdateStatus) -> UpdateStatusPublic:
+def _public_notes(
+    notes: update_state.UpdateNotes | None, user: User
+) -> UpdateNotesPublic | None:
+    if notes is None:
+        return None
+    is_admin = user.role == UserRole.admin
+    items = [
+        UpdateNotePublic(text=n.text, audience=n.audience)
+        for n in notes.items
+        if is_admin or n.audience != "admin"
+    ]
+    return UpdateNotesPublic(version=notes.version, items=items) if items else None
+
+
+def _public(status: update_state.UpdateStatus, user: User) -> UpdateStatusPublic:
     return UpdateStatusPublic(
         watcher_running=status.watcher_running,
         state=status.state,
@@ -49,12 +76,13 @@ def _public(status: update_state.UpdateStatus) -> UpdateStatusPublic:
         checked_at=status.checked_at,
         requested=status.requested,
         message=status.message,
+        notes=_public_notes(status.notes, user),
     )
 
 
 @router.get("/update", response_model=UpdateStatusPublic)
-def read_update_status(_user: UpdateUser) -> UpdateStatusPublic:
-    return _public(update_state.read_status())
+def read_update_status(user: UpdateUser) -> UpdateStatusPublic:
+    return _public(update_state.read_status(), user)
 
 
 @router.post("/update/request", response_model=UpdateStatusPublic)
@@ -72,7 +100,7 @@ def request_update(session: SessionDep, user: UpdateUser) -> UpdateStatusPublic:
         details={"target": status.target, "installed": status.installed},
         commit=True,
     )
-    return _public(status)
+    return _public(status, user)
 
 
 class DataProtectionPublic(BaseModel):

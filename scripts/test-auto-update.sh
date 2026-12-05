@@ -95,6 +95,12 @@ class H(http.server.BaseHTTPRequestHandler):
         elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-garbage"):
             body, kind = b"<html>not a Git answer</html>", "text/html"
         elif p == f"/repos/{repo}/commits/Production": body, kind = json.dumps({"sha": new}).encode(), "application/json"
+        elif p.startswith(f"/repos/{repo}/contents/frontend/src/config/releases.json?ref="):
+            # patch 441: the release notes of the waiting commit; only the raw media type is accepted, as on GitHub
+            if mode("notes-error"): self.send_response(500); self.end_headers(); return
+            if self.headers.get("Accept", "") != "application/vnd.github.raw+json" or not p.endswith("ref=" + new) or not os.path.exists(f"{tmp}/releases.json"):
+                self.send_response(404); self.end_headers(); return
+            body, kind = open(f"{tmp}/releases.json", "rb").read(), "text/plain; charset=utf-8"
         elif p.startswith(f"/repos/{repo}/compare/"): body, kind = json.dumps({"status": "ahead"}).encode(), "application/json"
         elif p == f"/{repo}/archive/{new}.zip": body, kind = open(f"{tmp}/release.zip", "rb").read(), "application/zip"
         else: self.send_response(404); self.end_headers(); return
@@ -462,7 +468,7 @@ rm -f "$tmp/requests.log"
 CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
 [ "$(statefield state)" = available ] && a=ok || a=bad; check "a look finds the new version (state available)" $a
 grep -q "info/refs" "$tmp/requests.log" && a=ok || a=bad; check "it asked the Git address" $a
-grep -q "/repos/" "$tmp/requests.log" && a=bad || a=ok; check "it made no API request at all (no commits, no compare)" $a
+grep "/repos/" "$tmp/requests.log" | grep -qv "/contents/" && a=bad || a=ok; check "it made no commits or compare request (only the one release-notes request of patch 441)" $a
 rm -f "$tmp/requests.log"
 CLOCK=2026-11-22T14:00:00 run $OLD A=1 --
 [ "$(result)" = waiting_for_night ] && a=ok || a=bad; check "a daytime run only records the waiting version" $a
@@ -641,6 +647,78 @@ run $OLD "${tokenv[@]}" FAKE_NEWBAD=1 --
 rm -f "$tokdir/package-token.dat"
 run $OLD "${tokenv[@]}" --
 [ "$(result)" = updated ] && built && [ "$(state pulls)" = none ] && a=ok || a=bad; check "without a package token it builds as before" $a
+
+echo "-- patch 441: the release notes of the waiting version are recorded once"
+rm -f "$tmp"/mode-* "$tmp/requests.log"; touch "$tmp/refs-on"
+python3 - "$tmp" <<'PY'
+import json, sys
+changes = [{"kind": "new", "area": "screens", "text": "L" * 300, "audience": "admin"},
+           {"kind": "new", "area": "screens", "text": "Second note.", "audience": "weird"},
+           {"kind": "new", "area": "screens", "text": "   ", "audience": "all"}]
+changes += [{"kind": "fixed", "area": "screens", "text": "Note %d." % n, "audience": "all"} for n in range(3, 18)]
+data = {"unreleased": [{"kind": "new", "area": "screens", "text": "Not yet released.", "audience": "all"}],
+        "releases": [{"version": "1.7.0", "date": "2026-12-20", "headline": "h", "changes": changes},
+                     {"version": "1.6.0", "date": "2026-12-05", "headline": "old", "changes": [{"kind": "new", "area": "screens", "text": "Old note.", "audience": "all"}]}]}
+open(sys.argv[1] + "/releases.json", "w", encoding="utf-8-sig").write(json.dumps(data))
+PY
+notes() { python3 - "$tmp/app/backups/update-state.json" <<'PY'
+import json, sys
+try: n = json.load(open(sys.argv[1], encoding="utf-8-sig")).get("notes")
+except Exception: n = None
+if not n: print("none")
+else: print("%s|%d|%d|%s|%s|%s" % (n["version"], len(n["items"]), len(n["items"][0]["text"]), n["items"][0]["audience"], n["items"][1]["audience"], n["items"][2]["text"]))
+PY
+}
+contents() { n=$(grep -c "/contents/" "$tmp/requests.log" 2>/dev/null) || true; echo "${n:-0}"; }
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && [ "$code" = 0 ] && a=ok || a=bad; check "a look still finds the version" $a
+[ "$(notes)" = "1.7.0|12|200|admin|all|Note 3." ] && a=ok || { a=bad; echo "got: $(notes)"; }; check "the newest release's notes are recorded: capped at 12 items of 200 characters, empty ones skipped, an unknown audience becomes all" $a
+[ "$(contents)" = 1 ] && grep -q "contents/frontend/src/config/releases.json?ref=$NEW auth=none" "$tmp/requests.log" && a=ok || a=bad; check "it fetched releases.json of exactly that commit, once, with the raw media type" $a
+grep -q "Not yet released" "$tmp/app/backups/update-state.json" && a=bad || a=ok; check "the unreleased list is not recorded" $a
+rm -f "$tmp/releases.json" "$tmp/requests.log"
+CLOCK=2026-11-22T14:00:00 KEEP_BACKUPS=1 run $OLD A=1 -- -CheckOnly -Record
+[ "$(notes)" = "1.7.0|12|200|admin|all|Note 3." ] && a=ok || a=bad; check "a later look for the same commit keeps the notes" $a
+[ "$(contents)" = 0 ] && a=ok || a=bad; check "and does not fetch again" $a
+CLOCK=2026-11-22T14:00:00 KEEP_BACKUPS=1 run $OLD A=1 --
+[ "$(result)" = waiting_for_night ] && [ "$(notes)" = "1.7.0|12|200|admin|all|Note 3." ] && [ "$(contents)" = 0 ] && a=ok || a=bad; check "a daytime run keeps them without any request" $a
+# a different waiting commit in the old state means a new fetch
+python3 - "$tmp/app/backups/update-state.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8-sig")); d["target"] = "9999999"; d["notes"]["version"] = "1.6.5"
+open(p, "w", encoding="utf-8").write(json.dumps(d))
+PY
+cp "$tmp/app/backups/update-state.json" "$tmp/keep-state.json"
+echo '{"releases":[{"version":"1.8.0","changes":[{"text":"Fresh note.","audience":"all"},{"text":"Two.","audience":"all"},{"text":"Three.","audience":"all"}]}]}' > "$tmp/releases.json"
+rm -f "$tmp/requests.log"
+CLOCK=2026-11-22T14:00:00 KEEP_BACKUPS=1 run $OLD A=1 -- -CheckOnly -Record
+[ "$(notes)" = "1.8.0|3|11|all|all|Three." ] && [ "$(contents)" = 1 ] && a=ok || { a=bad; echo "got: $(notes)"; }; check "a new waiting commit gets a new fetch and new notes" $a
+rm -f "$tmp/releases.json"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && [ "$code" = 0 ] && [ "$(notes)" = none ] && a=ok || a=bad; check "a commit whose file GitHub does not have: the look works, no notes" $a
+echo '<html>not json' > "$tmp/releases.json"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && [ "$code" = 0 ] && [ "$(notes)" = none ] && a=ok || a=bad; check "an answer that is not JSON: the look works, no notes" $a
+echo '{"releases":[{"version":"1.7.0-<b>x</b>","changes":[{"text":"x","audience":"all"}]}]}' > "$tmp/releases.json"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(notes)" = none ] && a=ok || a=bad; check "a version that is not a plain number gives no notes" $a
+echo '{"releases":[],"unreleased":[{"text":"x"}]}' > "$tmp/releases.json"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(notes)" = none ] && a=ok || a=bad; check "a file with no release entry gives no notes" $a
+cp "$tmp/keep-state.json" "$tmp/notes-ok.json"
+echo '{"releases":[{"version":"1.9.0","changes":[{"text":"x","audience":"all"},{"text":"y","audience":"all"},{"text":"z","audience":"all"}]}]}' > "$tmp/releases.json"
+touch "$tmp/mode-notes-error"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && [ "$code" = 0 ] && [ "$(notes)" = none ] && a=ok || a=bad; check "a server error on the file: the look works, no notes" $a
+rm -f "$tmp/mode-notes-error"; touch "$tmp/mode-ratelimit"
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && [ "$code" = 0 ] && [ "$(notes)" = none ] && [ ! -e "$tmp/app/backups/update-github-block.json" ] && a=ok || a=bad; check "a rate limit on the file never pauses the looks or fails the look" $a
+rm -f "$tmp/mode-ratelimit"
+# the notes go with the waiting state only
+CLOCK=2026-11-22T14:00:00 run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = available ] && a=ok || a=bad; check "(setup) a look with valid notes" $a
+run $OLD A=1 --
+[ "$(result)" = updated ] && [ "$(statefield state)" = up_to_date ] && [ "$(notes)" = none ] && a=ok || a=bad; check "after the install the state carries no notes" $a
+rm -f "$tmp/releases.json"
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail

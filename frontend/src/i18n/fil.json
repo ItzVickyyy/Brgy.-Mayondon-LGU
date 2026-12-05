@@ -245,6 +245,9 @@
         "unavailable": "Hindi magagamit ang programa nang halos isang minuto habang nagre-restart, para sa lahat ng gumagamit nito. Ilang minuto ang buong update.",
         "safe": "Mananatili ang iyong mga talaan. Kung hindi mag-start ang bagong bersyon, susubukan ng computer na ibalik ang dati."
       },
+      "notes": {
+        "title": "Ano ang nasa bersyong ito ({{version}})"
+      },
       "starting": "Sinisimulan ang update…",
       "updating": "Ini-install ang bagong bersyon…",
       "reconnecting": "Nagre-restart ang programa…",
