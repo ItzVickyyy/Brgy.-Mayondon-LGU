@@ -124,6 +124,7 @@ if [ "$1" = --config ]; then
     logout) echo logout >> "$S/events.log" ;;
     pull)
       n=$(cat "$S/pulls" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$S/pulls"
+      if [ -n "${FAKE_PULLHANG:-}" ]; then echo hang >> "$S/events.log"; exec sleep 60; fi
       if [ -n "${FAKE_PULLDENIED:-}" ]; then echo "Error response from daemon: denied" >&2; exit 1; fi
       if [ "$n" -le "${FAKE_NOTYET:-0}" ]; then echo "Error response from daemon: manifest unknown" >&2; exit 1; fi
       echo pull >> "$S/events.log"; echo "$2" > "$S/pulled" ;;
@@ -624,6 +625,9 @@ run $OLD "${tokenv[@]}" FAKE_NOTYET=100000 --
 run $OLD "${tokenv[@]}" FAKE_PULLDENIED=1 --
 [ "$(result)" = updated ] && built && [ "$(state pulls)" = 1 ] && a=ok || a=bad; check "a refused download builds here at once" $a
 case "$(imagenote reason)" in *denied*) a=ok ;; *) a=bad ;; esac; check "the reason is noted for Check-Mayondon" $a
+run $OLD "${tokenv[@]}" FAKE_PULLHANG=1 --
+[ "$(result)" = updated ] && built && [ "$(state pulls)" = 1 ] && a=ok || a=bad; check "a download that never ends is stopped and the update builds here" $a
+case "$(imagenote reason)" in *"did not finish"*) a=ok ;; *) a=bad ;; esac; check "the stalled download is noted for Check-Mayondon" $a
 run $OLD "${tokenv[@]}" FAKE_LOGINFAIL=1 --
 [ "$(result)" = updated ] && built && [ "$(state pulls)" = none ] && a=ok || a=bad; check "a failed sign-in builds here without pulling" $a
 run $OLD "${tokenv[@]}" FAKE_REVISION=$OLD --

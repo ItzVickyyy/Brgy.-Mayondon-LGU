@@ -111,6 +111,26 @@ function Write-ImageNote([string]$result, [string]$commit, [string]$reason) {
             Set-Content -LiteralPath (Join-Path $dir "last-image.json") -Encoding UTF8
     } catch { }
 }
+# One "docker pull" in its own process with a time limit (patch 438). A stalled download is ended and reported
+# as TimedOut; Docker's engine may finish the download by itself, which only helps a later try.
+function Invoke-LimitedPull([string[]]$cli, [string]$ref, [TimeSpan]$limit) {
+    $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
+    try {
+        $argText = (@($cli) + @("pull", $ref) | ForEach-Object { if ("$_" -match "\s") { "`"$_`"" } else { "$_" } }) -join " "
+        $proc = Start-Process -FilePath "docker" -ArgumentList $argText -PassThru -NoNewWindow `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+        $null = $proc.Handle   # keeps the exit code readable in Windows PowerShell 5.1
+        if (-not $proc.WaitForExit([int][math]::Max(1000, $limit.TotalMilliseconds))) {
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+            return [pscustomobject]@{ TimedOut = $true; Code = 1; Said = "" }
+        }
+        $proc.WaitForExit()
+        $said = ((Get-Content -LiteralPath $out, $err -ErrorAction SilentlyContinue) | ForEach-Object { "$_" }) -join "`n"
+        return [pscustomobject]@{ TimedOut = $false; Code = [int]$proc.ExitCode; Said = $said }
+    } finally {
+        Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
+    }
+}
 # Downloads the image of exactly $commit and makes it backend:latest. Returns "" when that was done, else why
 # not (the caller then builds here). The token goes to "docker login" on standard input only, into a temporary
 # Docker settings folder that is signed out and deleted afterwards; it is never printed.
@@ -128,10 +148,14 @@ function Get-PublishedImage([string]$commit, [string]$token) {
         $factor = 1.0
         if ($env:MAYONDON_WAIT_FACTOR -match "^[0-9.]+$") { $factor = [double]$env:MAYONDON_WAIT_FACTOR }
         $until = (Get-Date).AddMinutes($ImageWaitMinutes * $factor)
+        # Patch 438: one download may take at most 10 minutes; after that the update builds here instead.
+        $pullLimit = [TimeSpan]::FromMinutes(10 * $factor)
         $told = $false
         while ($true) {
-            $said = (Invoke-Quiet { & docker @cli pull $ref 2>&1 | ForEach-Object { "$_" } } | Out-String)
-            if ($LASTEXITCODE -eq 0) { break }
+            $pull = Invoke-LimitedPull $cli $ref $pullLimit
+            if ($pull.TimedOut) { return "the download did not finish within $([math]::Round($pullLimit.TotalMinutes / $factor)) minutes (stalled or too slow)" }
+            $said = $pull.Said
+            if ($pull.Code -eq 0) { break }
             $last = [string](($said -split "`r?`n" | Where-Object { $_.Trim() }) | Select-Object -Last 1)
             # Only "there is no such image (yet)" is worth waiting for.
             if ($said -notmatch "manifest unknown|: not found|manifest for \S+ not found") { return "the download failed: $last" }
