@@ -25,7 +25,15 @@ REPO="Owner/Repo"
 # ---- the fake GitHub: the approved commit, the comparison and the archive
 mkdir -p "$tmp/base/scripts"
 cp "$root"/scripts/*.ps1 "$tmp/base/scripts/"
-echo 'exit 0' > "$tmp/base/scripts/scheduled-backup.ps1"   # no real backup here
+# No real backup here. FAKE_BACKUP_SLEEP makes it slow and FAKE_BACKUP_FAIL makes it fail (patch 428 tests).
+cat > "$tmp/base/scripts/scheduled-backup.ps1" <<'PS'
+if ($env:FAKE_STATE) { Add-Content -LiteralPath "$env:FAKE_STATE/events.log" -Value "backup start" }
+if ($env:FAKE_BACKUP_SLEEP) { Start-Sleep -Seconds ([int]$env:FAKE_BACKUP_SLEEP) }
+if ($env:FAKE_STATE) { Add-Content -LiteralPath "$env:FAKE_STATE/events.log" -Value "backup end" }
+if ($env:FAKE_BACKUP_FAIL) { Write-Host "fake backup failed"; exit 1 }
+Write-Host "fake backup done"
+exit 0
+PS
 echo 'services: {}' > "$tmp/base/compose.yml"
 python3 - "$tmp" "$NEW" <<'PY'
 import sys, zipfile, os
@@ -86,11 +94,18 @@ fi
 case "$*" in
   "info") exit 0 ;;
   "compose -f compose.yml ps -q backend") echo cid ;;
-  "inspect --format {{.State.Health.Status}} cid") if [ "$latest" = bad ]; then echo unhealthy; else echo healthy; fi ;;
+  "inspect --format {{.State.Health.Status}} cid")
+    if [ "$latest" = bad ]; then echo unhealthy
+    elif [ -n "${FAKE_SLOWSTART:-}" ] && [ "$latest" = new ]; then
+      n=$(cat "$S/inspects" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$S/inspects"
+      if [ "$n" -le "$FAKE_SLOWSTART" ]; then echo starting; else echo healthy; fi
+    else echo healthy; fi ;;
   "image inspect backend:latest --format {{.Id}}") echo "$latest" ;;
   "image inspect backend:latest") exit 0 ;;
   "image inspect backend:previous") [ -f "$S/previous" ] || exit 1 ;;
+  "compose -f compose.yml up -d") echo up >> "$S/events.log" ;;
   "compose -f compose.yml build backend")
+    echo build >> "$S/events.log"
     echo "Image backend:latest Building" >&2
     [ -n "${FAKE_BUILDFAIL:-}" ] && exit 1
     if [ -n "${FAKE_NEWBAD:-}" ]; then echo bad > "$S/latest"; else echo new > "$S/latest"; fi
@@ -157,9 +172,32 @@ run $OLD A=1 --
 [ "$(state latest)" = new ] && a=ok || a=bad; check "the new program image is the running one" $a
 
 # Patch 427: every step prints "[timing] <step>: <seconds> s" so backups\auto-update.log shows where the minutes go.
-for step in download backup copy build restart health check "update.ps1" total "install total"; do
+for step in download copy build backup "backup wait" restart health check "update.ps1" total "install total"; do
   grep -Eq "^\[timing\] $step: [0-9]+(\.[0-9])? s$" "$tmp/out.txt" && a=ok || a=bad; check "a timing line for: $step" $a
 done
+
+echo "-- patch 428: the safety backup runs while the program is built, and nothing restarts before it is done"
+run $OLD FAKE_BACKUP_SLEEP=3 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+ev=$(tr '\n' ',' < "$tmp/state/events.log")
+# The backup is a separate process that takes a moment to start, so only the order of "build", "backup end" and "up" counts.
+case "$ev" in "backup start,build,backup end,up,"|"build,backup start,backup end,up,") a=ok ;; *) a=bad; echo "      events: $ev" ;; esac
+check "the build ran before the backup ended, and the restart came after it" $a
+echo "-- patch 428: a failed backup stops the restart and puts the old program image back"
+run $OLD FAKE_BACKUP_SLEEP=1 FAKE_BACKUP_FAIL=1 --
+[ "$(result)" = failed ] && a=ok || a=bad; check "result is failed" $a
+[ "$code" = 1 ] && a=ok || a=bad; check "exit code 1" $a
+grep -qx "up" "$tmp/state/events.log" && a=bad || a=ok; check "the program was not restarted" $a
+[ "$(state latest)" = old ] && a=ok || a=bad; check "backend:latest is the old image again (the built one is not left for a later start)" $a
+[ "$(cat "$tmp/app/.installed-commit")" = "$OLD" ] && a=ok || a=bad; check "the installed commit is still the old one" $a
+grep -q "stopped before the program was changed" "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "it is reported as stopped before the program was changed" $a
+echo "-- patch 428: the wait for a healthy program polls every 2 seconds, and a healthy start reads no log"
+run $OLD FAKE_SLOWSTART=1 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+secs=$(sed -n 's/^\[timing\] health: \([0-9]*\)\.[0-9] s$/\1/p' "$tmp/out.txt" | head -1)
+[ -n "$secs" ] && [ "$secs" -lt 4 ] && a=ok || { a=bad; echo "      health took: ${secs:-?} s"; }; check "the health wait took less than 4 s (one 2 s poll)" $a
+run $OLD A=1 --
+grep -q "logs backend" "$tmp/state/calls.log" && a=bad || a=ok; check "a healthy start did not read the program log" $a
 
 echo "-- the new version does not start, the database is unchanged"
 run $OLD FAKE_NEWBAD=1 --

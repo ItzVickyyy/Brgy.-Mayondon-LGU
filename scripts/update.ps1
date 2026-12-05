@@ -8,8 +8,10 @@
 # Your .env, the backups folder and the database are never touched by the copy.
 # After the copy, prune-release.ps1 removes files the new version no longer has (installed copies only).
 #
-# Order: safety backup (the update stops if it fails) -> new code -> build ->
-# restart -> wait until healthy -> check the database update line in the log.
+# Order (patch 428): new code -> safety backup STARTS and the build runs while it works -> the
+# restart waits until the backup has finished and succeeded (a failed backup means the program is
+# never restarted and the built image is not left as "latest") -> restart -> wait until healthy.
+# The backup runs inside the old, still running program, so the build does not disturb it.
 # The program itself saves one more safety copy before it changes the database
 # (mayondon-premigrate-*.dump in backups\).
 # If something fails the script does NOT undo anything by itself (the database may
@@ -35,7 +37,7 @@ function Write-Timing([string]$name) {
 function Write-TimingTotal { Write-Host ("[timing] total: {0} s" -f (Format-Seconds $script:timeStart)) }
 
 function Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
-function Stop-Here([string]$text) { Write-Timing "stopped after"; Write-TimingTotal; Write-Host ""; Write-Host "STOPPED: $text" -ForegroundColor Red; exit 1 }
+function Stop-Here([string]$text) { Complete-Backup | Out-Null; Write-Timing "stopped after"; Write-TimingTotal; Write-Host ""; Write-Host "STOPPED: $text" -ForegroundColor Red; exit 1 }
 
 # Native programs write progress to stderr; with $ErrorActionPreference = "Stop"
 # PowerShell 5.1 would treat that as an error as soon as the output is redirected.
@@ -43,6 +45,51 @@ function Invoke-Quiet([scriptblock]$block) {
     $old = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try { & $block } finally { $ErrorActionPreference = $old }
+}
+
+# The safety backup in its own process, so the build can run meanwhile (patch 428). Its output goes to two
+# temporary files and is printed when it ends, so it reaches backups\auto-update.log. If the process cannot
+# be started, the backup runs here and now, the old way.
+$script:backupProc = $null
+$script:backupCode = $null
+$script:backupFiles = @()
+$script:backupStarted = Get-Date
+function Start-Backup {
+    $backupScript = Join-Path $PSScriptRoot "scheduled-backup.ps1"
+    try {
+        $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
+        $script:backupFiles = @($out, $err)
+        $script:backupStarted = Get-Date
+        $hostPath = (Get-Process -Id $PID).Path
+        $script:backupProc = Start-Process -FilePath $hostPath -PassThru -NoNewWindow `
+            -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$backupScript`"" `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+        $null = $script:backupProc.Handle   # keeps the exit code readable in Windows PowerShell 5.1
+    } catch {
+        Write-Warning "Could not start the backup beside the build ($($_.Exception.Message)); running it first instead."
+        $script:backupProc = $null
+        & $backupScript
+        $script:backupCode = $LASTEXITCODE
+        Write-Timing "backup"
+    }
+}
+# Waits for the backup, prints what it said and how long it ran, and returns its exit code (null if none was started).
+function Complete-Backup {
+    if ($null -ne $script:backupCode -or -not $script:backupProc) { return $script:backupCode }
+    $waitFrom = Get-Date
+    $script:backupProc.WaitForExit()
+    $script:backupCode = [int]$script:backupProc.ExitCode
+    foreach ($file in $script:backupFiles) {
+        try { Get-Content -LiteralPath $file | ForEach-Object { Write-Host $_ }; Remove-Item -LiteralPath $file -Force } catch { }
+    }
+    # The process's own start and exit times; if the system does not give them, the time since it was started.
+    try { $ranSeconds = ($script:backupProc.ExitTime - $script:backupProc.StartTime).TotalSeconds }
+    catch { $ranSeconds = ((Get-Date) - $script:backupStarted).TotalSeconds }
+    $ran = ([math]::Round([double]$ranSeconds, 1)).ToString("0.0", [Globalization.CultureInfo]::InvariantCulture)
+    Write-Host ("[timing] backup: {0} s" -f $ran)
+    Write-Host ("[timing] backup wait: {0} s" -f (Format-Seconds $waitFrom))
+    $script:timeMark = Get-Date
+    return $script:backupCode
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot ".env"))) { Stop-Here "No .env here. This is not an installed system (run Install-Mayondon.cmd)." }
@@ -54,15 +101,8 @@ if (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) {
     $oldCommit = (Invoke-Quiet { git rev-parse HEAD 2>$null } | Out-String).Trim()
 }
 
-# ------------------------------------------------------------ 1. backup
-Step "1/5  Safety backup"
-& (Join-Path $PSScriptRoot "scheduled-backup.ps1")
-$backupCode = $LASTEXITCODE
-Write-Timing "backup"
-if ($backupCode -ne 0) { Stop-Here "The backup failed, so nothing was changed. Read backups\last-run.json." }
-
-# --------------------------------------------------------- 2. new code
-Step "2/5  Getting the new version"
+# --------------------------------------------------------- 1. new code
+Step "1/5  Getting the new version"
 # An installed copy (no Git) knows its version from .installed-commit, else from frontend\build-info.json.
 # The copy below replaces build-info.json before the build, so a build that fails half way would leave
 # the NEW commit in it while the OLD program still runs, and auto-update.ps1 would report "up to date"
@@ -112,6 +152,14 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot "ensure-data-key.ps1")) {
     catch { Write-Warning "Could not add DATA_ENCRYPTION_KEY to .env: $($_.Exception.Message)" }
 }
 Write-Timing "copy"
+
+# ------------------------------------------------------------ 2. backup
+Step "2/5  Safety backup (starts now and works while the new version is built)"
+# Patch 428: the backup runs inside the old, still running program, so the build does not disturb it. The
+# restart below waits for it. Before this patch the files were copied only after a good backup; now a failed
+# backup leaves the new files in place, but the program is not restarted and the built image is taken back.
+Start-Backup
+
 # ---------------------------------------------- 3. keep the old image
 Step "3/5  Building the new version (the program keeps running until the build is done)"
 # The program that runs now is kept as backend:previous, but only when it is healthy:
@@ -123,10 +171,18 @@ if ($runningHealth -eq "healthy") {
     Invoke-Quiet { docker image inspect backend:latest *> $null }
     if ($LASTEXITCODE -eq 0) { & docker tag backend:latest backend:previous }
 }
+# The image that is "latest" now, to put it back if the backup turns out to have failed.
+$preBuildImage = (Invoke-Quiet { docker image inspect backend:latest --format "{{.Id}}" 2>$null } | Out-String).Trim()
 & docker compose -f compose.yml build backend
 $buildCode = $LASTEXITCODE
 Write-Timing "build"
 if ($buildCode -ne 0) { Stop-Here "The build failed. The running program was not changed." }
+
+# Nothing restarts before the backup has finished and succeeded.
+if ((Complete-Backup) -ne 0) {
+    if ($preBuildImage) { Invoke-Quiet { docker tag $preBuildImage backend:latest } }
+    Stop-Here "The backup failed, so the program was not restarted. Read backups\last-run.json. The new files are in place: fix the backup, then run the update again."
+}
 
 # ------------------------------------------------------------ 4. restart
 Step "4/5  Restarting"
@@ -140,32 +196,36 @@ $healthy = $false
 $waitFactor = 1.0
 if ($env:MAYONDON_WAIT_FACTOR -match "^[0-9.]+$") { $waitFactor = [double]$env:MAYONDON_WAIT_FACTOR }
 $deadline = (Get-Date).AddMinutes(6 * $waitFactor)
+# Patch 428: every 2 seconds (was 5); the container id is asked for only until it is known.
+$id = ""
 while ((Get-Date) -lt $deadline) {
-    $id = (& docker compose -f compose.yml ps -q backend | Out-String).Trim()
+    if (-not $id) { $id = (& docker compose -f compose.yml ps -q backend | Out-String).Trim() }
     if ($id) {
         $state = (Invoke-Quiet { docker inspect --format "{{.State.Health.Status}}" $id 2>$null } | Out-String).Trim()
         if ($state -eq "healthy") { $healthy = $true; break }
     }
-    Start-Sleep -Seconds 5
+    Start-Sleep -Seconds 2
 }
 Write-Timing "health"
 
 # ------------------------------------------------------------- 5. check
 Step "5/5  Checking"
-$log = (Invoke-Quiet { docker compose -f compose.yml logs backend --tail 500 2>&1 } | Out-String)
-$migrateLine = ($log -split "`r?`n" | Where-Object { $_ -match "\[migrate\]" } | Select-Object -Last 1)
-if ($migrateLine) { Write-Host $migrateLine }
-elseif ($healthy) {
-    # The [migrate] line is not in the log tail: ask the database instead.
-    $cur = (Invoke-Quiet { docker compose -f compose.yml exec -T backend alembic current 2>&1 } | Out-String)
-    $rev = ($cur -split "`r?`n" | Where-Object { $_ -match "^[0-9a-f]{12}\b" } | Select-Object -Last 1)
-    if ($rev) { Write-Host "Database revision: $($rev.Trim())" }
+# Patch 428: a healthy program needs no log read. Every "STOP" of the start-up database step ends the
+# container before the program runs (entrypoint.sh, app/migrate_on_start.py), so it cannot be healthy
+# after one. Only a program that did not come up healthy has its log read, to show the reason.
+$log = ""
+if ($healthy) {
+    Write-Host "The database update result is in the program log (line [migrate]): docker compose -f compose.yml logs backend --tail 40"
+} else {
+    $log = (Invoke-Quiet { docker compose -f compose.yml logs backend --tail 500 2>&1 } | Out-String)
+    $migrateLine = ($log -split "`r?`n" | Where-Object { $_ -match "\[migrate\]" } | Select-Object -Last 1)
+    if ($migrateLine) { Write-Host $migrateLine }
 }
 
 Write-Timing "check"
 Write-TimingTotal
 
-if ($healthy -and $log -notmatch "\[migrate\] STOP") {
+if ($healthy) {
     # Every update leaves the older program image without a name (only backend:latest and
     # backend:previous keep one). Remove those unnamed images so the disk does not fill
     # up over the years (decision 76). Only after a healthy update; a failure is ignored.

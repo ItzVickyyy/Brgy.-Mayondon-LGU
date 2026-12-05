@@ -19,8 +19,8 @@
 #      never "master", so work in progress cannot reach the barangay computer.
 #   2. If that commit is already installed, or already failed here once, it stops.
 #   3. Otherwise it downloads exactly that commit as a ZIP into a temporary folder and
-#      runs update.ps1 -From <that folder>. update.ps1 makes an encrypted backup first
-#      and stops without changing anything if the backup fails; .env, backups\ and the
+#      runs update.ps1 -From <that folder>. update.ps1 starts an encrypted backup while it builds
+#      and does not restart the program until the backup has succeeded (patch 428); .env, backups\ and the
 #      database are never touched by the copy.
 #   4. If the new version does not come up healthy it puts the previous program image
 #      back, but ONLY when the database was not changed. If the database was changed it

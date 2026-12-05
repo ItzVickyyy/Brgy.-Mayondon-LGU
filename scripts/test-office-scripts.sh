@@ -80,13 +80,14 @@ FAKE_HEALTH=unhealthy FAKE_STOP=1 run_update
 grep -q "backend:previous" "$FAKE_LOG" && a=bad || a=ok; check "an unhealthy program is not saved as backend:previous" $a
 
 # the update fails and backend:previous exists: no prune, quick way back printed
-FAKE_HEALTH=healthy FAKE_STOP=1 run_update
+# (patch 428: a failed start is a program that never becomes healthy; a healthy one is not checked for STOP any more)
+FAKE_HEALTH=unhealthy FAKE_STOP=1 MAYONDON_WAIT_FACTOR=0.02 run_update
 grep -q "docker image prune" "$FAKE_LOG" && a=bad || a=ok; check "no pruning after a failed update" $a
 grep -q "docker tag backend:previous backend:latest" "$tmp/out.txt" && a=ok || a=bad; check "failed update prints the no-internet way back" $a
 grep -q "up -d --no-build --force-recreate backend" "$tmp/out.txt" && a=ok || a=bad; check "failed update prints the restart command" $a
 
 # the update fails and there is no backend:previous: the rebuild instruction is printed
-FAKE_HEALTH=healthy FAKE_STOP=1 FAKE_PREVIOUS=no run_update
+FAKE_HEALTH=unhealthy FAKE_STOP=1 FAKE_PREVIOUS=no MAYONDON_WAIT_FACTOR=0.02 run_update
 grep -q "build backend    (needs internet" "$tmp/out.txt" && a=ok || a=bad; check "without backend:previous the rebuild is printed" $a
 
 # --- 3. ensure-data-key.ps1 (patch 213)
