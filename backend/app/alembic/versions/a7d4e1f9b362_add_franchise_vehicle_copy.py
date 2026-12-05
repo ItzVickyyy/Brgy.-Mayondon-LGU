@@ -17,6 +17,8 @@ revision = "a7d4e1f9b362"
 down_revision = "f6c3a8d1b457"
 branch_labels = None
 depends_on = None
+# The downgrade refuses while there is data to lose (see app/rollback_cli.py).
+rollback_safe = True
 
 
 def upgrade() -> None:

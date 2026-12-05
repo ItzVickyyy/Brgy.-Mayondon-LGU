@@ -159,6 +159,12 @@ case "$*" in
     if [ -n "${FAKE_NEWBAD:-}" ]; then echo bad > "$S/latest"; else echo new > "$S/latest"; fi
     [ -n "${FAKE_DBCHANGE:-}" ] && echo rev2 > "$S/rev" ;;
   "compose -f compose.yml exec -T db psql"*) cat "$S/rev" ;;
+  "compose -f compose.yml stop backend") echo stop >> "$S/events.log" ;;
+  "compose -f compose.yml run --rm --no-deps -T --entrypoint python backend -m app.rollback_cli "*)
+    echo undo >> "$S/events.log"
+    [ -z "${FAKE_UNDOFAIL:-}" ] || exit 1
+    for last; do :; done; echo "$last" > "$S/rev" ;;
+  "compose -f compose.yml up -d --no-build --force-recreate backend"|"compose -f compose.yml up -d --no-build backend") echo up >> "$S/events.log" ;;
   "compose -f compose.yml logs backend --tail 500")
     if [ "$latest" = bad ]; then echo "[migrate] STOP failed"; else echo "[migrate] up to date"; fi ;;
 esac
@@ -258,10 +264,18 @@ run $OLD FAKE_NEWBAD=1 --
 [ "$(cat "$tmp/app/.installed-commit")" = "$OLD" ] && a=ok || a=bad; check "the installed commit is still the old one" $a
 grep -q '"failed_sha": *"'$NEW'"' "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "the failed version is remembered" $a
 
-echo "-- the new version does not start, the database was changed"
+echo "-- patch 433: a changed database is taken back, then the old program is put back"
 run $OLD FAKE_NEWBAD=1 FAKE_DBCHANGE=1 --
-[ "$(result)" = failed ] && a=ok || a=bad; check "result is failed (not rolled back)" $a
-[ "$(state latest)" = bad ] && a=ok || a=bad; check "nothing was put back over a changed database" $a
+[ "$(result)" = rolled_back ] && a=ok || a=bad; check "result is rolled_back" $a
+[ "$(state latest)" = old ] && [ "$(state rev)" = rev1 ] && a=ok || a=bad; check "the old image and the old database revision are back" $a
+ev=$(tr '\n' ',' < "$tmp/state/events.log")
+case "$ev" in *"stop,undo,up,") a=ok ;; *) a=bad; echo "      events: $ev" ;; esac
+check "the program was stopped before the database was taken back, then started" $a
+
+echo "-- patch 433: the database change cannot be undone"
+run $OLD FAKE_NEWBAD=1 FAKE_DBCHANGE=1 FAKE_UNDOFAIL=1 --
+[ "$(result)" = failed ] && a=ok || a=bad; check "result is failed" $a
+[ "$(state latest)" = bad ] && [ "$(state rev)" = rev2 ] && a=ok || a=bad; check "nothing was put back over a changed database" $a
 
 echo "-- already installed"
 run $NEW A=1 --

@@ -542,6 +542,24 @@ try {
             Finish "rolled_back" $false "Version $short did not start. The previous version was put back and the data was not changed. The developers need to look at backups\auto-update.log." $target 1
         }
     }
+    # Patch 433: the database WAS changed. The new image takes it back first, with the program stopped (a
+    # restarting one would upgrade it again). app.rollback_cli refuses unless nothing can be lost.
+    if ($preImage -and $preRevision -and $postRevision -and $postRevision -ne $preRevision) {
+        Write-Host "The new version did not start and had changed the database ($preRevision to $postRevision). Trying to take that change back ..."
+        Invoke-Quiet { docker compose -f compose.yml stop backend 2>&1 | Out-Null }
+        Invoke-Quiet { docker compose -f compose.yml run --rm --no-deps -T --entrypoint python backend -m app.rollback_cli $preRevision 2>&1 | ForEach-Object { Write-Host "$_" } }
+        $undone = ($LASTEXITCODE -eq 0) -and ((Get-DbRevision) -eq $preRevision)
+        if ($undone) {
+            Invoke-Quiet { docker tag $preImage backend:latest }
+            Invoke-Quiet { docker compose -f compose.yml up -d --no-build --force-recreate backend 2>&1 | Out-Null }
+            if (Wait-BackendHealthy 4) {
+                Finish "rolled_back" $false "Version $short did not start. The previous version was put back and the database change was undone; no records were lost. The developers need to look at backups\auto-update.log." $target 1
+            }
+        } else {
+            # Nothing was taken back: leave the new version running (or retrying) as before this attempt.
+            Invoke-Quiet { docker compose -f compose.yml up -d --no-build backend 2>&1 | Out-Null }
+        }
+    }
     Finish "failed" $false "Version $short did not start and could not be undone automatically. Your data is safe: an encrypted backup was made first (backups\). Tell the developers at once; see backups\auto-update.log." $target 1
 } catch {
     Finish "failed" $false "Unexpected error: $($_.Exception.Message)" "" 1

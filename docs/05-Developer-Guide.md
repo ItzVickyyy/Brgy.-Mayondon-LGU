@@ -23,7 +23,7 @@ How the team works: where to start, branching and releases, reviews, testing, da
 1. Confirm `master` matches client-approved requirements, run the full checks and, where possible, install that commit on a test computer.
 2. Commit a release patch: move every line of `unreleased` in `frontend/src/config/releases.json` into a new entry (version, date, headline) and set the same version in `frontend/package.json` and `bun.lock`.
 3. `git fetch origin`, then `powershell -ExecutionPolicy Bypass -File .\scripts\check-release.ps1`. Go on only at "ready to release".
-4. If it warns about the database: choose a time when someone can watch, and press **Back up now** on the office computer first. A migration cannot be rolled back automatically, so do not let the 1 AM window install it.
+4. If it warns about the database: choose a time when someone can watch, and press **Back up now** on the office computer first. Do not count on an automatic rollback and do not let the 1 AM window install it. Since patch 433 the updater can undo a migration marked `rollback_safe = True` when the new version does not start, but only when the INSTALLED updater already has patch 433. Mark a migration so only when its downgrade removes what it added and raises while that holds data.
 5. Move `Production` forward only: `git push origin master:Production`. Never force-push. Note the commit hash. The push also starts the **Release image** workflow (Actions tab); updates do not depend on it yet.
 6. Watch the install (an update window or the **Update** button), then run `Check-Mayondon.cmd` and look at the footer **Version**.
 7. If the release changed `register-update-task.ps1` or `update-watcher.ps1`, run `register-update-task.ps1` once on that computer.
