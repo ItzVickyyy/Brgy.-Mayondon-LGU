@@ -608,6 +608,75 @@ def test_jobseeker_witness_is_refreshed_by_whoever_issues_it(
     assert issued["jobseeker"]["witness_name"] == "Ana Reyes"
 
 
+def test_jobseeker_draft_keeps_what_was_typed_before_the_education_is_chosen(
+    client: TestClient,
+    staff_token_headers: Headers,
+    street_id: int,
+) -> None:
+    res = _jobseeker_resident(client, staff_token_headers, street_id)
+    typed = {
+        "educational_attainment": "",
+        "course": "BS Biology",
+        "is_jobstart_beneficiary": True,
+        "witness_designation": "Barangay Kagawad",
+    }
+    draft = _draft(
+        client,
+        staff_token_headers,
+        "FIRST_TIME_JOBSEEKER",
+        res["id"],
+        jobseeker=typed,
+    )
+    saved = client.get(f"{ISS}/{draft['id']}", headers=staff_token_headers).json()
+    assert saved["jobseeker"]["educational_attainment"] == ""
+    assert saved["jobseeker"]["course"] == "BS Biology"
+    assert saved["jobseeker"]["is_jobstart_beneficiary"] is True
+    assert saved["jobseeker"]["witness_designation"] == "Barangay Kagawad"
+    # Saving again with the education still empty changes nothing else.
+    again = client.patch(
+        f"{ISS}/{draft['id']}",
+        headers=staff_token_headers,
+        json={"jobseeker": {**typed, "course": "BS Chemistry"}},
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["jobseeker"]["course"] == "BS Chemistry"
+
+
+def test_jobseeker_cannot_be_issued_until_the_education_is_chosen(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    res = _jobseeker_resident(client, staff_token_headers, street_id)
+    draft = _draft(
+        client,
+        staff_token_headers,
+        "FIRST_TIME_JOBSEEKER",
+        res["id"],
+        jobseeker={"educational_attainment": "", "course": "BS Biology"},
+    )
+    for blank in ("", "   "):
+        r = client.patch(
+            f"{ISS}/{draft['id']}",
+            headers=staff_token_headers,
+            json={"jobseeker": {"educational_attainment": blank}},
+        )
+        assert r.status_code == 200, r.text
+        code, body = _issue_status(client, staff_token_headers, draft["id"])
+        assert code == 422
+        assert body["detail"] == {
+            "code": "missing_sections",
+            "sections": ["jobseeker"],
+        }
+    # Once it is chosen the same draft issues.
+    r = client.patch(
+        f"{ISS}/{draft['id']}",
+        headers=staff_token_headers,
+        json={"jobseeker": {"educational_attainment": "College Graduate"}},
+    )
+    assert r.status_code == 200, r.text
+    issued = _issue(client, staff_token_headers, draft["id"])
+    assert issued["jobseeker"]["educational_attainment"] == "College Graduate"
+
+
 def test_jobseeker_needs_birth_sex_civil_status_and_residing_since(
     client: TestClient, staff_token_headers: Headers, street_id: int
 ) -> None:

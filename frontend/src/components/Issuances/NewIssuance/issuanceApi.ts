@@ -35,6 +35,7 @@ import {
   type ResidentPatch,
   type StoredDocumentDetails,
 } from "./issuanceTypes"
+import { jobseekerSection } from "./jobseekerDraft"
 import type { IssuanceInput } from "./schemas"
 
 export type { MockIssuance, QuickResidentInput, ResidentPatch }
@@ -557,16 +558,8 @@ async function buildSections(input: IssuanceInput, data: LookupData) {
       break
     }
     case "FIRST_TIME_JOBSEEKER":
-      sections.jobseeker = text(details.educationalAttainment as string)
-        ? {
-            educational_attainment: text(
-              details.educationalAttainment as string,
-            ),
-            course: text(details.course as string) || "N/A",
-            is_jobstart_beneficiary: Boolean(details.isJobstartBeneficiary),
-            witness_designation: orNull(details.witnessDesignation as string),
-          }
-        : null
+      // Kept on the draft even while Educational attainment is empty (patch 425).
+      sections.jobseeker = jobseekerSection(details)
       break
     case "FRANCHISE_CLEARANCE": {
       const complete = [

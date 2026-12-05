@@ -740,9 +740,11 @@ class AssistanceIn(SQLModel):
 
 
 class JobseekerIn(SQLModel):
+    # May be empty on a draft, so what was typed before it was chosen is kept;
+    # issuing still refuses an empty value (``_missing_sections``).
     educational_attainment: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)
-    ]
+        str, StringConstraints(strip_whitespace=True, max_length=150)
+    ] = ""
     course: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)
     ] = "N/A"

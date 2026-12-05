@@ -3,6 +3,12 @@
     {
       "kind": "fixed",
       "area": "issuances",
+      "text": "A First-Time Jobseeker draft now keeps the Course, JobStart choice and witness position you typed, even before Educational attainment is chosen.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "issuances",
       "text": "A Franchise Clearance draft now keeps the vehicle boxes you have filled, even when some are still empty.",
       "audience": "all"
     },

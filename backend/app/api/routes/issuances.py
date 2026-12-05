@@ -984,7 +984,10 @@ def _missing_sections(session: Session, issuance: Issuance, code: str) -> list[s
         "assistance": (assist := session.get(IssuanceAssistance, issuance.id))
         is not None
         and assist.assistance_type is not None,
-        "jobseeker": session.get(IssuanceFirstTimeJobseeker, issuance.id) is not None,
+        # A draft may keep the other boxes while the education is still empty.
+        "jobseeker": (job := session.get(IssuanceFirstTimeJobseeker, issuance.id))
+        is not None
+        and bool(job.educational_attainment.strip()),
         "barangay_id": session.get(IssuanceBarangayId, issuance.id) is not None,
         "sectors": session.exec(
             select(IssuanceSector.sector_id).where(
