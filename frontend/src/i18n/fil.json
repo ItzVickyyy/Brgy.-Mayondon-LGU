@@ -2213,7 +2213,54 @@
         "sinceBirth": "Mula pagkapanganak",
         "residentRecord": "Talaan ng residente"
       },
-      "correctionBanner": "Ito ay pagwawasto ng dokumentong naibigay na. Kapag naisyu ito, awtomatikong ima-void at ia-archive ang orihinal."
+      "correctionBanner": "Ito ay pagwawasto ng dokumentong naibigay na. Kapag naisyu ito, awtomatikong ima-void at ia-archive ang orihinal.",
+      "residencyWording": {
+        "presets": {
+          "standard": "Karaniwang paninirahan",
+          "several": "Ilang residente",
+          "withStatement": "Paninirahan at karagdagang pahayag",
+          "indigent": "Indigent o mababa ang kita (edad at kita)",
+          "calamity": "Bahay na nasira ng kalamidad",
+          "deceased": "Namatay na (hanggang sa oras ng pagpanaw)",
+          "custom": "Sariling teksto (i-type ang lahat)"
+        },
+        "sinceKinds": {
+          "birth": "Mula pagkapanganak",
+          "year": "Mula sa isang taon",
+          "monthYear": "Mula sa isang buwan at taon"
+        },
+        "untilKinds": {
+          "present": "Hanggang sa kasalukuyan",
+          "death": "Hanggang sa oras ng pagpanaw",
+          "year": "Hanggang sa isang taon"
+        },
+        "titles": {
+          "none": "Walang titulo"
+        },
+        "title": "Teksto ng sertipikasyon",
+        "intro": "Pumili ng simula at mga opsyon; pupunan nila ang kahon sa ibaba. Ang nasa kahon ang ipi-print at ise-save, kaya malaya itong baguhin.",
+        "chooseResident": "Pumili muna ng residente. Kukunin ang teksto mula sa rekord.",
+        "startFrom": "Magsimula sa",
+        "residing": "Naninirahan",
+        "month": "Buwan",
+        "year": "Taon",
+        "until": "Hanggang",
+        "requesterTitle": "Humiling (titulo)",
+        "requesterName": "Pangalan ng humiling (blangko: ang residente)",
+        "others": "Iba pang residente, isang pangalan bawat linya",
+        "statement": "Pahayag na idadagdag",
+        "age": "Edad",
+        "income": "Kita (halimbawa \"PHP 5,000 a month\")",
+        "incidentDate": "Petsa ng kalamidad",
+        "blotter": "Numero ng blotter",
+        "bodyLabel": "Ang teksto ng sertipiko",
+        "replace": "Palitan ang teksto ng salita mula sa mga opsyon sa itaas",
+        "registered": "Isulat na \"registered resident\"",
+        "notForLoan": "Idagdag ang \"NOT APPLICABLE FOR ANY LOAN PURPOSES\"",
+        "count": "{{used}} sa {{max}} na karakter, mga {{lines}} sa {{maxLines}} na linyang ipi-print.",
+        "tooLong": "Masyadong mahaba: liliit ang print ng mga huling linya.",
+        "emptyHint": "Iwang blangko ang kahon para i-print ang karaniwang teksto."
+      }
     },
     "printing": {
       "summary": {

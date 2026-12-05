@@ -1,4 +1,6 @@
+import type { ParseKeys } from "i18next"
 import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { formControlClass } from "@/components/Common/formStyles"
 import {
   buildResidencyBody,
@@ -15,32 +17,51 @@ import { cn } from "@/lib/utils"
 import { DateField } from "./DateField"
 import { CheckField, SelectField } from "./FormControls"
 
-/** Plain English like the nearby hard-coded labels; Filipino text for this panel is pending (patch 366). */
-const presets: { value: ResidencyPresetId; label: string }[] = [
-  { value: "standard", label: "Standard residency" },
-  { value: "several", label: "Several residents" },
-  { value: "withStatement", label: "Residency plus statement" },
-  { value: "indigent", label: "Indigent or low income (age and income)" },
-  { value: "calamity", label: "House damaged by a calamity" },
-  { value: "deceased", label: "Deceased (until the time of death)" },
-  { value: "custom", label: "Custom (type everything)" },
-]
-const titles = [
-  { value: "", label: "No title" },
-  { value: "Mr.", label: "Mr." },
-  { value: "Ms.", label: "Ms." },
-  { value: "Mrs.", label: "Mrs." },
-]
+/** Labels follow the chosen language. The values, and the certificate text they fill, stay English (patch 446). */
+const presets = [
+  {
+    value: "standard",
+    label: "issuances.new.residencyWording.presets.standard",
+  },
+  { value: "several", label: "issuances.new.residencyWording.presets.several" },
+  {
+    value: "withStatement",
+    label: "issuances.new.residencyWording.presets.withStatement",
+  },
+  {
+    value: "indigent",
+    label: "issuances.new.residencyWording.presets.indigent",
+  },
+  {
+    value: "calamity",
+    label: "issuances.new.residencyWording.presets.calamity",
+  },
+  {
+    value: "deceased",
+    label: "issuances.new.residencyWording.presets.deceased",
+  },
+  { value: "custom", label: "issuances.new.residencyWording.presets.custom" },
+] as const satisfies readonly {
+  value: ResidencyPresetId
+  label: string
+}[]
+const titles = ["Mr.", "Ms.", "Mrs."] as const
 const sinceKinds = [
-  { value: "birth", label: "Since birth" },
-  { value: "year", label: "Since a year" },
-  { value: "monthYear", label: "Since a month and year" },
-]
+  { value: "birth", label: "issuances.new.residencyWording.sinceKinds.birth" },
+  { value: "year", label: "issuances.new.residencyWording.sinceKinds.year" },
+  {
+    value: "monthYear",
+    label: "issuances.new.residencyWording.sinceKinds.monthYear",
+  },
+] as const
 const untilKinds = [
-  { value: "present", label: "Up to present" },
-  { value: "death", label: "Until the time of death" },
-  { value: "year", label: "Up to a year" },
-]
+  {
+    value: "present",
+    label: "issuances.new.residencyWording.untilKinds.present",
+  },
+  { value: "death", label: "issuances.new.residencyWording.untilKinds.death" },
+  { value: "year", label: "issuances.new.residencyWording.untilKinds.year" },
+] as const
 const months = [
   "January",
   "February",
@@ -54,7 +75,7 @@ const months = [
   "October",
   "November",
   "December",
-].map((month) => ({ value: month, label: month }))
+] as const
 
 const labelClass = "flex min-w-0 flex-col gap-1.5 text-sm font-medium"
 
@@ -86,6 +107,22 @@ export function ResidencyWording({
   invalid,
   describedBy,
 }: Props) {
+  const { t, i18n } = useTranslation()
+  const translated = <V extends string>(
+    options: readonly { value: V; label: ParseKeys }[],
+  ) =>
+    options.map((option) => ({
+      value: option.value,
+      label: String(t(option.label as never)),
+    }))
+  const monthName = new Intl.DateTimeFormat(
+    i18n.language === "fil" ? "fil-PH" : "en-PH",
+    { month: "long" },
+  )
+  const monthOptions = months.map((month, index) => ({
+    value: month,
+    label: monthName.format(new Date(2000, index, 1)),
+  }))
   const [preset, setPreset] = useState<ResidencyPresetId>("standard")
   const [since, setSince] = useState<ResidencySince["kind"]>("birth")
   const [sinceYear, setSinceYear] = useState("")
@@ -203,21 +240,22 @@ export function ResidencyWording({
   return (
     <div className="flex flex-col gap-4 rounded-lg border p-4 sm:col-span-2">
       <div>
-        <p className="text-sm font-semibold">Certificate wording</p>
+        <p className="text-sm font-semibold">
+          {t("issuances.new.residencyWording.title")}
+        </p>
         <p className="text-xs text-muted-foreground">
-          Choose a start and the options; they fill the box below. The text in
-          the box is what prints and what is saved, so change it freely.
+          {t("issuances.new.residencyWording.intro")}
         </p>
       </div>
       {!resident ? (
         <p className="text-sm text-muted-foreground">
-          Choose a resident first. The wording is filled from the record.
+          {t("issuances.new.residencyWording.chooseResident")}
         </p>
       ) : (
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <label className={labelClass} htmlFor="residency-preset">
-            Start from
-            {select("residency-preset", preset, presets, (next) => {
+            {t("issuances.new.residencyWording.startFrom")}
+            {select("residency-preset", preset, translated(presets), (next) => {
               edited.current = false
               setPreset(next as ResidencyPresetId)
             })}
@@ -227,12 +265,12 @@ export function ResidencyWording({
               id="residency-registered"
               checked={registered}
               onChange={setRegistered}
-              label='Say "registered resident"'
+              label={t("issuances.new.residencyWording.registered")}
             />
           </div>
           <label className={labelClass} htmlFor="residency-since">
-            Residing
-            {select("residency-since", since, sinceKinds, (next) =>
+            {t("issuances.new.residencyWording.residing")}
+            {select("residency-since", since, translated(sinceKinds), (next) =>
               setSince(next as ResidencySince["kind"]),
             )}
           </label>
@@ -242,46 +280,52 @@ export function ResidencyWording({
             <div className="grid grid-cols-2 gap-2">
               {since === "monthYear" ? (
                 <label className={labelClass} htmlFor="residency-since-month">
-                  Month
+                  {t("issuances.new.residencyWording.month")}
                   {select(
                     "residency-since-month",
                     sinceMonth,
-                    months,
+                    monthOptions,
                     setSinceMonth,
                   )}
                 </label>
               ) : null}
               <label className={labelClass} htmlFor="residency-since-year">
-                Year
+                {t("issuances.new.residencyWording.year")}
                 {text("residency-since-year", sinceYear, setSinceYear, 4)}
               </label>
             </div>
           )}
           <label className={labelClass} htmlFor="residency-until">
-            Until
-            {select("residency-until", until, untilKinds, (next) =>
+            {t("issuances.new.residencyWording.until")}
+            {select("residency-until", until, translated(untilKinds), (next) =>
               setUntil(next as ResidencyUntil["kind"]),
             )}
           </label>
           {until === "year" ? (
             <label className={labelClass} htmlFor="residency-until-year">
-              Year
+              {t("issuances.new.residencyWording.year")}
               {text("residency-until-year", untilYear, setUntilYear, 4)}
             </label>
           ) : (
             <span />
           )}
           <label className={labelClass} htmlFor="residency-requester-title">
-            Requested by (title)
+            {t("issuances.new.residencyWording.requesterTitle")}
             {select(
               "residency-requester-title",
               requesterTitle,
-              titles,
+              [
+                {
+                  value: "",
+                  label: t("issuances.new.residencyWording.titles.none"),
+                },
+                ...titles.map((title) => ({ value: title, label: title })),
+              ],
               setRequesterTitle,
             )}
           </label>
           <label className={labelClass} htmlFor="residency-requester">
-            Requester's name (empty: the resident)
+            {t("issuances.new.residencyWording.requesterName")}
             {text("residency-requester", requester, setRequester)}
           </label>
           <div className="flex min-h-11 items-center sm:col-span-2">
@@ -289,7 +333,7 @@ export function ResidencyWording({
               id="residency-not-for-loan"
               checked={notForLoan}
               onChange={setNotForLoan}
-              label='Add "NOT APPLICABLE FOR ANY LOAN PURPOSES"'
+              label={t("issuances.new.residencyWording.notForLoan")}
             />
           </div>
           {preset === "several" ? (
@@ -297,7 +341,7 @@ export function ResidencyWording({
               className={cn(labelClass, "sm:col-span-2")}
               htmlFor="residency-others"
             >
-              Other residents, one name per line
+              {t("issuances.new.residencyWording.others")}
               <textarea
                 id="residency-others"
                 value={others}
@@ -312,7 +356,7 @@ export function ResidencyWording({
               className={cn(labelClass, "sm:col-span-2")}
               htmlFor="residency-statement"
             >
-              Statement to add
+              {t("issuances.new.residencyWording.statement")}
               <textarea
                 id="residency-statement"
                 value={statement}
@@ -325,11 +369,11 @@ export function ResidencyWording({
           {preset === "indigent" ? (
             <>
               <label className={labelClass} htmlFor="residency-age">
-                Age
+                {t("issuances.new.residencyWording.age")}
                 {text("residency-age", age, setAge, 3)}
               </label>
               <label className={labelClass} htmlFor="residency-income">
-                Income (for example "PHP 5,000 a month")
+                {t("issuances.new.residencyWording.income")}
                 {text("residency-income", income, setIncome)}
               </label>
             </>
@@ -337,7 +381,7 @@ export function ResidencyWording({
           {preset === "calamity" ? (
             <>
               <label className={labelClass} htmlFor="residency-incident">
-                Date of the calamity
+                {t("issuances.new.residencyWording.incidentDate")}
                 <DateField
                   id="residency-incident"
                   value={incidentDate}
@@ -345,7 +389,7 @@ export function ResidencyWording({
                 />
               </label>
               <label className={labelClass} htmlFor="residency-blotter">
-                Blotter number
+                {t("issuances.new.residencyWording.blotter")}
                 {text("residency-blotter", blotter, setBlotter, 40)}
               </label>
             </>
@@ -353,7 +397,9 @@ export function ResidencyWording({
         </div>
       )}
       <div className={labelClass}>
-        <label htmlFor="residency-body">The certificate text</label>
+        <label htmlFor="residency-body">
+          {t("issuances.new.residencyWording.bodyLabel")}
+        </label>
         <textarea
           id="residency-body"
           value={value}
@@ -377,10 +423,14 @@ export function ResidencyWording({
             over ? "text-destructive" : "text-muted-foreground",
           )}
         >
-          {value.length} of {RESIDENCY_BODY_MAX} characters, about {used} of{" "}
-          {RESIDENCY_BODY_LINES} printed lines.
-          {over ? " Too long: the last lines will print smaller." : ""} Leave
-          the box empty to print the standard wording.
+          {t("issuances.new.residencyWording.count", {
+            used: value.length,
+            max: RESIDENCY_BODY_MAX,
+            lines: used,
+            maxLines: RESIDENCY_BODY_LINES,
+          })}{" "}
+          {over ? `${t("issuances.new.residencyWording.tooLong")} ` : ""}
+          {t("issuances.new.residencyWording.emptyHint")}
         </span>
         {resident && preset !== "custom" ? (
           <button
@@ -391,7 +441,7 @@ export function ResidencyWording({
               onChange(generated)
             }}
           >
-            Replace the text with the wording from the options above
+            {t("issuances.new.residencyWording.replace")}
           </button>
         ) : null}
       </div>

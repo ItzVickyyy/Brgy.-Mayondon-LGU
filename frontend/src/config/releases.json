@@ -1,6 +1,12 @@
 {
   "unreleased": [
     {
+      "kind": "improved",
+      "area": "issuances",
+      "text": "The Residency certificate wording options now appear in Filipino when Filipino is chosen.",
+      "audience": "all"
+    },
+    {
       "kind": "fixed",
       "area": "system",
       "text": "The secure (https) address now works when more than one address is set.",

@@ -2213,7 +2213,54 @@
         "sinceBirth": "Since birth",
         "residentRecord": "Resident record"
       },
-      "correctionBanner": "This is a correction of a document that was already issued. When you issue it, the original is voided and archived automatically."
+      "correctionBanner": "This is a correction of a document that was already issued. When you issue it, the original is voided and archived automatically.",
+      "residencyWording": {
+        "presets": {
+          "standard": "Standard residency",
+          "several": "Several residents",
+          "withStatement": "Residency plus statement",
+          "indigent": "Indigent or low income (age and income)",
+          "calamity": "House damaged by a calamity",
+          "deceased": "Deceased (until the time of death)",
+          "custom": "Custom (type everything)"
+        },
+        "sinceKinds": {
+          "birth": "Since birth",
+          "year": "Since a year",
+          "monthYear": "Since a month and year"
+        },
+        "untilKinds": {
+          "present": "Up to present",
+          "death": "Until the time of death",
+          "year": "Up to a year"
+        },
+        "titles": {
+          "none": "No title"
+        },
+        "title": "Certificate wording",
+        "intro": "Choose a start and the options; they fill the box below. The text in the box is what prints and what is saved, so change it freely.",
+        "chooseResident": "Choose a resident first. The wording is filled from the record.",
+        "startFrom": "Start from",
+        "residing": "Residing",
+        "month": "Month",
+        "year": "Year",
+        "until": "Until",
+        "requesterTitle": "Requested by (title)",
+        "requesterName": "Requester's name (empty: the resident)",
+        "others": "Other residents, one name per line",
+        "statement": "Statement to add",
+        "age": "Age",
+        "income": "Income (for example \"PHP 5,000 a month\")",
+        "incidentDate": "Date of the calamity",
+        "blotter": "Blotter number",
+        "bodyLabel": "The certificate text",
+        "replace": "Replace the text with the wording from the options above",
+        "registered": "Say \"registered resident\"",
+        "notForLoan": "Add \"NOT APPLICABLE FOR ANY LOAN PURPOSES\"",
+        "count": "{{used}} of {{max}} characters, about {{lines}} of {{maxLines}} printed lines.",
+        "tooLong": "Too long: the last lines will print smaller.",
+        "emptyHint": "Leave the box empty to print the standard wording."
+      }
     },
     "printing": {
       "summary": {
