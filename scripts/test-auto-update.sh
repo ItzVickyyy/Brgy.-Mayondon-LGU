@@ -82,6 +82,9 @@ class H(http.server.BaseHTTPRequestHandler):
             if not signed: self.send_response(404); self.end_headers(); return
             self.send_response(302); self.send_header("Location", f"http://127.0.0.1:{s.server_address[1]}/codeload/{new}.zip"); self.end_headers(); return
         if p == f"/codeload/{new}.zip": body, kind = open(f"{tmp}/release.zip", "rb").read(), "application/zip"
+        elif p == "/user":
+            if not signed: self.send_response(401); self.end_headers(); return
+            self.send_response(200); self.send_header("X-OAuth-Scopes", open(f"{tmp}/scopes").read().strip()); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"{}"); return
         elif p == f"/repos/{repo}": body, kind = json.dumps({"full_name": repo}).encode(), "application/json"
         elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-on"):
             body, kind = adv(["Production", "master"]), "application/x-git-upload-pack-advertisement"
@@ -111,6 +114,27 @@ cat > "$tmp/bin/docker" <<'FAKE'
 S="$FAKE_STATE"
 echo "docker $*" >> "$S/calls.log"
 latest=$(cat "$S/latest")
+# patch 431: sign-in, download and sign-out of the published image, always with a temporary settings folder
+if [ "$1" = --config ]; then
+  shift 2; [ "$1" != --host ] || shift 2
+  case "$1" in
+    login) cat > "$S/stdin.txt"; [ -z "${FAKE_LOGINFAIL:-}" ] || exit 1 ;;
+    logout) echo logout >> "$S/events.log" ;;
+    pull)
+      n=$(cat "$S/pulls" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$S/pulls"
+      if [ -n "${FAKE_PULLDENIED:-}" ]; then echo "Error response from daemon: denied" >&2; exit 1; fi
+      if [ "$n" -le "${FAKE_NOTYET:-0}" ]; then echo "Error response from daemon: manifest unknown" >&2; exit 1; fi
+      echo pull >> "$S/events.log"; echo "$2" > "$S/pulled" ;;
+  esac
+  exit 0
+fi
+case "$*" in
+  "context inspect --format {{.Endpoints.docker.Host}}") echo "unix:///var/run/docker.sock"; exit 0 ;;
+  "image inspect ghcr.io/"*"{{json .Config.Labels}}")
+    rev=${FAKE_REVISION:-$(sed 's/.*://' "$S/pulled")}; printf '{"org.opencontainers.image.revision":"%s"}\n' "$rev"; exit 0 ;;
+  "tag ghcr.io/"*" backend:latest") if [ -n "${FAKE_NEWBAD:-}" ]; then echo bad > "$S/latest"; else echo new > "$S/latest"; fi; exit 0 ;;
+  "compose -f compose.yml up -d --no-build") echo up >> "$S/events.log"; exit 0 ;;
+esac
 if [ "$1" = tag ]; then
   if [ "$3" = backend:latest ]; then echo "$2" > "$S/latest"; else echo "$latest" > "$S/previous"; fi
   exit 0
@@ -514,6 +538,51 @@ KEEP_BACKUPS=1 run $OLD A=1 -- -Now
 KEEP_BACKUPS=1 run $OLD A=1 --
 [ "$(result)" = updated ] && a=ok || a=bad; check "afterwards the normal run installs again" $a
 rm -f "$tokdir/update-token.dat"
+
+echo "-- patch 431: with a package token the published image is downloaded instead of built"
+pkg() { # usage: pkg <token> <expires> [script arguments]
+  t=$1; e=$2; shift 2
+  mkdir -p "$tmp/app/backups"
+  (cd "$tmp/app" && env "${tokenv[@]}" FAKE_STATE="$tmp/state" timeout 60 pwsh -NoProfile -Command \
+    "& ./scripts/set-update-token.ps1 -Package -ApiBase '$base' -Expires '$e' -Token (ConvertTo-SecureString '$t' -AsPlainText -Force) $*" \
+    > "$tmp/set.txt" 2>&1) && setcode=0 || setcode=$?
+}
+rm -rf "$tokdir"
+echo "repo, read:packages" > "$tmp/scopes"; pkg "$TOKEN" "$future"
+[ "$setcode" != 0 ] && [ ! -e "$tokdir/package-token.dat" ] && a=ok || { a=bad; cat "$tmp/set.txt"; }; check "a token that may do more than read:packages is refused" $a
+echo "read:packages" > "$tmp/scopes"; pkg "$TOKEN" "$future"
+[ "$setcode" = 0 ] && [ -s "$tokdir/package-token.dat" ] && [ ! -e "$tokdir/update-token.dat" ] && a=ok || { a=bad; cat "$tmp/set.txt"; }; check "a read:packages token is stored apart from the source token" $a
+grep -q "$TOKEN" "$tokdir/package-token.dat" "$tmp/set.txt" "$tmp/app/backups/package-token-info.json" && a=bad || a=ok; check "its text is in no file and not on screen" $a
+imagenote() { python3 -c "import json; print(json.load(open('$tmp/app/backups/last-image.json', encoding='utf-8-sig'))['$1'])" 2>/dev/null || echo none; }
+built() { grep -q "compose -f compose.yml build" "$tmp/state/calls.log"; }
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = updated ] && a=ok || { a=bad; cat "$tmp/out.txt"; }; check "result is updated" $a
+built && a=bad || a=ok; check "nothing was built" $a
+grep -q "pull ghcr.io/itzvickyyy/mayondon-backend:$NEW" "$tmp/state/calls.log" && a=ok || a=bad; check "the image of exactly that commit was pulled" $a
+[ "$(state latest)" = new ] && grep -q "up -d --no-build" "$tmp/state/calls.log" && a=ok || a=bad; check "it became backend:latest and was started without building" $a
+[ "$(tr -d '\r\n' < "$tmp/state/stdin.txt")" = "$TOKEN" ] && a=ok || a=bad; check "the token reached docker login on standard input" $a
+grep -q "$TOKEN" "$tmp/out.txt" "$tmp/state/calls.log" "$tmp/app/backups/last-image.json" && a=bad || a=ok; check "the token is in no command line, log or note" $a
+cfg=$(sed -n 's/^docker --config \([^ ]*\) .*login.*/\1/p' "$tmp/state/calls.log" | head -1)
+[ -n "$cfg" ] && [ ! -e "$cfg" ] && grep -qx logout "$tmp/state/events.log" && a=ok || a=bad; check "signed out and the temporary Docker folder deleted" $a
+[ "$(imagenote result)" = pulled ] && grep -Eq "^\[timing\] pull: " "$tmp/out.txt" && a=ok || a=bad; check "the download is noted and timed" $a
+run $OLD "${tokenv[@]}" FAKE_NOTYET=2 --
+[ "$(result)" = updated ] && [ "$(state pulls)" = 3 ] && ! built && a=ok || a=bad; check "an image GitHub is still building is waited for" $a
+run $OLD "${tokenv[@]}" FAKE_NOTYET=100000 --
+[ "$(result)" = updated ] && built && [ "$(state pulls)" -gt 1 ] && a=ok || a=bad; check "after the wait it builds here" $a
+run $OLD "${tokenv[@]}" FAKE_PULLDENIED=1 --
+[ "$(result)" = updated ] && built && [ "$(state pulls)" = 1 ] && a=ok || a=bad; check "a refused download builds here at once" $a
+case "$(imagenote reason)" in *denied*) a=ok ;; *) a=bad ;; esac; check "the reason is noted for Check-Mayondon" $a
+run $OLD "${tokenv[@]}" FAKE_LOGINFAIL=1 --
+[ "$(result)" = updated ] && built && [ "$(state pulls)" = none ] && a=ok || a=bad; check "a failed sign-in builds here without pulling" $a
+run $OLD "${tokenv[@]}" FAKE_REVISION=$OLD --
+[ "$(result)" = updated ] && built && ! grep -q "tag ghcr.io" "$tmp/state/calls.log" && a=ok || a=bad; check "an image labelled with another commit is never used" $a
+run $OLD "${tokenv[@]}" FAKE_BACKUP_SLEEP=1 FAKE_BACKUP_FAIL=1 --
+[ "$(result)" = failed ] && [ "$(state latest)" = old ] && ! grep -qx up "$tmp/state/events.log" && a=ok || a=bad; check "a failed backup also takes the downloaded image back, with no restart" $a
+run $OLD "${tokenv[@]}" FAKE_NEWBAD=1 --
+[ "$(result)" = rolled_back ] && [ "$(state latest)" = old ] && a=ok || a=bad; check "a downloaded version that does not start is rolled back" $a
+rm -f "$tokdir/package-token.dat"
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = updated ] && built && [ "$(state pulls)" = none ] && a=ok || a=bad; check "without a package token it builds as before" $a
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail

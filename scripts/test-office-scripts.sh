@@ -9,6 +9,7 @@
 #      existing key and never prints it.
 #   4-5. enable-https.ps1 (patches 220, 238); 6. status.ps1 watcher lines (patch 414).
 #   6b. status.ps1 update-token and GitHub-refusal lines (patch 429).
+#   6c. status.ps1 package-token and downloaded-or-built lines (patch 431).
 #   7. check-release.ps1 (patch 423) against a throw-away Git project.
 # Run from anywhere inside the clone:  bash scripts/test-office-scripts.sh
 # Exit code 0 = good, 1 = problem.
@@ -255,6 +256,29 @@ check "status.ps1: a refusal that needs a person is a PROBLEM" $a
 out=$(tokcase file 60 token_refused)
 echo "$out" | grep -q "WARNING  Update token.*Test block message" && a=ok || a=bad
 check "status.ps1: a refused token with a public repository is a WARNING" $a
+
+# --- 6c. status.ps1: package token and where the last update got the program (patch 431)
+pkgcase() { # usage: pkgcase <days left or none> <last-image json or none>
+  rm -rf "$tmp/status-pkg"; mkdir -p "$tmp/status-pkg/scripts" "$tmp/status-pkg/backups" "$tmp/status-pkg/tok"
+  cp "$root/scripts/status.ps1" "$tmp/status-pkg/scripts/"
+  if [ "$1" != none ]; then
+    echo x > "$tmp/status-pkg/tok/package-token.dat"
+    printf '{"expires":"%s"}' "$(date -d "$1 days" +%Y-%m-%d)" > "$tmp/status-pkg/backups/package-token-info.json"
+  fi
+  [ "$2" = none ] || printf '%s' "$2" > "$tmp/status-pkg/backups/last-image.json"
+  MAYONDON_TOKEN_DIR="$tmp/status-pkg/tok" pwsh -NoProfile -Command "
+    function Get-ScheduledTask { [CmdletBinding()] param(\$TaskName) [pscustomobject]@{ State = 'Running' } }
+    function Get-NetConnectionProfile { [CmdletBinding()] param() @() }
+    & '$tmp/status-pkg/scripts/status.ps1' 2>&1 | Out-String -Width 400" | grep -E "Package token|Last update:" || true
+}
+out=$(pkgcase none none)
+echo "$out" | grep -q "OK       Package token: none set" && a=ok || a=bad; check "status.ps1: no package token is OK" $a
+out=$(pkgcase +90 '{"result":"pulled","reason":""}')
+echo "$out" | grep -q "OK       Package token: set" && echo "$out" | grep -q "OK       Last update: the program image was downloaded" && a=ok || a=bad; check "status.ps1: a good token and a download are OK" $a
+out=$(pkgcase +10 '{"result":"built","reason":"Test reason"}')
+echo "$out" | grep -q "WARNING  Package token" && echo "$out" | grep -q "WARNING  Last update: .*because Test reason" && a=ok || a=bad; check "status.ps1: a token near its end and a fallback build are WARNINGs" $a
+out=$(pkgcase -3 none)
+echo "$out" | grep -q "PROBLEM  Package token: it EXPIRED" && a=ok || a=bad; check "status.ps1: an expired package token is a PROBLEM" $a
 
 # --- 7. check-release.ps1
 rel="$tmp/rel"

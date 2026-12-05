@@ -64,6 +64,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$script:runStart = Get-Date
 $ProgressPreference = "SilentlyContinue"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
@@ -508,7 +509,9 @@ try {
     $code = 1
     $updateClock = Get-Date
     try {
-        & (Join-Path $PSScriptRoot "update.ps1") -From $inner.FullName
+        # Patch 431: with a package token update.ps1 may wait for GitHub's image, until 10 minutes after this run began.
+        $imageWait = [math]::Max(0, 10 - ((Get-Date) - $script:runStart).TotalMinutes)
+        & (Join-Path $PSScriptRoot "update.ps1") -From $inner.FullName -ImageWaitMinutes $imageWait
         $code = $LASTEXITCODE
     } catch {
         Write-Host "update.ps1 stopped with an error: $($_.Exception.Message)"

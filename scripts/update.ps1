@@ -8,7 +8,11 @@
 # Your .env, the backups folder and the database are never touched by the copy.
 # After the copy, prune-release.ps1 removes files the new version no longer has (installed copies only).
 #
-# Order (patch 428): new code -> safety backup STARTS and the build runs while it works -> the
+# The published image (patch 431): an installed copy that has a package token (set-update-token.ps1 -Package)
+# downloads the program GitHub already built for the new commit instead of building it. Without a token, or if
+# the download fails for any reason, it builds here as before.
+#
+# Order (patch 428): new code -> safety backup STARTS and the build (or download) runs while it works -> the
 # restart waits until the backup has finished and succeeded (a failed backup means the program is
 # never restarted and the built image is not left as "latest") -> restart -> wait until healthy.
 # The backup runs inside the old, still running program, so the build does not disturb it.
@@ -18,7 +22,11 @@
 # already be newer than the old program): it prints the exact way back.
 
 param(
-    [string]$From
+    [string]$From,
+    # How long to wait for GitHub to finish building the image, if it is not there yet (auto-update.ps1 passes
+    # what is left of 10 minutes after the update started). 0 = do not wait.
+    [double]$ImageWaitMinutes = 0,
+    [string]$Image = "ghcr.io/itzvickyyy/mayondon-backend"
 )
 
 $ErrorActionPreference = "Stop"
@@ -92,6 +100,66 @@ function Complete-Backup {
     return $script:backupCode
 }
 
+# The published image (patch 431). Writes what happened to backups\last-image.json (Check-Mayondon shows it).
+function Write-ImageNote([string]$result, [string]$commit, [string]$reason) {
+    try {
+        $dir = Join-Path $repoRoot "backups"
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        ([ordered]@{ at = (Get-Date).ToString("o"); result = $result; commit = $commit; reason = $reason } | ConvertTo-Json) |
+            Set-Content -LiteralPath (Join-Path $dir "last-image.json") -Encoding UTF8
+    } catch { }
+}
+# Downloads the image of exactly $commit and makes it backend:latest. Returns "" when that was done, else why
+# not (the caller then builds here). The token goes to "docker login" on standard input only, into a temporary
+# Docker settings folder that is signed out and deleted afterwards; it is never printed.
+function Get-PublishedImage([string]$commit, [string]$token) {
+    $ref = "${Image}:$commit"
+    $settings = Join-Path ([IO.Path]::GetTempPath()) ("mayondon-docker-" + [guid]::NewGuid().ToString("N"))
+    $cli = @("--config", $settings)
+    try {
+        New-Item -ItemType Directory -Path $settings -Force | Out-Null
+        # An empty settings folder forgets which Docker engine is in use, so name it.
+        $engine = (Invoke-Quiet { docker context inspect --format "{{.Endpoints.docker.Host}}" 2>$null } | Out-String).Trim()
+        if ($engine -match "^(npipe|unix|tcp)://\S+$") { $cli += @("--host", $engine) }
+        Invoke-Quiet { $token | & docker @cli login ghcr.io --username mayondon-updater --password-stdin 2>&1 | Out-Null }
+        if ($LASTEXITCODE -ne 0) { return "signing in to the image registry failed (package token expired or refused, or no internet)" }
+        $factor = 1.0
+        if ($env:MAYONDON_WAIT_FACTOR -match "^[0-9.]+$") { $factor = [double]$env:MAYONDON_WAIT_FACTOR }
+        $until = (Get-Date).AddMinutes($ImageWaitMinutes * $factor)
+        $told = $false
+        while ($true) {
+            $said = (Invoke-Quiet { & docker @cli pull $ref 2>&1 | ForEach-Object { "$_" } } | Out-String)
+            if ($LASTEXITCODE -eq 0) { break }
+            $last = [string](($said -split "`r?`n" | Where-Object { $_.Trim() }) | Select-Object -Last 1)
+            # Only "there is no such image (yet)" is worth waiting for.
+            if ($said -notmatch "manifest unknown|: not found|manifest for \S+ not found") { return "the download failed: $last" }
+            if ((Get-Date) -ge $until) { return "GitHub has no image for this version (still building, or its build failed)" }
+            if (-not $told) { Write-Host "GitHub has not finished building this version yet; waiting (the program keeps running)."; $told = $true }
+            Start-Sleep -Milliseconds ([int](20000 * $factor))
+        }
+        # The image must say it was built from this very commit.
+        $revision = ""
+        try {
+            $json = (Invoke-Quiet { docker image inspect $ref --format "{{json .Config.Labels}}" 2>$null } | Out-String).Trim()
+            $revision = [string](($json | ConvertFrom-Json)."org.opencontainers.image.revision")
+        } catch { }
+        if ($revision -ne $commit) {
+            Invoke-Quiet { docker rmi $ref *> $null }
+            return "the downloaded image is not labelled with this version"
+        }
+        Invoke-Quiet { docker tag $ref backend:latest }
+        if ($LASTEXITCODE -ne 0) { return "the downloaded image could not be named backend:latest" }
+        # Keep only backend:latest as its name, so old versions can be pruned.
+        Invoke-Quiet { docker rmi $ref *> $null }
+        return ""
+    } catch {
+        return "the download failed: $($_.Exception.Message)"
+    } finally {
+        Invoke-Quiet { & docker @cli logout ghcr.io 2>&1 | Out-Null }
+        Remove-Item -LiteralPath $settings -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot ".env"))) { Stop-Here "No .env here. This is not an installed system (run Install-Mayondon.cmd)." }
 Invoke-Quiet { docker info *> $null }
 if ($LASTEXITCODE -ne 0) { Stop-Here "Docker Desktop is not running. Open it, wait until it is running, then run the update again." }
@@ -161,7 +229,7 @@ Step "2/5  Safety backup (starts now and works while the new version is built)"
 Start-Backup
 
 # ---------------------------------------------- 3. keep the old image
-Step "3/5  Building the new version (the program keeps running until the build is done)"
+Step "3/5  Getting the new program ready (it keeps running until this is done)"
 # The program that runs now is kept as backend:previous, but only when it is healthy:
 # if a failed update is run again, "latest" is the bad one and must not replace the
 # last good copy (decision 75). The way back below uses it and needs no internet.
@@ -173,10 +241,37 @@ if ($runningHealth -eq "healthy") {
 }
 # The image that is "latest" now, to put it back if the backup turns out to have failed.
 $preBuildImage = (Invoke-Quiet { docker image inspect backend:latest --format "{{.Id}}" 2>$null } | Out-String).Trim()
-& docker compose -f compose.yml build backend
-$buildCode = $LASTEXITCODE
-Write-Timing "build"
-if ($buildCode -ne 0) { Stop-Here "The build failed. The running program was not changed." }
+# Patch 431: only an installed copy updated from a release folder, with a package token, downloads the image.
+$pulled = $false
+if ($From -and -not $oldCommit) {
+    $wanted = Get-BuildCommit
+    $packageToken = ""
+    $tokenHelper = Join-Path $PSScriptRoot "update-token.ps1"
+    if (Test-Path -LiteralPath $tokenHelper) { . $tokenHelper; $packageToken = Get-UpdateToken "package" }
+    if (-not $packageToken) {
+        Write-Host "No package token for this Windows user: the program is built on this computer."
+        Write-ImageNote "built" $wanted ""
+    } elseif ($wanted) {
+        Write-Host "Downloading the program GitHub built for version $($wanted.Substring(0,7)) ..."
+        $why = Get-PublishedImage $wanted $packageToken
+        Write-Timing "pull"
+        if ($why) {
+            Write-Warning "Building on this computer instead: $why"
+            Write-ImageNote "built" $wanted $why
+        } else {
+            $pulled = $true
+            Write-Host "Downloaded."
+            Write-ImageNote "pulled" $wanted ""
+        }
+    }
+    $packageToken = $null
+}
+if (-not $pulled) {
+    & docker compose -f compose.yml build backend
+    $buildCode = $LASTEXITCODE
+    Write-Timing "build"
+    if ($buildCode -ne 0) { Stop-Here "The build failed. The running program was not changed." }
+}
 
 # Nothing restarts before the backup has finished and succeeded.
 if ((Complete-Backup) -ne 0) {
@@ -186,7 +281,7 @@ if ((Complete-Backup) -ne 0) {
 
 # ------------------------------------------------------------ 4. restart
 Step "4/5  Restarting"
-& docker compose -f compose.yml up -d
+if ($pulled) { & docker compose -f compose.yml up -d --no-build } else { & docker compose -f compose.yml up -d }
 $upCode = $LASTEXITCODE
 Write-Timing "restart"
 if ($upCode -ne 0) { Stop-Here "Restart failed. See the way back below." }

@@ -11,15 +11,19 @@
 # and never in backups\. The task "Mayondon Auto Update" runs as one Windows user, so set-update-token.ps1
 # must be run as THAT user. The expiry date (not secret) is in backups\update-token-info.json.
 #
+# Patch 431: there is a second, separate token for downloading the published program image (-Kind package,
+# file package-token.dat, note backups\package-token-info.json): a classic token with only "read:packages".
+#
 # Tests only: MAYONDON_TOKEN_DIR moves the folder; MAYONDON_TOKEN_TEST_KEY (16, 24 or 32 characters)
 # replaces DPAPI with a fixed key, because DPAPI does not exist outside Windows. Nothing else sets them.
 
-function Get-UpdateTokenFile {
+function Get-UpdateTokenFile([string]$Kind = "source") {
     $dir = ""
     if ($env:MAYONDON_TOKEN_DIR) { $dir = $env:MAYONDON_TOKEN_DIR }
     elseif ($env:LOCALAPPDATA) { $dir = Join-Path $env:LOCALAPPDATA "Mayondon-LGU" }
     if (-not $dir) { return "" }
-    return (Join-Path $dir "update-token.dat")
+    $name = if ($Kind -eq "package") { "package-token.dat" } else { "update-token.dat" }
+    return (Join-Path $dir $name)
 }
 
 function Get-UpdateTokenKey {
@@ -41,8 +45,8 @@ function Test-TokenShape([string]$plain) {
 }
 
 # Writes the encrypted token file. Returns $true when it was written.
-function Save-UpdateToken([securestring]$secure) {
-    $file = Get-UpdateTokenFile
+function Save-UpdateToken([securestring]$secure, [string]$Kind = "source") {
+    $file = Get-UpdateTokenFile $Kind
     if (-not $file) { return $false }
     New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force | Out-Null
     $key = Get-UpdateTokenKey
@@ -53,9 +57,9 @@ function Save-UpdateToken([securestring]$secure) {
 
 # The token as plain text, or "" when there is none, when it cannot be read (another Windows user, another
 # computer) or when it does not look like a token. Never throws, never prints.
-function Get-UpdateToken {
+function Get-UpdateToken([string]$Kind = "source") {
     try {
-        $file = Get-UpdateTokenFile
+        $file = Get-UpdateTokenFile $Kind
         if (-not $file -or -not (Test-Path -LiteralPath $file)) { return "" }
         $text = (Get-Content -LiteralPath $file -Raw).Trim()
         if (-not $text) { return "" }

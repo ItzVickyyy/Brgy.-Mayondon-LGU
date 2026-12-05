@@ -12,6 +12,11 @@
 # on the Barangay PC): the token is encrypted for that user and nobody else can read it.
 # The token is never printed, never written to .env, backups\ or git.
 #
+# -Package (patch 431) works on the OTHER token instead, the one that downloads the published program image,
+# so an update does not have to build the program on this computer:
+#   .\scripts\set-update-token.ps1 -Package -Expires 2027-03-01      (also with -Show or -Remove)
+# Make it on GitHub (Settings, Developer settings, Tokens (classic)) with ONLY "read:packages" ticked.
+#
 # -NoCheck stores the token without asking GitHub first (for example without internet).
 
 param(
@@ -22,6 +27,7 @@ param(
     [switch]$Show,
     [switch]$Remove,
     [switch]$NoCheck,
+    [switch]$Package,
     # Only for tests: where the GitHub API answers.
     [string]$ApiBase = "https://api.github.com"
 )
@@ -33,8 +39,11 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 $backups = Join-Path $repoRoot "backups"
-$infoFile = Join-Path $backups "update-token-info.json"
-$tokenFile = Get-UpdateTokenFile
+$kind = if ($Package) { "package" } else { "source" }
+$label = if ($Package) { "package token" } else { "update token" }
+$infoName = if ($Package) { "package-token-info.json" } else { "update-token-info.json" }
+$infoFile = Join-Path $backups $infoName
+$tokenFile = Get-UpdateTokenFile $kind
 $culture = [Globalization.CultureInfo]::InvariantCulture
 
 function Read-Expiry {
@@ -48,13 +57,14 @@ function Read-Expiry {
 if ($Show) {
     $haveFile = $tokenFile -and (Test-Path -LiteralPath $tokenFile)
     if (-not $haveFile) {
-        Write-Host "No update token is set for this Windows user ($env:USERNAME)."
-        Write-Host "That is fine while the repository is public."
+        Write-Host "No $label is set for this Windows user ($env:USERNAME)."
+        if ($Package) { Write-Host "That is fine: updates then build the program on this computer." }
+        else { Write-Host "That is fine while the repository is public." }
         exit 0
     }
-    $readable = [bool](Get-UpdateToken)
+    $readable = [bool](Get-UpdateToken $kind)
     $day = Read-Expiry
-    Write-Host ("An update token is stored for this Windows user ({0})." -f $env:USERNAME)
+    Write-Host ("The {0} is stored for this Windows user ({1})." -f $label, $env:USERNAME)
     if (-not $readable) { Write-Host "It cannot be read (made by another Windows user or on another computer): set it again." }
     if ($day) {
         $left = [math]::Floor(($day.AddDays(1) - (Get-Date)).TotalDays)
@@ -69,7 +79,8 @@ if ($Show) {
 if ($Remove) {
     if ($tokenFile -and (Test-Path -LiteralPath $tokenFile)) { Remove-Item -LiteralPath $tokenFile -Force }
     if (Test-Path -LiteralPath $infoFile) { Remove-Item -LiteralPath $infoFile -Force }
-    Write-Host "The update token and its expiry note were removed for this Windows user. Updates now go out without a token."
+    $after = if ($Package) { "Updates now build the program on this computer." } else { "Updates now go out without a token." }
+    Write-Host "The $label and its expiry note were removed for this Windows user. $after"
     exit 0
 }
 
@@ -97,12 +108,30 @@ if (-not (Test-TokenShape $plain)) {
     Write-Host "That does not look like a GitHub token (letters, digits and _ only, at least 20 characters; no spaces). Nothing was changed."
     exit 1
 }
-if ($plain -like "ghp_*") {
+if (-not $Package -and $plain -like "ghp_*") {
     Write-Host "Note: this is a classic token. For the repository the plan uses a fine-grained token (starts with github_pat_) limited to this repository, Contents: Read-only."
 }
 
 # ---- does GitHub accept it?
-if (-not $NoCheck) {
+if (-not $NoCheck -and $Package) {
+    # A classic token: GitHub names what it may do in the X-OAuth-Scopes header. Only read:packages is accepted.
+    try {
+        $answer = Invoke-WebRequest -Uri "$ApiBase/user" -UseBasicParsing -TimeoutSec 30 -Headers @{
+            "User-Agent" = "Mayondon-AutoUpdate"; "Accept" = "application/vnd.github+json"; "Authorization" = "Bearer $plain"
+        }
+    } catch {
+        $http = 0
+        try { if ($_.Exception.Response) { $http = [int]$_.Exception.Response.StatusCode } } catch { }
+        if ($http -eq 401) { Write-Host "GitHub refused this token (expired, revoked or mistyped). Nothing was changed." }
+        else { Write-Host "GitHub could not be asked about the token ($($_.Exception.Message)). Nothing was changed. Run again with -NoCheck to store it without checking." }
+        exit 1
+    }
+    $scopes = @((@($answer.Headers["X-OAuth-Scopes"]) -join ",") -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($scopes.Count -ne 1 -or $scopes[0] -ne "read:packages") {
+        Write-Host ("This token may do: {0}. It must be a classic token with ONLY read:packages. Nothing was changed." -f $(if ($scopes.Count) { $scopes -join ", " } else { "(nothing listed; a fine-grained token cannot download the image)" }))
+        exit 1
+    }
+} elseif (-not $NoCheck) {
     try {
         $null = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo" -TimeoutSec 30 -Headers @{
             "User-Agent" = "Mayondon-AutoUpdate"; "Accept" = "application/vnd.github+json"; "Authorization" = "Bearer $plain"
@@ -117,12 +146,13 @@ if (-not $NoCheck) {
     }
 }
 
-if (-not (Save-UpdateToken $Token)) { Write-Host "The token could not be stored. Nothing was changed."; exit 1 }
+if (-not (Save-UpdateToken $Token $kind)) { Write-Host "The token could not be stored. Nothing was changed."; exit 1 }
 New-Item -ItemType Directory -Path $backups -Force | Out-Null
 ([ordered]@{
-    kind = "source"; set_at = (Get-Date).ToString("o"); expires = $expiryDay.ToString("yyyy-MM-dd")
+    kind = $kind; set_at = (Get-Date).ToString("o"); expires = $expiryDay.ToString("yyyy-MM-dd")
 } | ConvertTo-Json) | Set-Content -LiteralPath $infoFile -Encoding UTF8
 $plain = $null
 
-Write-Host ("Update token stored for the Windows user {0}; it expires on {1}." -f $env:USERNAME, $expiryDay.ToString("yyyy-MM-dd"))
-Write-Host "The next look at GitHub uses it. Run Check-Mayondon.cmd to see the expiry line. Put a reminder in the calendar for 30 days before that day."
+Write-Host ("The {0} is stored for the Windows user {1}; it expires on {2}." -f $label, $env:USERNAME, $expiryDay.ToString("yyyy-MM-dd"))
+$when = if ($Package) { "The next update uses it." } else { "The next look at GitHub uses it." }
+Write-Host "$when Run Check-Mayondon.cmd to see the expiry line. Put a reminder in the calendar for 30 days before that day."

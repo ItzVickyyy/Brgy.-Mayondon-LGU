@@ -232,6 +232,35 @@ if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
         elseif ($daysLeft -le 30) { Warn "Update token: set, expires on $dayText ($daysLeft days left). Make a new read-only token and store it with scripts\set-update-token.ps1." }
         else { Ok "Update token: set, expires on $dayText ($daysLeft days left)." }
     }
+    # The package token and where the last update got the program (patch 431).
+    $packageFile = $tokenDir -and (Test-Path -LiteralPath (Join-Path $tokenDir "package-token.dat"))
+    $packageInfo = Join-Path $backups "package-token-info.json"
+    if (-not $packageFile -and -not (Test-Path -LiteralPath $packageInfo)) {
+        Ok "Package token: none set (updates build the program on this computer)."
+    } elseif (-not $packageFile) {
+        Warn "Package token: an expiry note exists but this Windows user ($env:USERNAME) has no token file. Run this check as the user that runs the update task, or store it again with scripts\set-update-token.ps1 -Package."
+    } else {
+        $packageDay = $null
+        try { $packageDay = [datetime]::ParseExact([string](Get-Content -LiteralPath $packageInfo -Raw | ConvertFrom-Json).expires, "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture) } catch { }
+        if (-not $packageDay) {
+            Warn "Package token: set, but no expiry day is recorded. Run scripts\set-update-token.ps1 -Package -Expires yyyy-MM-dd again."
+        } else {
+            $packageLeft = [math]::Floor(($packageDay.AddDays(1) - (Get-Date)).TotalDays)
+            $packageText = $packageDay.ToString("yyyy-MM-dd")
+            if ($packageLeft -lt 0) { Bad "Package token: it EXPIRED on $packageText. Updates still work but build on this computer. Store a new one with scripts\set-update-token.ps1 -Package." }
+            elseif ($packageLeft -le 30) { Warn "Package token: set, expires on $packageText ($packageLeft days left). Store a new one with scripts\set-update-token.ps1 -Package." }
+            else { Ok "Package token: set, expires on $packageText ($packageLeft days left)." }
+        }
+    }
+    $imageNote = Join-Path $backups "last-image.json"
+    if (Test-Path -LiteralPath $imageNote) {
+        try {
+            $img = Get-Content -LiteralPath $imageNote -Raw | ConvertFrom-Json
+            if ([string]$img.result -eq "pulled") { Ok "Last update: the program image was downloaded." }
+            elseif ([string]$img.reason) { Warn "Last update: the program was built on this computer because $([string]$img.reason)." }
+            else { Ok "Last update: the program was built on this computer (no package token)." }
+        } catch { }
+    }
     # Installed version (patch 413). The files on disk, not proof of what is running: the footer
     # "Version" link in the program shows the commit the running program was built from.
     # Same order as auto-update.ps1: .installed-commit (written after a healthy update), else the
