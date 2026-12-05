@@ -1,0 +1,47 @@
+name: Release image
+
+# Update speed plan S4: a push to Production builds the office program image and
+# publishes it as ghcr.io/<owner>/mayondon-backend:<full commit>. "Run workflow" on
+# any other branch is a trial: it builds and reports the size, and publishes nothing.
+# The package must stay PRIVATE (GitHub cannot make a public package private again).
+
+on:
+  push:
+    branches:
+      - Production
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-image-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release-image:
+    name: Build and publish the program image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the commit
+      packages: write # publish the image to GitHub Packages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to the image registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build, check and publish the image
+        env:
+          COMMIT: ${{ github.sha }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          PUBLISH: ${{ github.ref == 'refs/heads/Production' }}
+        run: bash scripts/build-release-image.sh
+      - name: Sign out
+        if: always()
+        run: docker logout ghcr.io
