@@ -67,8 +67,16 @@ if ($changed.Count -eq 0) {
 
 $migrations = @(git diff --name-only --diff-filter=A $Base HEAD -- backend/app/alembic/versions)
 if ($migrations.Count -gt 0) {
-  Warn "This release CHANGES THE DATABASE. There is no automatic rollback: back up first and watch the install."
-  foreach ($file in $migrations) { Write-Host "             $file" }
+  Warn "This release CHANGES THE DATABASE. Back up first and watch the install."
+  foreach ($file in $migrations) {
+    # Patch 434: say what the updater may do with each one if the new version does not start (patch 433).
+    $mark = "NOT MARKED"
+    if ((Read-Committed "HEAD" $file) -match "(?m)^rollback_safe\s*=\s*(True|False)\b") {
+      $mark = if ($Matches[1] -ceq "True") { "can be undone" } else { "marked not safe to undo" }
+    }
+    Write-Host "             $file  [$mark]"
+    if ($mark -eq "NOT MARKED") { Warn "Decide for $file and add rollback_safe = True or False (docs/05)." }
+  }
 }
 
 if ($script:problems -eq 0) { Write-Host "RESULT: ready to release."; exit 0 }

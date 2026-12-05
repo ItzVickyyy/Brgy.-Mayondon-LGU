@@ -303,6 +303,17 @@ echo x > "$rel/backend/app/alembic/versions/abc_new.py"; g add -A; g commit -qm 
 out=$(relcheck) && a=ok || a=bad
 echo "$out" | grep -q "CHANGES THE DATABASE" || a=bad
 check "check-release.ps1: a higher version is ready and a migration is warned about" $a
+echo "$out" | grep -q "abc_new.py  \[NOT MARKED\]" && echo "$out" | grep -q "Decide for" && a=ok || a=bad
+check "check-release.ps1: an unmarked migration is pointed out" $a
+echo "rollback_safe = True" > "$rel/backend/app/alembic/versions/abc_new.py"; g add -A; g commit -qm marked
+out=$(relcheck) && a=ok || a=bad
+echo "$out" | grep -q "\[can be undone\]" || a=bad
+echo "$out" | grep -q "Decide for" && a=bad
+check "check-release.ps1: a migration marked safe is named as one that can be undone" $a
+echo "rollback_safe = False" > "$rel/backend/app/alembic/versions/abc_new.py"; g add -A; g commit -qm unsafe
+out=$(relcheck) && a=ok || a=bad
+echo "$out" | grep -q "\[marked not safe to undo\]" || a=bad
+check "check-release.ps1: a migration marked unsafe is named" $a
 write_release 1.5.0 1.5.0 '[]' third
 out=$(relcheck) && a=bad || a=ok
 echo "$out" | grep -q "not higher than the released 1.5.0" || a=bad
