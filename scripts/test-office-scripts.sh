@@ -116,6 +116,10 @@ grep -q $'^APP_BIND=127.0.0.1\r$' "$eh/.env" && grep -q $'^FORWARDED_ALLOW_IPS=\
 pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/.env" -EnvOnly -HttpsHost 192.168.1.10 >/dev/null 2>&1 || true
 [ "$(ls "$eh"/.env.before-https-* | wc -l)" = 1 ] && a=ok || a=bad; check "enable-https run again changes nothing and saves no second copy" $a
 pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/.env" -EnvOnly -HttpsHost 'bad host;x' >/dev/null 2>&1 && a=bad || a=ok; check "enable-https refuses an address with odd characters" $a
+pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/.env" -EnvOnly -HttpsHost '192.168.1.10,192.168.1.11' >/dev/null 2>&1 && a=bad || a=ok; check "enable-https refuses two number addresses" $a
+cp "$eh/.env" "$eh/env.one"
+pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/env.one" -EnvOnly -HttpsHost '192.168.1.10,mayondon.test' >/dev/null 2>&1 || true
+grep -q $'^HTTPS_HOST=192.168.1.10,mayondon.test\r$' "$eh/env.one" && a=ok || a=bad; check "enable-https accepts a number and a name" $a
 pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/.env" -EnvOnly -Off >/dev/null 2>&1 || true
 grep -q $'^APP_BIND=0.0.0.0\r$' "$eh/.env" && grep -q $'^COMPOSE_PROFILES=\r$' "$eh/.env" && grep -q 'SECRET_KEY=keepme' "$eh/.env" && a=ok || a=bad; check "enable-https -Off goes back to plain HTTP" $a
 pwsh -NoProfile -File "$root/scripts/enable-https.ps1" -EnvFile "$eh/missing" -EnvOnly >/dev/null 2>&1 && a=bad || a=ok; check "enable-https stops without a .env" $a

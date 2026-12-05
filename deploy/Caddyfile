@@ -3,7 +3,8 @@
 #
 # HTTPS_HOST is the address the office computers type: the server computer's
 # fixed LAN IP address (for example 192.168.1.10), or a name that every office
-# computer resolves to it. Several can be given separated by commas.
+# computer resolves to it. Several can be given separated by commas (at most one of
+# them a number). deploy/start-caddy.sh turns it into the two values used below.
 #
 # "tls internal" makes Caddy act as its own small certificate authority: no
 # internet and no outside service is involved. Each office computer must trust
@@ -13,10 +14,10 @@
 	skip_install_trust
 	# A browser that opens a NUMBER address sends no server name, and inside Docker the proxy
 	# does not see that address either: say which certificate to use.
-	default_sni {$HTTPS_HOST:localhost}
+	default_sni {$HTTPS_DEFAULT_SNI:localhost}
 }
 
-{$HTTPS_HOST:localhost} {
+{$HTTPS_SITES:localhost} {
 	tls internal
 	encode zstd gzip
 	# The backend answers over plain HTTP inside Compose's private network.

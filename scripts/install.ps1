@@ -73,7 +73,7 @@ $envExists = Test-Path -LiteralPath $existingEnv
 if ($envExists) {
     $existingText = [System.IO.File]::ReadAllText($existingEnv)
     $HttpsHost = ""
-    if (($existingText -match "(?m)^COMPOSE_PROFILES=.*\bhttps\b") -and ($existingText -match "(?m)^HTTPS_HOST=(\S+)\s*$")) { $HttpsHost = $Matches[1] }
+    if (($existingText -match "(?m)^COMPOSE_PROFILES=.*\bhttps\b") -and ($existingText -match "(?m)^HTTPS_HOST=([^\r\n]*\S)")) { $HttpsHost = $Matches[1] }
 }
 # HTTPS by default: use the detected office address unless a host was given or -NoHttps.
 if (-not $envExists -and -not $NoHttps -and [string]::IsNullOrWhiteSpace($HttpsHost)) {
@@ -325,7 +325,9 @@ try {
 
 # ------------------------------------------------------------ 8. shortcut
 Step "8/8  Desktop shortcut"
-$url = if ([string]::IsNullOrWhiteSpace($HttpsHost)) { "http://localhost:8000" } else { "https://$HttpsHost" }
+# HTTPS_HOST may list several addresses; links use the first.
+$firstHost = @("$HttpsHost" -split "[,\s]+" | Where-Object { $_ })[0]
+$url = if ([string]::IsNullOrWhiteSpace($HttpsHost)) { "http://localhost:8000" } else { "https://$firstHost" }
 try {
     $desktopDir = [Environment]::GetFolderPath("Desktop")
     $shell = New-Object -ComObject WScript.Shell
@@ -349,7 +351,7 @@ Write-Host ""
 Write-Host "==================== DONE ====================" -ForegroundColor Green
 Write-Host "On this computer open:  $url"
 if ($ip -and [string]::IsNullOrWhiteSpace($HttpsHost)) { Write-Host "Other office computers: http://$($ip):8000   (ask the network administrator to reserve this address)" }
-if (-not [string]::IsNullOrWhiteSpace($HttpsHost)) { Write-Host "Other office computers: https://$HttpsHost   (ask the network administrator to reserve this address; the certificate is made for it)" }
+if (-not [string]::IsNullOrWhiteSpace($HttpsHost)) { Write-Host "Other office computers: https://$firstHost   (ask the network administrator to reserve this address; the certificate is made for it)" }
 if ($adminPasswordShown) {
     Write-Host ""
     Write-Host "Administrator password (shown ONCE, write it down now):  $adminPasswordShown" -ForegroundColor Yellow

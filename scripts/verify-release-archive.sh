@@ -15,7 +15,7 @@ fail=0
 # Everything the Docker build, Compose and the office scripts open.
 for f in compose.yml package.json bun.lock pyproject.toml uv.lock .dockerignore .env.example \
   Install-Mayondon.cmd Start-Mayondon.cmd Update-Mayondon.cmd Check-Mayondon.cmd \
-  deploy/Caddyfile backend/Dockerfile backend/pyproject.toml backend/alembic.ini \
+  deploy/Caddyfile deploy/start-caddy.sh backend/Dockerfile backend/pyproject.toml backend/alembic.ini \
   backend/scripts/entrypoint.sh backend/app/main.py backend/app/migrate_on_start.py \
   frontend/index.html frontend/package.json frontend/tsconfig.json frontend/tsconfig.build.json \
   frontend/tsconfig.node.json frontend/vite.config.ts frontend/src/main.tsx \

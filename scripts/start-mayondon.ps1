@@ -55,7 +55,7 @@ if ($OpenBrowser) {
     $envFile = Join-Path (Get-Location) ".env"
     if (Test-Path -LiteralPath $envFile) {
         $envText = Get-Content -LiteralPath $envFile -Raw
-        if (($envText -match "(?m)^COMPOSE_PROFILES=.*\bhttps\b") -and ($envText -match "(?m)^HTTPS_HOST=(\S+)\s*$")) {
+        if (($envText -match "(?m)^COMPOSE_PROFILES=.*\bhttps\b") -and ($envText -match "(?m)^HTTPS_HOST=([^,\s]+)")) {
             $url = "https://" + $Matches[1]
         }
     }

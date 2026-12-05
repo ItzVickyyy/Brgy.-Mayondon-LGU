@@ -3,6 +3,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File .\scripts\enable-https.ps1
 #   powershell -ExecutionPolicy Bypass -File .\scripts\enable-https.ps1 -HttpsHost 192.168.1.10
+#   powershell -ExecutionPolicy Bypass -File .\scripts\enable-https.ps1 -HttpsHost "192.168.1.10,mayondon.portal"
 #   powershell -ExecutionPolicy Bypass -File .\scripts\enable-https.ps1 -Off      # back to plain HTTP
 #
 # What it changes: only these lines of .env (the old .env is saved first as
@@ -63,7 +64,11 @@ if ($Off) {
         exit 1
     }
     if ($HttpsHost -notmatch '^[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$') {
-        Write-Host "-HttpsHost may hold only letters, digits, dots and hyphens (several addresses separated by commas)." -ForegroundColor Red
+        Write-Host "-HttpsHost may hold only letters, digits, dots and hyphens (several addresses separated by commas, no spaces, in quotes)." -ForegroundColor Red
+        exit 1
+    }
+    if (@($HttpsHost.Split(",") | Where-Object { $_ -match '^[0-9.]+$' }).Count -gt 1) {
+        Write-Host "-HttpsHost may hold only one number address (the others must be names)." -ForegroundColor Red
         exit 1
     }
     $settings = [ordered]@{ COMPOSE_PROFILES = "https"; HTTPS_HOST = $HttpsHost; APP_BIND = "127.0.0.1"; FORWARDED_ALLOW_IPS = "*" }
@@ -116,7 +121,8 @@ Start-Sleep -Seconds 8
 try { & (Join-Path $PSScriptRoot "export-https-root.ps1") } catch { Write-Warning $_.Exception.Message }
 
 Write-Host ""
-Write-Host "HTTPS is on. Office computers open:  https://$HttpsHost" -ForegroundColor Green
+$addresses = @($HttpsHost.Split(",") | ForEach-Object { "https://$_" }) -join "  or  "
+Write-Host "HTTPS is on. Office computers open:  $addresses" -ForegroundColor Green
 Write-Host "Next, on EACH office computer (once): copy mayondon-office-root.crt there and run" -ForegroundColor Yellow
 Write-Host "  .\scripts\trust-office-https.ps1 -CertFile <path to the .crt file>" -ForegroundColor Yellow
 Write-Host "Until a computer trusts the certificate its browser shows a warning. Everyone signs in again once."

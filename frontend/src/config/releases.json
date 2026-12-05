@@ -3,6 +3,12 @@
     {
       "kind": "fixed",
       "area": "system",
+      "text": "The secure (https) address now works when more than one address is set.",
+      "audience": "admin"
+    },
+    {
+      "kind": "fixed",
+      "area": "system",
       "text": "The secure (https) address now opens when it is a number address, not only a name.",
       "audience": "admin"
     },

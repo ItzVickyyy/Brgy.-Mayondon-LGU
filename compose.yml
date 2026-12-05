@@ -109,6 +109,8 @@ services:
   caddy:
     image: caddy:2
     profiles: ["https"]
+    # Reads HTTPS_HOST, which may list several addresses, then runs Caddy.
+    entrypoint: ["/bin/sh", "/etc/caddy/start-caddy.sh"]
     restart: unless-stopped
     logging: *default-logging
     depends_on:
@@ -122,6 +124,7 @@ services:
       HTTPS_HOST: ${HTTPS_HOST:-localhost}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/start-caddy.sh:/etc/caddy/start-caddy.sh:ro
       # The certificate authority lives here. Losing this volume means every
       # office computer must trust the new authority again.
       - caddy-data:/data
