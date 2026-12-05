@@ -296,6 +296,52 @@ echo 4444444444444444444444444444444444444444 > "$rn/.installed-commit"
 out=$(relline); echo "$out" | grep -q "version 4444444" && ! echo "$out" | grep -q "release 9" && a=ok || a=bad
 check "status.ps1: no release number when the files belong to another commit" $a
 
+# --- 6e. test channel (patch 440): register-update-task.ps1 -TestChannel and the Check-Mayondon warning
+out=$(statuscase 0.2 up_to_date 4 Running)
+echo "$out" | grep -q "TEST channel" && a=bad || a=ok
+check "status.ps1: no channel file, no test-channel warning" $a
+printf '{"ref":"master","test":true}' > "$st/backups/update-channel.json"
+out=$(statuscase 0.2 up_to_date 4 Running)
+echo "$out" | grep -q "WARNING  TEST channel: this computer takes every new version of GitHub branch 'master'" && a=ok || a=bad
+check "status.ps1: a computer on the test channel is a WARNING" $a
+printf '{"ref":"Production","test":false}' > "$st/backups/update-channel.json"
+out=$(statuscase 0.2 up_to_date 4 Running)
+echo "$out" | grep -q "TEST channel" && a=bad || a=ok
+check "status.ps1: a channel file naming Production is not a warning" $a
+rm -f "$st/backups/update-channel.json"
+reg="$tmp/reg"; rm -rf "$reg"; mkdir -p "$reg/scripts"
+cp "$root/scripts/register-update-task.ps1" "$reg/scripts/"
+cat > "$tmp/reg-case.ps1" <<'CASE'
+param([string]$Dir)
+$rest = @($args); $env:SystemRoot = "/tmp/fake-windows"; $env:USERDOMAIN = "PC"; $env:USERNAME = "test"
+function Get-ScheduledTask { [CmdletBinding()] param($TaskName) }
+function Stop-ScheduledTask { [CmdletBinding()] param($TaskName) }
+function Start-ScheduledTask { [CmdletBinding()] param($TaskName) }
+function Unregister-ScheduledTask { [CmdletBinding()] param($TaskName, $Confirm) }
+function Get-CimInstance { [CmdletBinding()] param($ClassName, $Filter) }
+function New-ScheduledTaskAction { [CmdletBinding()] param($Execute, $Argument, $WorkingDirectory) $global:regAction = $Argument; [pscustomobject]@{} }
+function New-ScheduledTaskTrigger { [CmdletBinding()] param([switch]$AtLogOn, [switch]$Once, $User, $At, $RepetitionInterval) [pscustomobject]@{} }
+function New-ScheduledTaskSettingsSet { [CmdletBinding()] param([switch]$StartWhenAvailable, $MultipleInstances, $ExecutionTimeLimit, $RestartCount, $RestartInterval, [switch]$AllowStartIfOnBatteries, [switch]$DontStopIfGoingOnBatteries) [pscustomobject]@{} }
+function New-ScheduledTaskPrincipal { [CmdletBinding()] param($UserId, $LogonType) [pscustomobject]@{} }
+function Register-ScheduledTask { [CmdletBinding()] param($TaskName, $Action, $Trigger, $Settings, $Principal, [switch]$Force) Set-Content -LiteralPath "$env:REG_OUT" -Value "REGISTERED with: $global:regAction" }
+$ErrorActionPreference = "Stop"
+try { Invoke-Expression ("& '$Dir/scripts/register-update-task.ps1' " + ($rest -join " ")) } catch { "REFUSED: $($_.Exception.Message)" }
+CASE
+touch "$reg/scripts/update-watcher.ps1" "$reg/scripts/auto-update.ps1"
+regcase() { rm -f "$tmp/reg-out.txt"; REG_OUT="$tmp/reg-out.txt" pwsh -NoProfile -File "$tmp/reg-case.ps1" "$reg" "$@" 2>&1; cat "$tmp/reg-out.txt" 2>/dev/null || true; }
+out=$(regcase -Ref master)
+echo "$out" | grep -q "REFUSED: -Ref 'master' would install versions nobody has approved" && [ ! -e "$reg/backups/update-channel.json" ] && a=ok || { a=bad; echo "$out" | head -5; }
+check "register-update-task.ps1: -Ref master without -TestChannel is refused" $a
+out=$(regcase -TestChannel)
+echo "$out" | grep -q 'REGISTERED with: .*-Ref "master"' && grep -q '"ref": *"master"' "$reg/backups/update-channel.json" && echo "$out" | grep -q "TEST CHANNEL" && a=ok || { a=bad; echo "$out" | head -8; }
+check "register-update-task.ps1: -TestChannel follows master, writes the channel file and warns" $a
+out=$(regcase -TestChannel -Ref develop)
+echo "$out" | grep -q 'REGISTERED with: .*-Ref "develop"' && a=ok || { a=bad; echo "$out" | head -5; }
+check "register-update-task.ps1: -TestChannel keeps an explicit -Ref" $a
+out=$(regcase)
+echo "$out" | grep -q 'REGISTERED with: .*-Ref "Production"' && [ ! -e "$reg/backups/update-channel.json" ] && a=ok || { a=bad; echo "$out" | head -5; }
+check "register-update-task.ps1: registering normally goes back to Production and removes the channel file" $a
+
 # --- 7. check-release.ps1
 rel="$tmp/rel"
 git init -q "$rel"

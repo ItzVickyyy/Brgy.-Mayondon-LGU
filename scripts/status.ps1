@@ -124,6 +124,16 @@ if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
     # NOTHING, so the time in update-state.json is the last time GitHub really answered. Without a
     # watcher nothing installs by itself and the Update button never shows, while every other line
     # here can still say OK: these lines make a dead watcher visible.
+    # Test channel (patch 440): written by register-update-task.ps1 -TestChannel; absent on a normal computer.
+    $channelFile = Join-Path $backups "update-channel.json"
+    if (Test-Path -LiteralPath $channelFile) {
+        try {
+            $channel = Get-Content -LiteralPath $channelFile -Raw | ConvertFrom-Json
+            if ([string]$channel.ref -and [string]$channel.ref -ne "Production") {
+                Warn "TEST channel: this computer takes every new version of GitHub branch '$($channel.ref)', unreviewed. It must never be the barangay's computer. Back to normal: register-update-task.ps1"
+            }
+        } catch { }
+    }
     $watcherFile = Join-Path $backups "update-watcher.json"
     $stateFile = Join-Path $backups "update-state.json"
     $alive = $null; $nightFromText = ""

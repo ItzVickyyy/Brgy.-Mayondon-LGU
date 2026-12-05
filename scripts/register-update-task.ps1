@@ -34,6 +34,9 @@ param(
     [string[]]$Time = @("17:00", "01:00", "09:00"),
     [string]$Repo = "ItzVickyyy/Brgy.-Mayondon-LGU",
     [string]$Ref = "Production",
+    # A test computer (never the barangay's) that follows "master" instead of "Production" (patch 440).
+    # Without this switch any -Ref other than Production is refused. With it and no -Ref, -Ref is "master".
+    [switch]$TestChannel,
     [string]$TaskName = "Mayondon Auto Update",
     [switch]$Unregister
 )
@@ -74,7 +77,11 @@ foreach ($t in $times) {
     }
 }
 if ($Repo -notmatch "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$") { throw "-Repo must look like owner/name." }
+if ($TestChannel -and -not $PSBoundParameters.ContainsKey("Ref")) { $Ref = "master" }
 if ($Ref -notmatch "^[A-Za-z0-9._/-]+$") { throw "-Ref may contain only letters, digits and . _ / -" }
+if ($Ref -ne "Production" -and -not $TestChannel) {
+    throw "-Ref '$Ref' would install versions nobody has approved. Only a TEST computer may do that: add -TestChannel (never on the barangay's computer). Without it only 'Production' is allowed."
+}
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) {
@@ -84,6 +91,16 @@ if (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) {
 $script = Join-Path $PSScriptRoot "update-watcher.ps1"
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw "update-watcher.ps1 was not found next to this script." }
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "auto-update.ps1") -PathType Leaf)) { throw "auto-update.ps1 was not found next to this script." }
+
+# Remembers the channel for Check-Mayondon (patch 440). Production is the normal one: no file.
+$channelFile = Join-Path $repoRoot "backups\update-channel.json"
+if ($Ref -eq "Production") {
+    Remove-Item -LiteralPath $channelFile -Force -ErrorAction SilentlyContinue
+} else {
+    New-Item -ItemType Directory -Path (Split-Path -Parent $channelFile) -Force | Out-Null
+    ([ordered]@{ ref = $Ref; test = $true; at = (Get-Date).ToString("o") } | ConvertTo-Json) | Set-Content -LiteralPath $channelFile -Encoding UTF8
+    Write-Host "TEST CHANNEL: this computer will install every new version of '$Ref', unreviewed, and has no published image to download. Never use it for real work." -ForegroundColor Yellow
+}
 
 $userName = "$env:USERDOMAIN\$env:USERNAME"
 $nightFrom = $normalised -join ","

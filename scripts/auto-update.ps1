@@ -511,6 +511,8 @@ try {
     try {
         # Patch 431: with a package token update.ps1 may wait for GitHub's image, until 10 minutes after this run began.
         $imageWait = [math]::Max(0, 10 - ((Get-Date) - $script:runStart).TotalMinutes)
+        # Patch 440: CI publishes an image only for Production, so a test channel never waits for one.
+        if ($Ref -ne "Production") { $imageWait = 0 }
         & (Join-Path $PSScriptRoot "update.ps1") -From $inner.FullName -ImageWaitMinutes $imageWait
         $code = $LASTEXITCODE
     } catch {

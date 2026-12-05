@@ -622,6 +622,8 @@ run $OLD "${tokenv[@]}" FAKE_NOTYET=2 --
 [ "$(result)" = updated ] && [ "$(state pulls)" = 3 ] && ! built && a=ok || a=bad; check "an image GitHub is still building is waited for" $a
 run $OLD "${tokenv[@]}" FAKE_NOTYET=100000 --
 [ "$(result)" = updated ] && built && [ "$(state pulls)" -gt 1 ] && a=ok || a=bad; check "after the wait it builds here" $a
+run $OLD "${tokenv[@]}" FAKE_NOTYET=100000 -- -Ref master
+[ "$(result)" = updated ] && built && [ "$(state pulls)" = 1 ] && a=ok || { a=bad; sed -n 1,30p "$tmp/out.txt"; }; check "a test channel (-Ref master) never waits for an image" $a
 run $OLD "${tokenv[@]}" FAKE_PULLDENIED=1 --
 [ "$(result)" = updated ] && built && [ "$(state pulls)" = 1 ] && a=ok || a=bad; check "a refused download builds here at once" $a
 case "$(imagenote reason)" in *denied*) a=ok ;; *) a=bad ;; esac; check "the reason is noted for Check-Mayondon" $a
