@@ -40,6 +40,8 @@ jobs:
         run: bash scripts/test-auto-update.sh
       - name: Test the release image script (fake Docker)
         run: bash scripts/test-release-image.sh
+      - name: Test the clean-up of old published images (fake gh)
+        run: bash scripts/test-prune-image-versions.sh
       - name: Build the image from the archive alone
         run: |
           rm -rf "$RUNNER_TEMP/release" && mkdir -p "$RUNNER_TEMP/release"
