@@ -188,6 +188,50 @@ if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
             Ok $lookText
         }
     }
+    # GitHub would not let the updater in (patch 429): written by auto-update.ps1 into
+    # backups\update-github-block.json, removed again by the next look that GitHub answers.
+    $blockFile = Join-Path $backups "update-github-block.json"
+    if (Test-Path -LiteralPath $blockFile) {
+        try {
+            $blk = Get-Content -LiteralPath $blockFile -Raw | ConvertFrom-Json
+            $blockKind = [string]$blk.kind
+            $blockUntil = Get-StampTime $blk.until
+            $blockAt = Get-StampTime $blk.at
+            $when = if ($blockAt) { " ($(Format-Age $blockAt))" } else { "" }
+            if ($blockKind -eq "backoff") {
+                if ($blockUntil -and $blockUntil -gt (Get-Date)) { Warn "GitHub access is paused until $($blockUntil.ToString('HH:mm'))${when}: $([string]$blk.message)" }
+            } elseif ($blockKind -eq "token_refused") {
+                Warn "Update token${when}: $([string]$blk.message)"
+            } else {
+                Bad "GitHub did not let the updater in${when}: $([string]$blk.message)"
+            }
+        } catch { }
+    }
+    # The optional update token (patch 429): only needed once the repository is private. The token itself
+    # is never read here; the expiry day is in backups\update-token-info.json.
+    $tokenDir = if ($env:MAYONDON_TOKEN_DIR) { $env:MAYONDON_TOKEN_DIR } elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Mayondon-LGU" } else { "" }
+    $haveToken = $tokenDir -and (Test-Path -LiteralPath (Join-Path $tokenDir "update-token.dat"))
+    $tokenInfoFile = Join-Path $backups "update-token-info.json"
+    $tokenExpires = $null
+    if (Test-Path -LiteralPath $tokenInfoFile) {
+        try {
+            $day = [string](Get-Content -LiteralPath $tokenInfoFile -Raw | ConvertFrom-Json).expires
+            $tokenExpires = [datetime]::ParseExact($day, "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+        } catch { }
+    }
+    if (-not $haveToken -and -not (Test-Path -LiteralPath $tokenInfoFile)) {
+        Ok "Update token: none set (only needed once the repository is private)."
+    } elseif (-not $haveToken) {
+        Warn "Update token: an expiry note exists but this Windows user ($env:USERNAME) has no token file. The token is kept per Windows user: run this check as the user that runs the update task, or store the token again with scripts\set-update-token.ps1."
+    } elseif (-not $tokenExpires) {
+        Warn "Update token: set, but no expiry day is recorded. Run scripts\set-update-token.ps1 -Expires yyyy-MM-dd again so the end of the token is not a surprise."
+    } else {
+        $daysLeft = [math]::Floor(($tokenExpires.AddDays(1) - (Get-Date)).TotalDays)
+        $dayText = $tokenExpires.ToString("yyyy-MM-dd")
+        if ($daysLeft -lt 0) { Bad "Update token: it EXPIRED on $dayText. Make a new read-only token on GitHub and store it with scripts\set-update-token.ps1 (updates keep working only while the repository is public)." }
+        elseif ($daysLeft -le 30) { Warn "Update token: set, expires on $dayText ($daysLeft days left). Make a new read-only token and store it with scripts\set-update-token.ps1." }
+        else { Ok "Update token: set, expires on $dayText ($daysLeft days left)." }
+    }
     # Installed version (patch 413). The files on disk, not proof of what is running: the footer
     # "Version" link in the program shows the commit the running program was built from.
     # Same order as auto-update.ps1: .installed-commit (written after a healthy update), else the

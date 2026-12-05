@@ -7,7 +7,8 @@
 # -CheckOnly, the night-only rule (a run in the daytime only records that a version is waiting;
 # -Now installs at any hour and uses up the Update button's request file) and
 # update-watcher.ps1 (one pass: request, night, check) and, since patch 416, that a look at GitHub uses the
-# plain Git address and makes no API request. Run from anywhere inside the clone:  bash scripts/test-auto-update.sh
+# plain Git address and makes no API request, and since patch 429 the optional update token (private repository,
+# expired token, rate limit and back-off, the token only ever sent to the API and the Git address). Run from anywhere inside the clone:  bash scripts/test-auto-update.sh
 # Exit code 0 = good, 1 = problem. Takes about a minute.
 set -eu
 root=$(git rev-parse --show-toplevel)
@@ -48,7 +49,10 @@ with zipfile.ZipFile(os.path.join(tmp, "release.zip"), "w") as z:
 PY
 cat > "$tmp/server.py" <<'PY'
 import http.server, json, os, sys
-tmp, old, new, repo = sys.argv[1:5]
+tmp, old, new, repo, token = sys.argv[1:6]
+import base64
+BEARER = "Bearer " + token
+BASIC = "Basic " + base64.b64encode(("x-access-token:" + token).encode()).decode()
 def pkt(t): return ("%04x" % (len(t) + 4) + t).encode()
 def adv(branches):
     # what GitHub's plain Git address (info/refs) lists: HEAD and the branches, with their commits
@@ -59,8 +63,27 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         p = self.path
-        open(f"{tmp}/requests.log", "a").write(p + "\n")
-        if p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-on"):
+        a = self.headers.get("Authorization", "")
+        kind = "none" if not a else a.split(" ")[0].lower()
+        open(f"{tmp}/requests.log", "a").write(p + " auth=" + kind + "\n")
+        mode = lambda n: os.path.exists(f"{tmp}/mode-{n}")
+        signed = a in (BEARER, BASIC)
+        # Patch 429 modes: badtoken = the token is expired (any sign-in is answered 401, anonymous requests work, a public
+        # repository); private = nothing works without the token (401 on the Git address, 404 elsewhere); ratelimit = the API
+        # answers 403 with the rate-limit headers.
+        if mode("badtoken") and a:
+            self.send_response(401); self.end_headers(); return
+        if mode("private") and not signed and not p.startswith("/codeload/"):  # the redirect target is a signed address and needs no token
+            self.send_response(401 if p.startswith(f"/{repo}/info/refs") else 404); self.end_headers(); return
+        if mode("ratelimit") and p.startswith("/repos/"):
+            import time
+            self.send_response(403); self.send_header("X-RateLimit-Remaining", "0"); self.send_header("X-RateLimit-Reset", str(int(time.time()) + 1800)); self.end_headers(); return
+        if p == f"/repos/{repo}/zipball/{new}":
+            if not signed: self.send_response(404); self.end_headers(); return
+            self.send_response(302); self.send_header("Location", f"http://127.0.0.1:{s.server_address[1]}/codeload/{new}.zip"); self.end_headers(); return
+        if p == f"/codeload/{new}.zip": body, kind = open(f"{tmp}/release.zip", "rb").read(), "application/zip"
+        elif p == f"/repos/{repo}": body, kind = json.dumps({"full_name": repo}).encode(), "application/json"
+        elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-on"):
             body, kind = adv(["Production", "master"]), "application/x-git-upload-pack-advertisement"
         elif p.startswith(f"/{repo}/info/refs") and os.path.exists(f"{tmp}/refs-nobranch"):
             body, kind = adv(["master"]), "application/x-git-upload-pack-advertisement"
@@ -75,7 +98,8 @@ s = http.server.HTTPServer(("127.0.0.1", 0), H)
 open(f"{tmp}/port", "w").write(str(s.server_address[1]))
 s.serve_forever()
 PY
-python3 "$tmp/server.py" "$tmp" "$OLD" "$NEW" "$REPO" &
+TOKEN="tokentest_abcdefghijklmnop1234"
+python3 "$tmp/server.py" "$tmp" "$OLD" "$NEW" "$REPO" "$TOKEN" &
 server_pid=$!
 for _ in $(seq 1 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
 base="http://127.0.0.1:$(cat "$tmp/port")"
@@ -128,8 +152,11 @@ export PATH="$tmp/bin:$PATH" MAYONDON_WAIT_FACTOR=0.02
 # usage: run <installed commit or none> [extra environment as NAME=value ...] -- [script arguments]
 run() {
   inst=$1; shift
+  # KEEP_BACKUPS=1: the backups folder of the previous run stays (a pause written by one run is read by the next).
+  rm -rf "$tmp/keepbk"; [ -z "${KEEP_BACKUPS:-}" ] || cp -a "$tmp/app/backups" "$tmp/keepbk" 2>/dev/null || true
   rm -rf "$tmp/app" "$tmp/state"; mkdir -p "$tmp/app" "$tmp/state"
   cp -a "$tmp/base/." "$tmp/app/"; echo 'x=1' > "$tmp/app/.env"
+  [ ! -d "$tmp/keepbk" ] || { mkdir -p "$tmp/app/backups"; cp -a "$tmp/keepbk/." "$tmp/app/backups/"; }
   [ "$inst" = none ] || echo "$inst" > "$tmp/app/.installed-commit"
   # FAILED_SHA: a version an earlier run recorded as failed here
   if [ -n "${FAILED_SHA:-}" ]; then
@@ -381,6 +408,112 @@ run $OLD A=1 --
 [ "$(result)" = updated ] && a=ok || a=bad; check "an answer that is not Git's falls back to the API and still updates" $a
 grep -q "/repos/$REPO/commits/" "$tmp/requests.log" && a=ok || a=bad; check "the fallback asked the API" $a
 rm -f "$tmp/refs-garbage"
+
+echo "-- patch 429: the optional update token (set-update-token.ps1)"
+tokdir="$tmp/tok"; rm -rf "$tokdir"
+tokenv=(MAYONDON_TOKEN_DIR="$tokdir" MAYONDON_TOKEN_TEST_KEY=0123456789abcdef)
+settoken() { # usage: settoken <token> <expires> [extra script arguments]
+  t=$1; e=$2; shift 2
+  mkdir -p "$tmp/app/backups"
+  (cd "$tmp/app" && env "${tokenv[@]}" timeout 60 pwsh -NoProfile -Command \
+    "& ./scripts/set-update-token.ps1 -Repo '$REPO' -ApiBase '$base' -Expires '$e' -Token (ConvertTo-SecureString '$t' -AsPlainText -Force) $*" \
+    > "$tmp/set.txt" 2>&1) && setcode=0 || setcode=$?
+}
+future=$(date -d "+90 days" +%Y-%m-%d); soon=$(date -d "+10 days" +%Y-%m-%d)
+run $OLD A=1 -- -CheckOnly
+settoken "$TOKEN" "$future"
+[ "$setcode" = 0 ] && [ -s "$tokdir/update-token.dat" ] && a=ok || { a=bad; cat "$tmp/set.txt"; }; check "a good token is checked with GitHub and stored" $a
+grep -q "$TOKEN" "$tokdir/update-token.dat" "$tmp/set.txt" "$tmp/app/backups/update-token-info.json" && a=bad || a=ok; check "the token text is in no file and not on screen" $a
+grep -q "\"expires\": *\"$future\"" "$tmp/app/backups/update-token-info.json" && a=ok || a=bad; check "the expiry day is recorded" $a
+grep -q "/repos/$REPO auth=bearer" "$tmp/requests.log" && a=ok || a=bad; check "the token was checked with the API, signed in" $a
+(cd "$tmp/app" && env "${tokenv[@]}" pwsh -NoProfile -File scripts/set-update-token.ps1 -Show > "$tmp/set.txt" 2>&1); grep -q "expires on $future" "$tmp/set.txt" && a=ok || a=bad; check "-Show names the expiry day" $a
+rm -f "$tokdir/update-token.dat"
+settoken "short" "$future"
+[ "$setcode" != 0 ] && [ ! -e "$tokdir/update-token.dat" ] && a=ok || a=bad; check "something that is not a token shape is refused" $a
+settoken "$TOKEN" "2020-01-01"
+[ "$setcode" != 0 ] && [ ! -e "$tokdir/update-token.dat" ] && a=ok || a=bad; check "an expiry day in the past is refused" $a
+settoken "$TOKEN" "01/02/2030"
+[ "$setcode" != 0 ] && [ ! -e "$tokdir/update-token.dat" ] && a=ok || a=bad; check "an expiry day not written yyyy-MM-dd is refused" $a
+touch "$tmp/mode-badtoken"
+settoken "$TOKEN" "$future"
+[ "$setcode" != 0 ] && [ ! -e "$tokdir/update-token.dat" ] && grep -q "refused" "$tmp/set.txt" && a=ok || a=bad; check "a token GitHub refuses is not stored" $a
+rm -f "$tmp/mode-badtoken"
+settoken "$TOKEN" "$future"
+(cd "$tmp/app" && env "${tokenv[@]}" pwsh -NoProfile -File scripts/set-update-token.ps1 -Remove > "$tmp/set.txt" 2>&1)
+[ ! -e "$tokdir/update-token.dat" ] && [ ! -e "$tmp/app/backups/update-token-info.json" ] && a=ok || a=bad; check "-Remove deletes the token and its expiry note" $a
+
+echo "-- patch 429: without a token nothing changes"
+touch "$tmp/refs-on"; rm -f "$tmp/requests.log"
+run $OLD A=1 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+grep -q "auth=bearer\|auth=basic" "$tmp/requests.log" && a=bad || a=ok; check "no request was signed in" $a
+grep -q "/$REPO/archive/$NEW.zip auth=none" "$tmp/requests.log" && a=ok || a=bad; check "the ZIP came from the public archive address" $a
+[ ! -e "$tmp/app/backups/update-github-block.json" ] && a=ok || a=bad; check "no block note was written" $a
+
+echo "-- patch 429: with a token every request signs in, but the signed address of the ZIP gets no token"
+settoken "$TOKEN" "$future"; rm -f "$tmp/requests.log"
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+grep -q "info/refs?service=git-upload-pack auth=basic" "$tmp/requests.log" && a=ok || a=bad; check "the Git address got the token (Basic)" $a
+grep -q "/repos/$REPO/compare/.* auth=bearer" "$tmp/requests.log" && a=ok || a=bad; check "the comparison got the token (Bearer)" $a
+grep -q "/repos/$REPO/zipball/$NEW auth=bearer" "$tmp/requests.log" && a=ok || a=bad; check "the ZIP was asked from the API with the token" $a
+grep -q "/codeload/$NEW.zip auth=none" "$tmp/requests.log" && a=ok || a=bad; check "the redirect to the signed address was followed WITHOUT the token" $a
+grep -q "/archive/" "$tmp/requests.log" && a=bad || a=ok; check "the public archive address was not used" $a
+[ "$(cat "$tmp/app/.installed-commit")" = "$NEW" ] && [ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the new files are installed" $a
+grep -q "$TOKEN" "$tmp/out.txt" && a=bad || a=ok; check "the token is not in the log" $a
+
+echo "-- patch 429: a private repository without a token needs a person, and no version is marked failed"
+touch "$tmp/mode-private"; rm -f "$tmp/requests.log"
+run $OLD A=1 --
+[ "$(result)" = auth_failed ] && a=ok || a=bad; check "result is auth_failed" $a
+[ "$code" = 1 ] && a=ok || a=bad; check "exit code 1" $a
+grep -q "set-update-token" "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "the message says what to do" $a
+grep -q '"failed_sha": *""' "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "no version is remembered as failed" $a
+grep -q '"kind": *"refused"' "$tmp/app/backups/update-github-block.json" && a=ok || a=bad; check "a refused note is written for Check-Mayondon" $a
+[ ! -e "$tmp/app/NEW-VERSION.txt" ] && [ ! -e "$tmp/state/events.log" ] && a=ok || a=bad; check "nothing was copied or built" $a
+run $OLD A=1 -- -CheckOnly -Record
+[ "$(statefield state)" = none ] && a=ok || a=bad; check "a look writes no update-state (the notification keeps its last state)" $a
+[ -f "$tmp/app/backups/update-github-block.json" ] && a=ok || a=bad; check "a look still writes the refused note" $a
+
+echo "-- patch 429: a private repository with the token updates"
+settoken "$TOKEN" "$future"; rm -f "$tmp/requests.log"
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+[ ! -e "$tmp/app/backups/update-github-block.json" ] && a=ok || a=bad; check "no block note is left" $a
+rm -f "$tmp/mode-private"
+
+echo "-- patch 429: an expired token does not stop updates while the repository is public"
+touch "$tmp/mode-badtoken"; rm -f "$tmp/requests.log"
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = updated ] && a=ok || a=bad; check "result is updated" $a
+grep -q "info/refs?service=git-upload-pack auth=basic" "$tmp/requests.log" && grep -q "info/refs?service=git-upload-pack auth=none" "$tmp/requests.log" && a=ok || a=bad; check "the refused sign-in was tried again without the token" $a
+grep -q "/archive/$NEW.zip auth=none" "$tmp/requests.log" && a=ok || a=bad; check "the ZIP came from the public address" $a
+grep -q '"kind": *"token_refused"' "$tmp/app/backups/update-github-block.json" && a=ok || a=bad; check "the refused token stays visible for Check-Mayondon" $a
+touch "$tmp/mode-private"; rm -f "$tmp/mode-badtoken"
+touch "$tmp/mode-badtoken"
+run $OLD "${tokenv[@]}" --
+[ "$(result)" = auth_failed ] && a=ok || a=bad; check "an expired token on a private repository is auth_failed" $a
+grep -q "refused the update token" "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "the message names the token" $a
+rm -f "$tmp/mode-private" "$tmp/mode-badtoken"
+
+echo "-- patch 429: a rate limit (403) pauses the looks, marks nothing failed, and an administrator's Update still tries"
+touch "$tmp/mode-ratelimit"; rm -f "$tmp/requests.log"
+run $OLD A=1 --
+[ "$(result)" = auth_failed ] && [ "$code" = 0 ] && a=ok || a=bad; check "result is auth_failed with exit code 0 (nothing to fix by hand)" $a
+grep -q '"kind": *"backoff"' "$tmp/app/backups/update-github-block.json" && a=ok || a=bad; check "a back-off note is written" $a
+grep -q '"failed_sha": *""' "$tmp/app/backups/last-autoupdate.json" && a=ok || a=bad; check "no version is remembered as failed" $a
+[ ! -e "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "nothing was installed" $a
+rm -f "$tmp/mode-ratelimit" "$tmp/requests.log"
+KEEP_BACKUPS=1 run $OLD A=1 --
+grep -q "is not asked until" "$tmp/out.txt" && a=ok || a=bad; check "the next run is paused and says until when" $a
+[ ! -s "$tmp/requests.log" ] && a=ok || a=bad; check "the paused run made no request at all" $a
+[ "$(result)" = skipped ] && a=ok || a=bad; check "the paused run is a skip" $a
+KEEP_BACKUPS=1 run $OLD A=1 -- -Now
+[ "$(result)" = updated ] && a=ok || a=bad; check "-Now ignores the pause and installs" $a
+[ ! -e "$tmp/app/backups/update-github-block.json" ] && a=ok || a=bad; check "an answer from GitHub removes the back-off note" $a
+KEEP_BACKUPS=1 run $OLD A=1 --
+[ "$(result)" = updated ] && a=ok || a=bad; check "afterwards the normal run installs again" $a
+rm -f "$tokdir/update-token.dat"
 
 [ $fail = 0 ] && echo "Auto-update OK." || { echo "Auto-update has problems."; sed -n 1,60p "$tmp/out.txt"; }
 exit $fail

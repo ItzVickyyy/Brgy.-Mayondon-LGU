@@ -32,6 +32,14 @@
 #      taken as the installed version. A run fixes the old commit in that file before the new files
 #      are copied, so a build that fails half way is never mistaken for "up to date" (patch 404).
 #
+# Private repository (patch 429, decision 166): if a token was stored with set-update-token.ps1 every request
+# to GitHub signs in with it (the Git address with Basic, the API with Bearer; the archive comes from the API
+# and is followed to its signed address WITHOUT the token). Without a token file nothing changes. A token that
+# GitHub refuses (401) is dropped for that request and tried again without it, so an expired token cannot stop
+# updates while the repository is public. A refusal that remains, or a rate limit (403, 429), never marks a
+# commit as failed: it is written to backups\update-github-block.json (what Check-Mayondon shows), and after a
+# 403 or 429 no look asks GitHub again until the pause ends (-Now, the Update button, ignores the pause).
+#
 # It does nothing on a Git clone (the development computer), when .env is missing,
 # when Docker or the program is not running, or when GitHub cannot be reached.
 # Exit code: 0 = updated, nothing to do or skipped, 1 = failed or rolled back.
@@ -68,10 +76,17 @@ $logFile = Join-Path $backups "auto-update.log"
 $markerFile = Join-Path $repoRoot ".installed-commit"
 $stateFile = Join-Path $backups "update-state.json"
 $requestFile = Join-Path $backups "update-request.json"
+$blockFile = Join-Path $backups "update-github-block.json"
 $script:work = $null
 $script:knownFailed = ""
 $script:stateInstalled = ""
 $script:stateTarget = ""
+
+# The optional update token (patch 429). Without a token file $script:token stays empty and nothing below changes.
+$tokenHelper = Join-Path $PSScriptRoot "update-token.ps1"
+if (Test-Path -LiteralPath $tokenHelper) { . $tokenHelper } else { function Get-UpdateToken { return "" } }
+$script:token = Get-UpdateToken
+$script:tokenRefused = $false
 
 # The log is appended to (a run that only waits for the night must not wipe the last install's
 # log); it starts again when it grows past 1 MB.
@@ -202,6 +217,100 @@ function Get-ErrorCode($err) {
     try { if ($err.Exception.Response) { return [int]$err.Exception.Response.StatusCode } } catch { }
     return 0
 }
+# One header of an error answer, "" when absent (Windows PowerShell 5.1 and PowerShell 7 keep headers differently).
+function Get-ErrorHeader($err, [string]$name) {
+    try {
+        $headers = $err.Exception.Response.Headers
+        $value = $null
+        try { $value = $headers[$name] } catch { }
+        if (-not $value) { try { $value = ($headers.GetValues($name) | Select-Object -First 1) } catch { } }
+        if (-not $value) { try { $value = $headers.$name } catch { } }
+        return [string]$value
+    } catch { return "" }
+}
+
+# ---- signing in to GitHub (patch 429)
+function New-GitHubHeaders([string]$kind, [bool]$signedIn) {
+    $headers = @{ "User-Agent" = "Mayondon-AutoUpdate" }
+    if ($kind -eq "api") { $headers["Accept"] = "application/vnd.github+json" }
+    if ($signedIn -and $script:token) {
+        if ($kind -eq "git") {
+            $headers["Authorization"] = "Basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:" + $script:token))
+        } else {
+            $headers["Authorization"] = "Bearer " + $script:token
+        }
+    }
+    return $headers
+}
+# Runs $call (it receives the headers) with the token; when GitHub answers 401 the token is refused: remember
+# that and run it once more without the token (works while the repository is public).
+function Invoke-Authed([string]$kind, [scriptblock]$call) {
+    if ($script:token -and -not $script:tokenRefused) {
+        try { return (& $call (New-GitHubHeaders $kind $true)) }
+        catch {
+            if ((Get-ErrorCode $_) -ne 401) { throw }
+            $script:tokenRefused = $true
+        }
+    }
+    return (& $call (New-GitHubHeaders $kind $false))
+}
+
+# backups\update-github-block.json: what Check-Mayondon shows when GitHub does not let the updater in.
+# kind: backoff (rate limit or 403: no look until "until"), refused (401 or access denied: needs a person),
+# token_refused (the token was refused but the repository answered without it).
+function Write-Block([string]$kind, [int]$http, [string]$until, [string]$message) {
+    try {
+        ([ordered]@{ kind = $kind; at = (Get-Date).ToString("o"); http = $http; until = $until; message = $message } |
+            ConvertTo-Json) | Set-Content -LiteralPath $blockFile -Encoding UTF8
+    } catch { }
+}
+function Clear-Block { try { if (Test-Path -LiteralPath $blockFile) { Remove-Item -LiteralPath $blockFile -Force } } catch { } }
+# The pause after a 403 or 429, or $null.
+function Get-ActiveBackoff {
+    if (-not (Test-Path -LiteralPath $blockFile)) { return $null }
+    try {
+        $b = Get-Content -LiteralPath $blockFile -Raw | ConvertFrom-Json
+        if ([string]$b.kind -ne "backoff") { return $null }
+        $until = [datetimeoffset]::MinValue
+        if ($b.until -is [datetime]) { $until = [datetimeoffset]$b.until.ToLocalTime() }
+        elseif (-not [datetimeoffset]::TryParse([string]$b.until, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$until)) { return $null }
+        if ($until.LocalDateTime -gt (Get-Date)) { return @{ Until = $until.LocalDateTime; Message = [string]$b.message } }
+    } catch { }
+    return $null
+}
+# GitHub said 401, 403 or 429 to a request. Writes the block note and ends the run WITHOUT marking any
+# commit as failed (a sign-in problem says nothing about the version).
+function Stop-OnRefusal($err, [string]$what) {
+    $http = Get-ErrorCode $err
+    $signedIn = if ($script:tokenRefused) { "refused" } elseif ($script:token) { "used" } else { "none" }
+    if ($http -eq 429 -or $http -eq 403) {
+        $minutes = 60
+        $limited = ((Get-ErrorHeader $err "X-RateLimit-Remaining") -eq "0") -or ((Get-ErrorHeader $err "Retry-After") -ne "") -or $http -eq 429
+        if ($limited) {
+            $epoch = 0L
+            if ([int64]::TryParse((Get-ErrorHeader $err "X-RateLimit-Reset"), [ref]$epoch) -and $epoch -gt 0) {
+                $wait = ([DateTimeOffset]::FromUnixTimeSeconds($epoch).LocalDateTime - (Get-Date)).TotalMinutes
+                if ($wait -gt 1) { $minutes = [math]::Min([math]::Ceiling($wait), 120) }
+            }
+            $message = "GitHub says too many requests were made (HTTP $http, $what)."
+        } elseif ($signedIn -eq "none") {
+            $message = "GitHub refused the request (HTTP $http, $what)."
+        } else {
+            $message = "GitHub refused the update token for this repository (HTTP $http, $what): check that the token was made for it with Contents: Read-only."
+        }
+        $until = (Get-Date).AddMinutes($minutes)
+        $message = "$message No look at GitHub is made until $($until.ToString('HH:mm')); an administrator pressing Update still tries."
+        Write-Block "backoff" $http $until.ToString("o") $message
+        Finish "auth_failed" $true $message
+    }
+    if ($signedIn -eq "none") {
+        $message = "GitHub asked for a sign-in (HTTP $http, $what). The repository may have been made private: store a read-only update token with scripts\set-update-token.ps1. Nothing was changed."
+    } else {
+        $message = "GitHub refused the update token (HTTP $http, $what): it is expired, revoked or for another repository. Make a new read-only token and store it with scripts\set-update-token.ps1. Nothing was changed."
+    }
+    Write-Block "refused" $http "" $message
+    Finish "auth_failed" $false $message "" 1
+}
 
 # The approved commit WITHOUT the GitHub API (patch 416, decision 159). The API allows 60 requests per
 # hour for every anonymous address and answers 403 after that; an office or home connection shared with
@@ -210,9 +319,9 @@ function Get-ErrorCode($err) {
 # with its commit and is not part of that limit. Result: ok (Sha is set), missing (GitHub answered but
 # the branch is not there) or error (anything else; the caller then asks the API as before).
 function Get-BranchCommit {
-    $none = @{ Result = "error"; Sha = "" }
+    $none = @{ Result = "error"; Sha = ""; Error = $null }
     try {
-        $answer = Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/info/refs?service=git-upload-pack" -Headers @{ "User-Agent" = "Mayondon-AutoUpdate" } -TimeoutSec 30
+        $answer = Invoke-Authed "git" { param($h) Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/info/refs?service=git-upload-pack" -Headers $h -TimeoutSec 30 }
         $text = $answer.Content
         if ($text -is [byte[]]) { $text = [Text.Encoding]::ASCII.GetString($text) }
         $text = [string]$text
@@ -223,8 +332,39 @@ function Get-BranchCommit {
         if ($found.Success) { return @{ Result = "ok"; Sha = $found.Groups[1].Value } }
         return @{ Result = "missing"; Sha = "" }
     } catch {
+        # 401, 403 and 429 are not "unreachable": the caller must tell a sign-in problem from a network one.
+        $code = Get-ErrorCode $_
+        if ($code -eq 401 -or $code -eq 403 -or $code -eq 429) { return @{ Result = "auth"; Sha = ""; Error = $_ } }
         return $none
     }
+}
+
+# Downloads the ZIP of one commit. Without a token: the public archive address, as always. With a token: the
+# API's zipball address (a private repository's archive cannot be fetched from github.com with a token); the
+# API answers with a redirect to a signed address, which is followed here WITHOUT the token so the token is
+# only ever sent to the API.
+function Save-Release([string]$commit, [string]$file) {
+    if ($script:token -and -not $script:tokenRefused) {
+        try {
+            $first = New-GitHubHeaders "api" $true
+            $location = ""
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri "$ApiBase/repos/$Repo/zipball/$commit" -Headers $first -MaximumRedirection 0 -OutFile $file -TimeoutSec 900
+            } catch {
+                $code = Get-ErrorCode $_
+                if ($code -notin @(301, 302, 303, 307, 308)) { throw }
+                $location = Get-ErrorHeader $_ "Location"
+            }
+            if ($location) {
+                Invoke-WebRequest -UseBasicParsing -Uri $location -OutFile $file -Headers (New-GitHubHeaders "download" $false) -TimeoutSec 900
+            }
+            return
+        } catch {
+            if ((Get-ErrorCode $_) -ne 401) { throw }
+            $script:tokenRefused = $true
+        }
+    }
+    Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/archive/$commit.zip" -OutFile $file -Headers (New-GitHubHeaders "download" $false) -TimeoutSec 900
 }
 
 try {
@@ -235,25 +375,32 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $repoRoot ".env"))) {
         Finish "skipped" $true "No .env here: this is not an installed system."
     }
+    # After a 403 or 429 GitHub is not asked again until the pause ends; an administrator's request (-Now) still tries.
+    $pause = Get-ActiveBackoff
+    if ($pause -and -not $Now) {
+        Finish "skipped" $true "GitHub is not asked until $($pause.Until.ToString('HH:mm')): $($pause.Message)"
+    }
     Invoke-Quiet { docker info *> $null }
     if ($LASTEXITCODE -ne 0) { Finish "skipped" $true "Docker Desktop is not running, so nothing was changed." }
     # After a missed run the task starts right at sign-in, while Docker is still starting.
     if (-not (Wait-BackendHealthy 8)) { Finish "skipped" $true "The program is not healthy, so nothing was changed." }
 
     # ------------------------------------------------ which commit is approved?
-    $headers = @{ "User-Agent" = "Mayondon-AutoUpdate"; "Accept" = "application/vnd.github+json" }
     $target = ""
     $branch = Get-BranchCommit
-    if ($branch.Result -eq "ok") {
+    if ($branch.Result -eq "auth") {
+        Stop-OnRefusal $branch.Error "the Git address"
+    } elseif ($branch.Result -eq "ok") {
         $target = $branch.Sha
     } elseif ($branch.Result -eq "missing") {
         Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
     } else {
         try {
-            $info = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/commits/$Ref" -Headers $headers -TimeoutSec 30
+            $info = Invoke-Authed "api" { param($h) Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/commits/$Ref" -Headers $h -TimeoutSec 30 }
             $target = [string]$info.sha
         } catch {
             $http = Get-ErrorCode $_
+            if ($http -eq 401 -or $http -eq 403 -or $http -eq 429) { Stop-OnRefusal $_ "the commit" }
             if ($http -eq 404 -or $http -eq 422) {
                 Finish "no_release" $true "No approved version is published yet (the branch '$Ref' does not exist), so nothing was changed."
             }
@@ -261,6 +408,13 @@ try {
         }
     }
     if ($target -notmatch "^[0-9a-f]{40}$") { Finish "skipped" $true "GitHub gave an answer that was not understood; nothing was changed." }
+    # GitHub let the updater in: any earlier pause or refusal note is out of date. A token that was refused
+    # while the repository answered anyway (it is public) stays visible so somebody makes a new one.
+    if ($script:tokenRefused) {
+        Write-Block "token_refused" 401 "" "GitHub refused the stored update token (expired or revoked?), but the repository answered without it. Updates still work while the repository is public; make a new token and store it with scripts\set-update-token.ps1 before making it private."
+    } else {
+        Clear-Block
+    }
     $short = $target.Substring(0, 7)
 
     $installed = ""
@@ -300,12 +454,13 @@ try {
     # just before a real install, so the looks every 15 minutes need no API request (patch 416).
     if ($installed) {
         try {
-            $cmp = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/compare/$installed...$target" -Headers $headers -TimeoutSec 30
+            $cmp = Invoke-Authed "api" { param($h) Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/compare/$installed...$target" -Headers $h -TimeoutSec 30 }
             if ([string]$cmp.status -ne "ahead") {
                 Finish "failed" $false "The approved version $short is not a newer version of the installed one ($($cmp.status)), so it was not installed. Ask the developers." $target 1
             }
         } catch {
             $http = Get-ErrorCode $_
+            if ($http -eq 401 -or $http -eq 403 -or $http -eq 429) { Stop-OnRefusal $_ "the comparison" }
             if ($http -eq 404 -or $http -eq 422) {
                 # GitHub does not know the installed commit (or the two are unrelated): a developer must look.
                 Finish "failed" $false "GitHub could not compare the installed version with $short ($($_.Exception.Message)), so nothing was changed. Ask the developers." $target 1
@@ -325,10 +480,12 @@ try {
     New-Item -ItemType Directory -Path $script:work | Out-Null
     $zip = Join-Path $script:work "s.zip"
     try {
-        Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/archive/$target.zip" -OutFile $zip -Headers @{ "User-Agent" = "Mayondon-AutoUpdate" } -TimeoutSec 900
+        Save-Release $target $zip
         Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $script:work "src") -Force
         Write-Host ("[timing] download: {0} s" -f (Format-Seconds $script:installClock))
     } catch {
+        $http = Get-ErrorCode $_
+        if ($http -eq 401 -or $http -eq 403 -or $http -eq 429) { Stop-OnRefusal $_ "the download" }
         Finish "skipped" $true "The download of $short failed ($($_.Exception.Message)); nothing was changed, will try again at the next update time."
     }
     $inner = Get-ChildItem -LiteralPath (Join-Path $script:work "src") -Directory | Select-Object -First 1

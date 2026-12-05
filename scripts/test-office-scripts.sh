@@ -8,6 +8,7 @@
 #   3. scripts/ensure-data-key.ps1 (patch 213): adds the key once, keeps CRLF, never changes an
 #      existing key and never prints it.
 #   4-5. enable-https.ps1 (patches 220, 238); 6. status.ps1 watcher lines (patch 414).
+#   6b. status.ps1 update-token and GitHub-refusal lines (patch 429).
 #   7. check-release.ps1 (patch 423) against a throw-away Git project.
 # Run from anywhere inside the clone:  bash scripts/test-office-scripts.sh
 # Exit code 0 = good, 1 = problem.
@@ -197,6 +198,63 @@ check "status.ps1: a failed state is a PROBLEM" $a
 out=$(statuscase 0.2 available 7 Running)
 echo "$out" | grep -q "OK       Last look at GitHub.*newer version is ready.*17:00, 01:00, 09:00" && a=ok || a=bad
 check "status.ps1: an available version names the update times" $a
+
+# --- 6b. status.ps1: update token and "GitHub did not let the updater in" lines (patch 429)
+cat > "$tmp/status-token.ps1" <<'CASE'
+param([string]$Dir, [string]$Token, [string]$Days, [string]$Block, [string]$Script)
+Remove-Item -Recurse -Force "$Dir" -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$Dir/scripts", "$Dir/backups", "$Dir/tok" | Out-Null
+Copy-Item $Script "$Dir/scripts/status.ps1" -Force
+$env:MAYONDON_TOKEN_DIR = "$Dir/tok"
+if ($Token -eq "file") { Set-Content "$Dir/tok/update-token.dat" "x" }
+if ($Days -ne "none") {
+    # "past3" = three days ago (a leading minus would be read as a parameter name)
+    $offset = if ($Days -like "past*") { -[double]$Days.Substring(4) } else { [double]$Days }
+    ([ordered]@{ kind = "source"; set_at = (Get-Date).ToString("o"); expires = (Get-Date).AddDays($offset).ToString("yyyy-MM-dd") } | ConvertTo-Json) | Set-Content "$Dir/backups/update-token-info.json" -Encoding UTF8
+}
+if ($Block -ne "none") {
+    $until = if ($Block -eq "backoff") { (Get-Date).AddMinutes(30).ToString("o") } elseif ($Block -eq "oldbackoff") { (Get-Date).AddMinutes(-5).ToString("o") } else { "" }
+    $kind = if ($Block -eq "oldbackoff") { "backoff" } else { $Block }
+    ([ordered]@{ kind = $kind; at = (Get-Date).ToString("o"); http = 403; until = $until; message = "Test block message." } | ConvertTo-Json) | Set-Content "$Dir/backups/update-github-block.json" -Encoding UTF8
+}
+function Get-ScheduledTask { [CmdletBinding()] param($TaskName) [pscustomobject]@{ State = "Running" } }
+function Get-NetConnectionProfile { [CmdletBinding()] param() @() }
+& "$Dir/scripts/status.ps1" 2>&1 | Out-String -Width 400 | ForEach-Object { $_ -split "`r?`n" } | Where-Object { $_ -match "token|GitHub access|GitHub did not" }
+CASE
+tokcase() { pwsh -NoProfile -File "$tmp/status-token.ps1" "$tmp/status-tok" "$1" "$2" "$3" "$root/scripts/status.ps1" 2>&1; }
+out=$(tokcase none none none)
+echo "$out" | grep -q "OK       Update token: none set" && a=ok || a=bad
+check "status.ps1: no token and no note is OK and says it is only needed for a private repository" $a
+out=$(tokcase file 90 none)
+echo "$out" | grep -q "OK       Update token: set, expires on .* (9[0-9] days left)" && a=ok || a=bad
+check "status.ps1: a token with 90 days left is OK and names the day" $a
+out=$(tokcase file 10 none)
+echo "$out" | grep -q "WARNING  Update token: set, expires on .* (10 days left)" && a=ok || a=bad
+check "status.ps1: a token with 10 days left is a WARNING" $a
+out=$(tokcase file 30 none)
+echo "$out" | grep -q "WARNING  Update token: set, expires on .* (30 days left)" && a=ok || a=bad
+check "status.ps1: 30 days left is already a WARNING" $a
+out=$(tokcase file past3 none)
+echo "$out" | grep -q "PROBLEM  Update token: it EXPIRED on" && a=ok || a=bad
+check "status.ps1: an expired token is a PROBLEM" $a
+out=$(tokcase file none none)
+echo "$out" | grep -q "WARNING  Update token: set, but no expiry day is recorded" && a=ok || a=bad
+check "status.ps1: a token without an expiry day is a WARNING" $a
+out=$(tokcase none 60 none)
+echo "$out" | grep -q "WARNING  Update token: an expiry note exists but this Windows user" && a=ok || a=bad
+check "status.ps1: an expiry note without a token file for this Windows user is a WARNING" $a
+out=$(tokcase none none backoff)
+echo "$out" | grep -q "WARNING  GitHub access is paused until .*Test block message" && a=ok || a=bad
+check "status.ps1: a pause after a rate limit is a WARNING with its reason" $a
+out=$(tokcase none none oldbackoff)
+echo "$out" | grep -q "GitHub access is paused" && a=bad || a=ok
+check "status.ps1: a pause that has ended is not shown" $a
+out=$(tokcase none none refused)
+echo "$out" | grep -q "PROBLEM  GitHub did not let the updater in.*Test block message" && a=ok || a=bad
+check "status.ps1: a refusal that needs a person is a PROBLEM" $a
+out=$(tokcase file 60 token_refused)
+echo "$out" | grep -q "WARNING  Update token.*Test block message" && a=ok || a=bad
+check "status.ps1: a refused token with a public repository is a WARNING" $a
 
 # --- 7. check-release.ps1
 rel="$tmp/rel"
