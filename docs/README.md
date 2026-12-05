@@ -19,8 +19,7 @@ Eight files, in reading order. Start with [07-Decisions.md](07-Decisions.md) bef
 
 ## Keeping the docs current
 
-- Update the relevant file in the same pull request that changes a decision or workflow.
-- When a decision is made, answer it in the open list of [07](07-Decisions.md), move the answer into the file it affects, and mark the row Closed. Add owner decisions to the "already made" half with the next number; put new code rules in [05](05-Developer-Guide.md) section 11. Decision and `D-xx` numbers never change.
-- Prefer merging into an existing file over adding a new one. Keep long material (interview notes, mockups, test results, narrative reports) in its own working file or the final report appendices.
-- Use plain English. Record only what the code or the next person still depends on, not verification narratives.
-- Using an AI assistant: see [05](05-Developer-Guide.md) section 7. Never paste passwords, `.env` contents or real resident data.
+- Update the relevant file in the same change that alters a decision or workflow; prefer merging into an existing file over adding one.
+- When a decision is made, mark its row in the open list of [07](07-Decisions.md) Closed, move the answer into the file it affects, and add owner decisions to the "already made" half with the next number. New code rules go in [05](05-Developer-Guide.md) section 11. Decision and `D-xx` numbers never change.
+- Plain English; record only what the code or the next person still depends on, never verification narratives. Keep interview notes, mockups and test results out of here.
+- AI assistants: see [05](05-Developer-Guide.md) section 7. Never paste passwords, `.env` contents or real resident data.

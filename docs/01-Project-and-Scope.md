@@ -18,7 +18,7 @@ What the project is, who the client is, what is in and out of scope, and what th
 | Users | Six clerical staff (about 30–60 years old, mixed computer skills, one on night duty). Residents are the subjects of records, not users: **no public access was requested** |
 | Scope source | Client interviews on Oct 19–20, 2026, written up in the Creative Brief (signed by the professor; client sign-off not recorded, D-02) |
 | School | Laguna State Polytechnic University – Los Baños · BSIT, Major in WMAD, Section 3A. One project replaces the final projects of four subjects (see section 8) |
-| Team | Vic John O. Salen Jr. (leader, full stack) · Justin Adrian P. Reboton (backend, technical writer) · Jean Mervin G. Fajardo (full stack) |
+| Team | Vic John O. Salen Jr. (leader, full stack) · Justin Adrian P. Reboton (backend, technical writer) |
 
 **Project rules:** build a few modules that fully work; never invent client facts, ask the client; resident data is sensitive (Data Privacy Act of 2012): least-privilege access, no real data or secrets in git, no real data in demos.
 
@@ -101,24 +101,13 @@ Treat all resident and ID data as confidential. The barangay's Word forms are ke
 
 **Subjects:** ITST301 Principles of Web Design (Prof. Merardo Arenas Camba, Jr.; requirements, brief, UI/UX; wrote the *Final Project Guide*) · Integrative Programming (Mike Philip Ramos; back end, database, integration) · Client-Server Technologies (Alejandro V. Matute Jr.; deployment, data exchange) · Networking 2 (Mike Philip Ramos; network and security at the client site). Requirements of the last three are not confirmed (D-04).
 
-**Schedule (2026).** Where it conflicts with the brief's timeline, the Guide wins (D-05).
-
-| Week | Dates | Milestone | Submit or show |
-|---|---|---|---|
-| 13 | Oct 19, 22 | Interview and Creative Brief | Approved request letter, interview notes, brief |
-| 14 | Oct 26, 29 | Initial design | Sitemap, wireframes, mockups |
-| 15 | Nov 2, 5 | Version 1 | Working demo |
-| 16 | Nov 9, 12 | Testing and technology transfer | Instruments A and B, user manual, signed Certificate of Utilization |
-| 17 | Nov 16, 19 | Presentation | Live demo and slides (about [15] min plus Q&A) |
-| 18 | Nov 23, 26 | Final report | Hard and soft copy, Peer Evaluation Sheet |
-
-Bracketed values `[ ]` in this section are unconfirmed (D-03).
+**Schedule (2026), weeks 13–18 (Oct 19 – Nov 26), now past:** interview and Creative Brief · initial design · Version 1 demo · testing and technology transfer · presentation · final report with Peer Evaluation Sheet. Where the brief's timeline conflicts, the Guide wins (D-05). Bracketed values `[ ]` in this section are unconfirmed (D-03).
 
 **Week 14 design deliverables** (sitemap, wireframes, at least [5] full-colour mockups, one-page style guide, [2] mobile mockups, client feedback): everything except the sitemap and style guide was **not produced as a separate deliverable**; the design was coded directly as a prototype (D-06). Whether the instructor accepts this is unconfirmed; follow-up steps are in [07-Decisions.md](07-Decisions.md).
 
 **Testing (Week 16):** Instrument A (test case form, filled by the group) and Instrument B (user survey, at least [10] respondents; D-41). Working files and rules: [08 section I](08-Host-Checks-and-Testing.md). Survey means are read as 4.21–5.00 Strongly Agree/Excellent · 3.41–4.20 Agree/Very Good · 2.61–3.40 Neutral/Good · 1.81–2.60 Disagree/Fair · 1.00–1.80 Strongly Disagree/Poor.
 
-**Technology transfer:** install at the client site, let real users try it, train them, hand over the user manual (printed and soft copy, screenshots with fictional data, numbered steps, one screenshot per instruction) and logins, photograph it, and have the client sign the **Certificate of Utilization** (system title, the three students' names, installed/tested/turned over date and purpose, the four subjects, date and address, signature, name and position of the client's head; D-42). Daily-operation content for the manual is outlined in [04-Architecture-and-Deployment.md](04-Architecture-and-Deployment.md); Docker commands belong only in an administrator troubleshooting section.
+**Technology transfer:** install at the client site, let real users try it, train them, hand over the user manual (printed and soft copy, screenshots with fictional data, numbered steps, one screenshot per instruction) and logins, photograph it, and have the client sign the **Certificate of Utilization** (system title, the students' names, installed/tested/turned over date and purpose, the four subjects, date and address, signature, name and position of the client's head; D-42). Daily-operation content for the manual is outlined in [04-Architecture-and-Deployment.md](04-Architecture-and-Deployment.md); Docker commands belong only in an administrator troubleshooting section.
 
 **Final report (Week 18):** title page, contents, approved request letter, signed brief, initial design with client feedback, system overview, test instruments and results, user manual, signed Certificate, narrative reports (interview, testing, technology transfer: 1–2 pages each with at least [4] captioned photos), appendices. Format [A4 / short bond], Arial or Times 12, 1.5 spacing, 1-inch margins, printed and bound plus soft copy (PDF, source code, database) via [Google Drive].
 
@@ -141,7 +130,6 @@ Open: Week 14 design deliverables (D-06) · offline LAN setup tested at the clie
 | 2026-11-01 | Public `/welcome` dropped, entry goes to staff login (D-27); desktop-first, phone not prioritized (D-29); Docker Desktop starts at Windows sign-in, to be proven by a reboot test (D-34); `/docs` API page need not work offline (D-37) |
 | 2026-11-01 | Design coded directly as the prototype; no wireframes or mockups exist (a fact, not an approval; D-06) |
 | 2026-11-07 | No self-registration; offline password reset by a temporary password that must be changed (D-11, D-12). Owner design decisions, not client approvals |
-| 2026-11-07 | `draft/admin-portal` merged into `master` (PR #9) |
 
 Branching and release rules: [05-Developer-Guide.md](05-Developer-Guide.md). Decisions to never revert: [07-Decisions.md](07-Decisions.md).
 

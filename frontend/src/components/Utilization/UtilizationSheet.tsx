@@ -24,7 +24,7 @@ const DETAILS: readonly (readonly [string, string])[] = [
   ],
   [
     "Co-developer",
-    "Salen, Vic John Oboza Jr.; Reboton, Justin Adrian Policarpio; Fajardo, Jean Mervin Gopolla",
+    "Salen, Vic John Oboza Jr.; Reboton, Justin Adrian Policarpio",
   ],
   ["Partner Agency", "Barangay Mayondon Los Baños Laguna"],
 ]

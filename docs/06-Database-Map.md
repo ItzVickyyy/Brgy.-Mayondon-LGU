@@ -1,4 +1,4 @@
-# 09 · Issuance Form → Database Map
+# 06 · Issuance Form → Database Map
 
 Maps every input in the **New Issuance** dialog to its table and column. It is the **authority for the schema** (decision 26 in [07](07-Decisions.md)); the tables are built in `backend/app/models_*.py` with Alembic migrations. Field names follow `frontend/src/components/Issuances/NewIssuance/schemas.ts`.
 
@@ -26,9 +26,9 @@ These close the gaps found when the database plan was reviewed. They are **desig
 | 4 | Name fields | Residents use **`suffix`** (the form and API contract already use it). `user.extension_name` stays until the account cleanup. | Different table, different owner of the field. | — |
 | 5 | Dates and time zone | Moments are `timestamptz` (UTC). Business dates are `date`: birthdate, `issue_date`, `date_of_issue`, `valid_until`, `date_of_payment`. "Today" and every expiry are computed in `Asia/Manila` (a `BUSINESS_TIMEZONE` setting), never from the server's UTC date. | The Docker host runs on UTC, so a document issued before 8 AM would carry yesterday's date. | — |
 | 6 | Derived values | Age and ID status (Valid, Expiring soon, Expired, None) are computed when read, from the birthdate and the latest issued ID's `valid_until`. They are not stored. `issuances.expires_on` **is** stored, because the rule in force at issue time must stay with the document. | Stored copies go stale. | D-21 (expiring-soon threshold) |
-| 7 | Accounts that issued documents | `issuances.issued_by_user_id` is `ON DELETE RESTRICT`. An account that issued anything is **deactivated, not deleted**, and `DELETE /users/{id}` answers 409 with that explanation. `audit_log.actor_user_id` is `ON DELETE SET NULL` and the actor's email is copied into the row, so history survives either way. | Doc 05 A6: disable access while keeping issuance history. | D-26 |
+| 7 | Accounts that issued documents | `issuances.issued_by_user_id` is `ON DELETE RESTRICT`. An account that issued anything is **deactivated, not deleted**, and `DELETE /users/{id}` answers 409 with that explanation. `audit_log.actor_user_id` is `ON DELETE SET NULL` and the actor's email is copied into the row, so history survives either way. | Disable access while keeping issuance history ([03](03-Security-and-Privacy.md) Part A). | D-26 |
 | 8 | Sex and civil status | Text columns with `CHECK` constraints, not lookup tables. | Short, fixed lists. | — |
-| 9 | Backup history | No backup table in Version 1. The list comes from the files the backup script writes. | Nothing runs on a schedule yet. | D-35 |
+| 9 | Backup history | Recorded in `backup_runs` (see below), not read from the files alone. | The page must show failed and missing-file runs too. | D-35 |
 
 ## Tables the first draft did not define
 
@@ -212,7 +212,6 @@ API (any signed-in person; not a public route): `GET /api/v1/notifications/` ans
 ### Not designed yet (waiting on the client)
 
 - **Family, beneficiary and sector-detail fields (D-20):** no table until the client says which fields they need. Sector membership itself already exists (`resident_sectors`); the Family & Sector tab reads it through `GET /api/v1/residents/sector-summary` (active residents per sector, no new table).
-- **Masterlist import (D-19):** an `import_batches` table will be added after the column mapping is agreed.
 - **Dashboard and reports (D-21):** computed from `issuances` and the latest ID per resident, so they need no tables.
 
 ## Core tables

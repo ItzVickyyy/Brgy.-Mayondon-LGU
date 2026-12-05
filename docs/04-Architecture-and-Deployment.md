@@ -1,4 +1,4 @@
-# 06 · Architecture and Deployment
+# 04 · Architecture and Deployment
 
 The stack, how the system is put together, and the offline office-LAN deployment, backup and handover plan. **Status: preparation, not proof.** The first real office install is still to be run and recorded; step-by-step checks and the result sheet are in [08-Host-Checks-and-Testing.md](08-Host-Checks-and-Testing.md). Do not use real resident records until the client approves the design and security, backups and recovery are verified. Open items carry a `(D-xx)` tag ([07-Decisions.md](07-Decisions.md)).
 

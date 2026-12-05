@@ -6,7 +6,7 @@ Two registers in one file: **open decisions** (`D-xx`, what is still undecided) 
 
 ## Open decisions (D-xx)
 
-The single list of everything **undecided, vague or contradictory**. Other files tag these as `(D-xx)`, and code comments cite them, so **never renumber and never delete a row**: closed rows are the decision history.
+The single list of everything **undecided, vague or contradictory**. Other files tag these as `(D-xx)`.
 
 **When a decision is made:** write the answer, who decided and when in the row; move the answer into the document it affects; mark the row **Closed**. Status: **Open** · **Decided; action pending** (answered, a code change, test or content is still owed) · **Closed**.
 
@@ -91,8 +91,6 @@ The single list of everything **undecided, vague or contradictory**. Other files
 - **Interview notes and attendance sheets** for the report appendices (kept in the group's separate interview document).
 - **The 12 Instrument B statements** (D-07).
 - **User manual:** blocked until the system is deployable; outline in [01](01-Project-and-Scope.md) and [04](04-Architecture-and-Deployment.md).
-
-Owner design and scope decisions that answer no numbered question here (PhilHealth removed, purpose note and "c/o" removed, IDs merged into Records Management, dark-mode brand token, database design gaps on photos, ID history, health-condition access, time zones, derived values, account deletion and the audit table) are recorded in [07-Decisions.md](07-Decisions.md) and [06-Database-Map.md](06-Database-Map.md); they narrow D-24, D-26 and D-39 and open D-43 to D-48.
 
 ---
 
@@ -207,7 +205,7 @@ Issuance settings (from patches 142–150) holds Printing setup and the editable
 ### 10. Process and testing
 
 106. **Instrument B respondents: a working roster of 10** (D-41, Nov 25, 2026): the barangay head, the administrative assistant, the six clerical staff (night duty included) and two more the client names; group members never answer; each tries the system with fictional data first, then fills in a sheet alone. Roster in [08 section I](08-Host-Checks-and-Testing.md). A team plan, not a client approval. **The 12 statements are not written** and must be copied word for word from the Final Project Guide (D-07).
-116. Code rules live in section 11, and the assistant sandbox recipe in section 10, of [05-Developer-Guide.md](05-Developer-Guide.md) (they were separate files 13 and 14 until patch 354); new UI or code rules go to section 11 there, not the handover.
+116. Code rules live in section 11, and the assistant sandbox recipe in section 10, of [05-Developer-Guide.md](05-Developer-Guide.md); new UI or code rules go to section 11 there, not the handover.
 
 ### 11. Legacy code: leave alone unless asked
 

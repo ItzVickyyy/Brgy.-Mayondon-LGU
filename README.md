@@ -11,7 +11,6 @@ Laguna State Polytechnic University – Los Baños Campus
 |---|---|
 | [Vic John O. Salen Jr.](https://github.com/ItzVickyyy) | Project Leader, Full Stack Developer |
 | [Justin Adrian P. Reboton](https://github.com/jOstin-7) | Backend Developer, Technical Writer |
-| [Jean Mervin G. Fajardo](https://github.com/JeanMervin) | Full Stack Developer |
 
 > **Status:** the system runs from `master` and is released to barangay computers from the `Production` branch. Client interviews were held on October 19–20, 2026 and the Creative Brief is signed by the professor. The first real office installation, offline workflows, printing calibration and client sign-off are **not yet verified**. See [`docs/04-Architecture-and-Deployment.md`](docs/04-Architecture-and-Deployment.md), [`docs/01-Project-and-Scope.md`](docs/01-Project-and-Scope.md) and [`docs/README.md`](docs/README.md).
 

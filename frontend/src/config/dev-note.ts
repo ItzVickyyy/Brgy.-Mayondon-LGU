@@ -41,13 +41,6 @@ export const DEV_TEAM: readonly DevNotePerson[] = [
       "Built the server side (records, migrations, APIs, tests) and wrote the Creative Brief, the manual and the reports.",
     github: "github.com/jOstin-7",
   },
-  {
-    name: "Jean Mervin G. Fajardo",
-    role: "Full Stack Developer",
-    contribution:
-      "Shaped how the system looks and feels: layouts, mobile screens and the links between the screens and the server.",
-    github: "github.com/JeanMervin",
-  },
 ]
 
 export const DEV_GUIDES: readonly DevNotePerson[] = [

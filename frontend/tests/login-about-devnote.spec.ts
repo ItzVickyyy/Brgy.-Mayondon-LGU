@@ -43,7 +43,6 @@ test("the Dev Note tells the story and names the team and the people who guided 
   for (const name of [
     "Vic John O. Salen Jr.",
     "Justin Adrian P. Reboton",
-    "Jean Mervin G. Fajardo",
     "Prof. Merardo Arenas Camba, Jr.",
     "Sir Mike Philip Ramos",
     "Sir Alejandro V. Matute Jr.",

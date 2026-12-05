@@ -1,4 +1,4 @@
-# 05 · Roles, Security and Privacy
+# 03 · Roles, Security and Privacy
 
 Who may do what, which security controls exist, the checklist for a release, and the privacy safeguards for resident data. **This is a plan and a checklist, not proof the system is secure.** Record evidence for completed checks; passing automated tests means only that the tested checks passed. Open items carry a `(D-xx)` tag ([07-Decisions.md](07-Decisions.md)). Rules a code change must respect are in [05-Developer-Guide.md](05-Developer-Guide.md).
 
