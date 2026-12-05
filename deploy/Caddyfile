@@ -11,6 +11,9 @@
 {
 	# Never reach out to the internet for certificates.
 	skip_install_trust
+	# A browser that opens a NUMBER address sends no server name, and inside Docker the proxy
+	# does not see that address either: say which certificate to use.
+	default_sni {$HTTPS_HOST:localhost}
 }
 
 {$HTTPS_HOST:localhost} {

@@ -1,6 +1,12 @@
 {
   "unreleased": [
     {
+      "kind": "fixed",
+      "area": "system",
+      "text": "The secure (https) address now opens when it is a number address, not only a name.",
+      "audience": "admin"
+    },
+    {
       "kind": "new",
       "area": "updates",
       "text": "The Update window now lists what is new in the version that is waiting.",
