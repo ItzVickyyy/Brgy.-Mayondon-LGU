@@ -75,6 +75,8 @@ COPY ./backend/scripts /app/backend/scripts
 COPY ./backend/pyproject.toml ./backend/alembic.ini /app/backend/
 COPY ./backend/app /app/backend/app
 COPY --from=frontend-build /app/backend/app/frontend /app/backend/app/frontend
+# Patch 436: update.ps1 reads this from the RUNNING container before it reports success.
+COPY ./frontend/build-info.json /app/backend/build-info.json
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \

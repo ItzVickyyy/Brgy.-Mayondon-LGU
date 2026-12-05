@@ -320,6 +320,32 @@ if ($healthy) {
 Write-Timing "check"
 Write-TimingTotal
 
+# Patch 436: "healthy" does not say WHICH version answers. The new image carries its build-info.json, so ask
+# the running container. Only for an installed copy whose new Dockerfile puts the file there.
+$wrongVersion = $false
+$dockerfile = Join-Path $repoRoot "backend\Dockerfile"
+$expected = Get-BuildCommit
+if ($healthy -and $From -and -not $oldCommit -and $expected -and (Test-Path -LiteralPath $dockerfile) -and
+    (Select-String -LiteralPath $dockerfile -SimpleMatch "/app/backend/build-info.json" -Quiet)) {
+    $running = ""; $answer = ""
+    foreach ($try in 1..3) {
+        $answer = (Invoke-Quiet { docker compose -f compose.yml exec -T backend cat /app/backend/build-info.json 2>&1 } | Out-String)
+        if ($answer -match '"full"\s*:\s*"([0-9a-f]{40})"') { $running = $Matches[1]; break }
+        if ($answer -match "No such file") { $running = "an older version"; break }
+        Start-Sleep -Seconds 2
+    }
+    if ($running -eq $expected) { Write-Host "The running program is version $($expected.Substring(0, 7))." }
+    elseif ($running) { $wrongVersion = $true }
+    # Docker did not answer: that is no proof of a wrong version, so only say so.
+    else { Write-Warning "Could not read the running version. Check it in the program: footer, Version." }
+}
+if ($wrongVersion) {
+    Write-Host ""
+    Write-Host "STOPPED: the program is healthy but it is NOT the new version ($($expected.Substring(0, 7))). It runs: $running." -ForegroundColor Red
+    Write-Host "Do not retry blindly; tell the developers. A backup was made at the start (backups\)."
+    exit 1
+}
+
 if ($healthy) {
     # Every update leaves the older program image without a name (only backend:latest and
     # backend:previous keep one). Remove those unnamed images so the disk does not fill

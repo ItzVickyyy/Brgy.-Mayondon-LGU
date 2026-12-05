@@ -36,6 +36,8 @@ Write-Host "fake backup done"
 exit 0
 PS
 echo 'services: {}' > "$tmp/base/compose.yml"
+mkdir -p "$tmp/base/backend"
+echo 'COPY ./frontend/build-info.json /app/backend/build-info.json' > "$tmp/base/backend/Dockerfile"
 python3 - "$tmp" "$NEW" <<'PY'
 import sys, zipfile, os
 tmp, new = sys.argv[1], sys.argv[2]
@@ -159,6 +161,12 @@ case "$*" in
     if [ -n "${FAKE_NEWBAD:-}" ]; then echo bad > "$S/latest"; else echo new > "$S/latest"; fi
     [ -n "${FAKE_DBCHANGE:-}" ] && echo rev2 > "$S/rev" ;;
   "compose -f compose.yml exec -T db psql"*) cat "$S/rev" ;;
+  "compose -f compose.yml exec -T backend cat /app/backend/build-info.json")
+    case "${FAKE_RUNNING:-}" in
+      "") ;;
+      missing) echo "cat: /app/backend/build-info.json: No such file or directory" >&2; exit 1 ;;
+      *) printf '{"full":"%s"}\n' "$FAKE_RUNNING" ;;
+    esac ;;
   "compose -f compose.yml stop backend") echo stop >> "$S/events.log" ;;
   "compose -f compose.yml run --rm --no-deps -T --entrypoint python backend -m app.rollback_cli "*)
     echo undo >> "$S/events.log"
@@ -276,6 +284,17 @@ echo "-- patch 433: the database change cannot be undone"
 run $OLD FAKE_NEWBAD=1 FAKE_DBCHANGE=1 FAKE_UNDOFAIL=1 --
 [ "$(result)" = failed ] && a=ok || a=bad; check "result is failed" $a
 [ "$(state latest)" = bad ] && [ "$(state rev)" = rev2 ] && a=ok || a=bad; check "nothing was put back over a changed database" $a
+
+echo "-- patch 436: success needs the running program to be the new version"
+run $OLD FAKE_RUNNING=$NEW --
+[ "$(result)" = updated ] && grep -q "The running program is version 2222222" "$tmp/out.txt" && a=ok || a=bad; check "the new version is confirmed" $a
+for r in $OLD missing; do
+  run $OLD FAKE_RUNNING=$r --
+  [ "$(result)" = failed ] && [ "$(cat "$tmp/app/.installed-commit")" = "$OLD" ] && grep -q "NOT the new version" "$tmp/out.txt" && a=ok || a=bad
+  check "running $r is not reported as updated" $a
+done
+run $OLD A=1 --
+[ "$(result)" = updated ] && grep -q "Could not read the running version" "$tmp/out.txt" && a=ok || a=bad; check "no answer is a warning, not a failure" $a
 
 echo "-- already installed"
 run $NEW A=1 --
