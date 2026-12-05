@@ -539,6 +539,8 @@ try {
         Invoke-Quiet { docker tag $preImage backend:latest }
         Invoke-Quiet { docker compose -f compose.yml up -d --no-build --force-recreate backend 2>&1 | Out-Null }
         if (Wait-BackendHealthy 4) {
+            # Patch 437: start anything a failed restart left stopped (the HTTPS proxy).
+            Invoke-Quiet { docker compose -f compose.yml up -d --no-build 2>&1 | Out-Null }
             Finish "rolled_back" $false "Version $short did not start. The previous version was put back and the data was not changed. The developers need to look at backups\auto-update.log." $target 1
         }
     }
@@ -553,6 +555,7 @@ try {
             Invoke-Quiet { docker tag $preImage backend:latest }
             Invoke-Quiet { docker compose -f compose.yml up -d --no-build --force-recreate backend 2>&1 | Out-Null }
             if (Wait-BackendHealthy 4) {
+                Invoke-Quiet { docker compose -f compose.yml up -d --no-build 2>&1 | Out-Null }
                 Finish "rolled_back" $false "Version $short did not start. The previous version was put back and the database change was undone; no records were lost. The developers need to look at backups\auto-update.log." $target 1
             }
         } else {

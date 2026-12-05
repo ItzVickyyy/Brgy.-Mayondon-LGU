@@ -153,7 +153,7 @@ case "$*" in
   "image inspect backend:latest --format {{.Id}}") echo "$latest" ;;
   "image inspect backend:latest") exit 0 ;;
   "image inspect backend:previous") [ -f "$S/previous" ] || exit 1 ;;
-  "compose -f compose.yml up -d") echo up >> "$S/events.log" ;;
+  "compose -f compose.yml up -d") echo up >> "$S/events.log"; [ -z "${FAKE_UPFAIL:-}" ] || [ "$latest" != bad ] || exit 1 ;;
   "compose -f compose.yml build backend")
     echo build >> "$S/events.log"
     echo "Image backend:latest Building" >&2
@@ -277,7 +277,7 @@ run $OLD FAKE_NEWBAD=1 FAKE_DBCHANGE=1 --
 [ "$(result)" = rolled_back ] && a=ok || a=bad; check "result is rolled_back" $a
 [ "$(state latest)" = old ] && [ "$(state rev)" = rev1 ] && a=ok || a=bad; check "the old image and the old database revision are back" $a
 ev=$(tr '\n' ',' < "$tmp/state/events.log")
-case "$ev" in *"stop,undo,up,") a=ok ;; *) a=bad; echo "      events: $ev" ;; esac
+case "$ev" in *"stop,undo,up,"*) a=ok ;; *) a=bad; echo "      events: $ev" ;; esac
 check "the program was stopped before the database was taken back, then started" $a
 
 echo "-- patch 433: the database change cannot be undone"
@@ -295,6 +295,25 @@ for r in $OLD missing; do
 done
 run $OLD A=1 --
 [ "$(result)" = updated ] && grep -q "Could not read the running version" "$tmp/out.txt" && a=ok || a=bad; check "no answer is a warning, not a failure" $a
+
+echo "-- patch 437: an update run by hand is undone too"
+# usage: manual [NAME=value ...]; the same fresh copy as run, then update.ps1 -From as a person would
+manual() {
+  run $OLD A=1 -- -CheckOnly
+  rm -rf "$tmp/src"; mkdir "$tmp/src"; cp -a "$tmp/base/." "$tmp/src/"
+  : > "$tmp/state/events.log"
+  (cd "$tmp/app" && env FAKE_STATE="$tmp/state" "$@" timeout 120 pwsh -NoProfile -File scripts/update.ps1 -From "$tmp/src" > "$tmp/out.txt" 2>&1) && code=0 || code=$?
+}
+for up in A=1 FAKE_UPFAIL=1; do
+  manual FAKE_NEWBAD=1 FAKE_DBCHANGE=1 $up
+  [ "$code" = 1 ] && [ "$(state latest)" = old ] && [ "$(state rev)" = rev1 ] && grep -q "PREVIOUS VERSION IS BACK" "$tmp/out.txt" && a=ok || a=bad
+  check "manual update: database and program are put back ($up)" $a
+done
+manual FAKE_NEWBAD=1
+[ "$(state latest)" = old ] && ! grep -qx undo "$tmp/state/events.log" && a=ok || a=bad; check "manual update: unchanged database, only the program is put back" $a
+manual FAKE_NEWBAD=1 FAKE_DBCHANGE=1 FAKE_UNDOFAIL=1
+[ "$(state latest)" = bad ] && [ "$(state rev)" = rev2 ] && grep -q "could not be undone automatically" "$tmp/out.txt" && a=ok || a=bad
+check "manual update: a refused undo leaves everything and prints the way back" $a
 
 echo "-- already installed"
 run $NEW A=1 --

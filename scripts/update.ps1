@@ -18,8 +18,9 @@
 # The backup runs inside the old, still running program, so the build does not disturb it.
 # The program itself saves one more safety copy before it changes the database
 # (mayondon-premigrate-*.dump in backups\).
-# If something fails the script does NOT undo anything by itself (the database may
-# already be newer than the old program): it prints the exact way back.
+# If a manual update of an installed copy (-From) does not start, it takes the database change back where
+# nothing can be lost (app.rollback_cli) and puts the previous program back (patch 437). Otherwise, and when
+# auto-update.ps1 runs it (that script does its own undo), it prints the exact way back.
 
 param(
     [string]$From,
@@ -30,6 +31,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$script:calledByAuto = $PSBoundParameters.ContainsKey("ImageWaitMinutes")
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
@@ -239,6 +241,15 @@ if ($runningHealth -eq "healthy") {
     Invoke-Quiet { docker image inspect backend:latest *> $null }
     if ($LASTEXITCODE -eq 0) { & docker tag backend:latest backend:previous }
 }
+# Patch 437: what a manual update goes back to. auto-update.ps1 always passes -ImageWaitMinutes.
+$manual = $From -and -not $oldCommit -and -not $script:calledByAuto
+function Get-DbRevision {
+    $text = (Invoke-Quiet { docker compose -f compose.yml exec -T db psql -U postgres -d app -tAc "select version_num from alembic_version" 2>$null } | Out-String).Trim()
+    $last = ($text -split "`r?`n" | Where-Object { $_ } | Select-Object -Last 1)
+    if ($last -and $last.Trim() -match "^[A-Za-z0-9_]+$") { return $last.Trim() }
+    return ""
+}
+$preRevision = if ($manual -and $runningHealth -eq "healthy") { Get-DbRevision } else { "" }
 # The image that is "latest" now, to put it back if the backup turns out to have failed.
 $preBuildImage = (Invoke-Quiet { docker image inspect backend:latest --format "{{.Id}}" 2>$null } | Out-String).Trim()
 # Patch 431: only an installed copy updated from a release folder, with a package token, downloads the image.
@@ -284,7 +295,9 @@ Step "4/5  Restarting"
 if ($pulled) { & docker compose -f compose.yml up -d --no-build } else { & docker compose -f compose.yml up -d }
 $upCode = $LASTEXITCODE
 Write-Timing "restart"
-if ($upCode -ne 0) { Stop-Here "Restart failed. See the way back below." }
+# With HTTPS on, "up -d" itself fails when the new program does not become healthy (the proxy waits for it),
+# so a manual update that can be undone carries on to the check below (patch 437).
+if ($upCode -ne 0 -and -not $preRevision) { Stop-Here "Restart failed. See the way back below." }
 
 $healthy = $false
 # MAYONDON_WAIT_FACTOR shortens the waits; only the tests set it (test-auto-update.sh).
@@ -302,6 +315,7 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
 }
 Write-Timing "health"
+if ($healthy -and $upCode -ne 0) { Stop-Here "Restart failed, although the program is running. Tell the developers." }
 
 # ------------------------------------------------------------- 5. check
 Step "5/5  Checking"
@@ -364,6 +378,40 @@ if ($healthy) {
 
 Write-Host ""
 Write-Host "THE UPDATE DID NOT COME UP HEALTHY." -ForegroundColor Red
+
+# Patch 437: the same undo as auto-update.ps1 (patches 404, 433), for an update run by hand.
+if ($preRevision -and $preBuildImage) {
+    $revision = Get-DbRevision
+    $databaseBack = $revision -eq $preRevision
+    $stopped = $false
+    if ($revision -and -not $databaseBack) {
+        Write-Host "The new version had changed the database ($preRevision to $revision). Trying to take that change back ..."
+        Invoke-Quiet { docker compose -f compose.yml stop backend 2>&1 | Out-Null }
+        $stopped = $true
+        Invoke-Quiet { docker compose -f compose.yml run --rm --no-deps -T --entrypoint python backend -m app.rollback_cli $preRevision 2>&1 | ForEach-Object { Write-Host "$_" } }
+        $databaseBack = ($LASTEXITCODE -eq 0) -and ((Get-DbRevision) -eq $preRevision)
+    }
+    if ($databaseBack) {
+        Write-Host "Putting the previous program back ..."
+        Invoke-Quiet { docker tag $preBuildImage backend:latest }
+        Invoke-Quiet { docker compose -f compose.yml up -d --no-build --force-recreate backend 2>&1 | Out-Null }
+        $deadline = (Get-Date).AddMinutes(4 * $waitFactor)
+        while ((Get-Date) -lt $deadline) {
+            $id = (Invoke-Quiet { docker compose -f compose.yml ps -q backend 2>$null } | Out-String).Trim()
+            $state = if ($id) { (Invoke-Quiet { docker inspect --format "{{.State.Health.Status}}" $id 2>$null } | Out-String).Trim() } else { "" }
+            if ($state -eq "healthy") {
+                # Start anything the failed restart left stopped (the HTTPS proxy).
+                Invoke-Quiet { docker compose -f compose.yml up -d --no-build 2>&1 | Out-Null }
+                Write-Host "THE PREVIOUS VERSION IS BACK and no records were lost. The new version is NOT installed; tell the developers and do not run the update again." -ForegroundColor Yellow
+                exit 1
+            }
+            Start-Sleep -Seconds 2
+        }
+    } elseif ($stopped) {
+        Invoke-Quiet { docker compose -f compose.yml up -d --no-build backend 2>&1 | Out-Null }
+    }
+    Write-Host "It could not be undone automatically."
+}
 Write-Host "Read the reason:  docker compose -f compose.yml logs backend --tail 40"
 Write-Host "Nothing was undone automatically. Your data is safe: a backup was made at the start (backups\)."
 Write-Host "The way back, only if the developers cannot fix it quickly:"
