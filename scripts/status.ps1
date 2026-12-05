@@ -286,6 +286,13 @@ if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
         Warn "Cannot tell which version is installed (no .installed-commit and no commit in frontend\build-info.json). Open the program, footer, Version, to see the commit it was built from."
     } else {
         $day = if ($infoDay -and $installedFull -eq $infoCommit) { ", saved $infoDay" } else { "" }
+        # Patch 435: the release number, only when releases.json on disk belongs to the installed commit.
+        if ($installedFull -eq $infoCommit) {
+            try {
+                $number = [string]@((Get-Content -LiteralPath (Join-Path $repoRoot "frontend\src\config\releases.json") -Raw -ErrorAction Stop | ConvertFrom-Json).releases)[0].version
+                if ($number -match "^\d+\.\d+\.\d+$") { $day = ", release $number$day" }
+            } catch { }
+        }
         $source = if ($markerCommit) { ".installed-commit" } else { "frontend\build-info.json" }
         Ok "Installed files: version $installedShort$day (from $source). The program's footer, Version, shows what is running."
         if ($markerCommit -and $infoCommit -and $markerCommit -ne $infoCommit) {

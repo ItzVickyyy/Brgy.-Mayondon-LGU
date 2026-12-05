@@ -280,6 +280,22 @@ echo "$out" | grep -q "WARNING  Package token" && echo "$out" | grep -q "WARNING
 out=$(pkgcase -3 none)
 echo "$out" | grep -q "PROBLEM  Package token: it EXPIRED" && a=ok || a=bad; check "status.ps1: an expired package token is a PROBLEM" $a
 
+# --- 6d. status.ps1: the release number beside the installed commit (patch 435)
+sha=3333333333333333333333333333333333333333
+rn="$tmp/status-rel"; mkdir -p "$rn/scripts" "$rn/frontend/src/config"
+cp "$root/scripts/status.ps1" "$rn/scripts/"
+printf '{"full":"%s"}' "$sha" > "$rn/frontend/build-info.json"
+echo '{"unreleased":[],"releases":[{"version":"9.8.7"},{"version":"9.8.6"}]}' > "$rn/frontend/src/config/releases.json"
+relline() { pwsh -NoProfile -Command "
+    function Get-ScheduledTask { [CmdletBinding()] param(\$TaskName) }
+    function Get-NetConnectionProfile { [CmdletBinding()] param() @() }
+    & '$rn/scripts/status.ps1' 2>&1 | Out-String -Width 400" | grep "Installed files:" || true; }
+relline | grep -q "version 3333333, release 9.8.7" && a=ok || a=bad
+check "status.ps1: the installed line names the release number" $a
+echo 4444444444444444444444444444444444444444 > "$rn/.installed-commit"
+out=$(relline); echo "$out" | grep -q "version 4444444" && ! echo "$out" | grep -q "release 9" && a=ok || a=bad
+check "status.ps1: no release number when the files belong to another commit" $a
+
 # --- 7. check-release.ps1
 rel="$tmp/rel"
 git init -q "$rel"
