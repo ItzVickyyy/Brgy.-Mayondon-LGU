@@ -100,7 +100,9 @@ test("an administrator sees the current release first and can open an older one"
     notes.releases.length - 1,
   )
   // Nothing waiting for a release is shown.
-  await expect(dialog).not.toContainText(notes.unreleased[0].text)
+  for (const waiting of notes.unreleased) {
+    await expect(dialog).not.toContainText(waiting.text)
+  }
 
   const oldest = dialog.getByTestId("whats-new-release").last()
   const toggle = oldest.getByRole("button")

@@ -1,49 +1,73 @@
 {
-  "unreleased": [
-    {
-      "kind": "fixed",
-      "area": "issuances",
-      "text": "A First-Time Jobseeker draft now keeps the Course, JobStart choice and witness position you typed, even before Educational attainment is chosen.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "issuances",
-      "text": "A Franchise Clearance draft now keeps the vehicle boxes you have filled, even when some are still empty.",
-      "audience": "all"
-    },
-    {
-      "kind": "new",
-      "area": "screens",
-      "text": "The bell and Get help now show when there are release notes you have not read.",
-      "audience": "all"
-    },
-    {
-      "kind": "new",
-      "area": "screens",
-      "text": "What’s new now lists releases with a version number and date, can be searched, and opens from the footer too.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "issuances",
-      "text": "A Franchise Clearance that was already issued can now be corrected, including its vehicle details.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "screens",
-      "text": "The notification message beside the bell no longer sits in the wrong place when there is no Update button.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "updates",
-      "text": "The update checker now runs without a window, starts again by itself if it stops, and only one copy runs. This takes effect on a computer after the update task is set up there again.",
-      "audience": "admin"
-    }
-  ],
+  "unreleased": [],
   "releases": [
+    {
+      "version": "1.6.0",
+      "date": "2026-12-05",
+      "headline": "Franchise corrections, drafts and updates",
+      "changes": [
+        {
+          "kind": "fixed",
+          "area": "issuances",
+          "text": "A Franchise Clearance that was already issued can now be corrected, including its vehicle details.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "issuances",
+          "text": "A Franchise Clearance draft now keeps the vehicle boxes you have filled, even when some are still empty.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "issuances",
+          "text": "A First-Time Jobseeker draft now keeps the Course, JobStart choice and witness position you typed, even before Educational attainment is chosen.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "screens",
+          "text": "What’s new now lists releases with a version number and date, can be searched, and opens from the footer too.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "screens",
+          "text": "The bell and Get help now show when there are release notes you have not read.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "screens",
+          "text": "The notification message beside the bell no longer sits in the wrong place when there is no Update button.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "Installing an update can take less time: the safety backup now runs while the new version is being prepared.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "updates",
+          "text": "The update checker now runs without a window, starts again by itself if it stops, and only one copy runs. This takes effect on a computer after the update task is set up there again.",
+          "audience": "admin"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "A computer that has been given a download token can fetch the ready-made program instead of building it, starting with the update after this one. Without a token it builds the program as before.",
+          "audience": "admin"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "Check-Mayondon shows whether the last update downloaded or built the program, and when a stored token is close to expiring. No token is needed to keep updating.",
+          "audience": "admin"
+        }
+      ]
+    },
     {
       "version": "1.5.0",
       "date": "2026-12-04",
