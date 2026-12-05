@@ -156,6 +156,11 @@ run $OLD A=1 --
 [ -f "$tmp/app/NEW-VERSION.txt" ] && a=ok || a=bad; check "the new files were copied" $a
 [ "$(state latest)" = new ] && a=ok || a=bad; check "the new program image is the running one" $a
 
+# Patch 427: every step prints "[timing] <step>: <seconds> s" so backups\auto-update.log shows where the minutes go.
+for step in download backup copy build restart health check "update.ps1" total "install total"; do
+  grep -Eq "^\[timing\] $step: [0-9]+(\.[0-9])? s$" "$tmp/out.txt" && a=ok || a=bad; check "a timing line for: $step" $a
+done
+
 echo "-- the new version does not start, the database is unchanged"
 run $OLD FAKE_NEWBAD=1 --
 [ "$(result)" = rolled_back ] && a=ok || a=bad; check "result is rolled_back" $a

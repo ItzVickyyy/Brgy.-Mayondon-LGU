@@ -129,7 +129,11 @@ function Write-State([string]$state, [string]$message) {
     } catch { }
 }
 
+$script:installClock = $null
+function Format-Seconds([datetime]$since) { return ([math]::Round(((Get-Date) - $since).TotalSeconds, 1)).ToString("0.0", [Globalization.CultureInfo]::InvariantCulture) }
+
 function Finish([string]$result, [bool]$ok, [string]$message, [string]$target = "", [int]$code = 0) {
+    if ($script:installClock) { Write-Host ("[timing] install total: {0} s" -f (Format-Seconds $script:installClock)) }
     Write-Host ""
     Write-Host "AUTO UPDATE: $result. $message"
     if (-not $CheckOnly -or $Record) {
@@ -313,6 +317,8 @@ try {
 
     # --------------------------------------------------------------- download
     Write-State "updating" "Updating from $from to $short."
+    # Step times (patch 427): "[timing] <step>: <seconds> s" lines in backups\auto-update.log; update.ps1 prints its own.
+    $script:installClock = Get-Date
     Write-Host "Downloading version $short ..."
     $script:work = Join-Path ([IO.Path]::GetTempPath()) "mu-$short"
     if (Test-Path -LiteralPath $script:work) { Remove-Item -LiteralPath $script:work -Recurse -Force }
@@ -321,6 +327,7 @@ try {
     try {
         Invoke-WebRequest -UseBasicParsing -Uri "$ArchiveBase/$Repo/archive/$target.zip" -OutFile $zip -Headers @{ "User-Agent" = "Mayondon-AutoUpdate" } -TimeoutSec 900
         Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $script:work "src") -Force
+        Write-Host ("[timing] download: {0} s" -f (Format-Seconds $script:installClock))
     } catch {
         Finish "skipped" $true "The download of $short failed ($($_.Exception.Message)); nothing was changed, will try again at the next update time."
     }
@@ -342,6 +349,7 @@ try {
         try { Set-Content -LiteralPath $markerFile -Value $installed -Encoding ASCII } catch { }
     }
     $code = 1
+    $updateClock = Get-Date
     try {
         & (Join-Path $PSScriptRoot "update.ps1") -From $inner.FullName
         $code = $LASTEXITCODE
@@ -349,6 +357,7 @@ try {
         Write-Host "update.ps1 stopped with an error: $($_.Exception.Message)"
         $code = 1
     }
+    Write-Host ("[timing] update.ps1: {0} s" -f (Format-Seconds $updateClock))
 
     if ($code -eq 0) {
         Set-Content -LiteralPath $markerFile -Value $target -Encoding ASCII

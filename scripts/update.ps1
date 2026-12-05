@@ -23,8 +23,19 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
+# Step times (patch 427): "[timing] <step>: <seconds> s" after each step and "[timing] total" at the end, so
+# backups\auto-update.log shows where the minutes go. Keep the line format: scripts/test-auto-update.sh reads it.
+$script:timeStart = Get-Date
+$script:timeMark = $script:timeStart
+function Format-Seconds([datetime]$since) { return ([math]::Round(((Get-Date) - $since).TotalSeconds, 1)).ToString("0.0", [Globalization.CultureInfo]::InvariantCulture) }
+function Write-Timing([string]$name) {
+    Write-Host ("[timing] {0}: {1} s" -f $name, (Format-Seconds $script:timeMark))
+    $script:timeMark = Get-Date
+}
+function Write-TimingTotal { Write-Host ("[timing] total: {0} s" -f (Format-Seconds $script:timeStart)) }
+
 function Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
-function Stop-Here([string]$text) { Write-Host ""; Write-Host "STOPPED: $text" -ForegroundColor Red; exit 1 }
+function Stop-Here([string]$text) { Write-Timing "stopped after"; Write-TimingTotal; Write-Host ""; Write-Host "STOPPED: $text" -ForegroundColor Red; exit 1 }
 
 # Native programs write progress to stderr; with $ErrorActionPreference = "Stop"
 # PowerShell 5.1 would treat that as an error as soon as the output is redirected.
@@ -46,7 +57,9 @@ if (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) {
 # ------------------------------------------------------------ 1. backup
 Step "1/5  Safety backup"
 & (Join-Path $PSScriptRoot "scheduled-backup.ps1")
-if ($LASTEXITCODE -ne 0) { Stop-Here "The backup failed, so nothing was changed. Read backups\last-run.json." }
+$backupCode = $LASTEXITCODE
+Write-Timing "backup"
+if ($backupCode -ne 0) { Stop-Here "The backup failed, so nothing was changed. Read backups\last-run.json." }
 
 # --------------------------------------------------------- 2. new code
 Step "2/5  Getting the new version"
@@ -98,6 +111,7 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot "ensure-data-key.ps1")) {
     try { & (Join-Path $PSScriptRoot "ensure-data-key.ps1") }
     catch { Write-Warning "Could not add DATA_ENCRYPTION_KEY to .env: $($_.Exception.Message)" }
 }
+Write-Timing "copy"
 # ---------------------------------------------- 3. keep the old image
 Step "3/5  Building the new version (the program keeps running until the build is done)"
 # The program that runs now is kept as backend:previous, but only when it is healthy:
@@ -110,12 +124,16 @@ if ($runningHealth -eq "healthy") {
     if ($LASTEXITCODE -eq 0) { & docker tag backend:latest backend:previous }
 }
 & docker compose -f compose.yml build backend
-if ($LASTEXITCODE -ne 0) { Stop-Here "The build failed. The running program was not changed." }
+$buildCode = $LASTEXITCODE
+Write-Timing "build"
+if ($buildCode -ne 0) { Stop-Here "The build failed. The running program was not changed." }
 
 # ------------------------------------------------------------ 4. restart
 Step "4/5  Restarting"
 & docker compose -f compose.yml up -d
-if ($LASTEXITCODE -ne 0) { Stop-Here "Restart failed. See the way back below." }
+$upCode = $LASTEXITCODE
+Write-Timing "restart"
+if ($upCode -ne 0) { Stop-Here "Restart failed. See the way back below." }
 
 $healthy = $false
 # MAYONDON_WAIT_FACTOR shortens the waits; only the tests set it (test-auto-update.sh).
@@ -130,6 +148,7 @@ while ((Get-Date) -lt $deadline) {
     }
     Start-Sleep -Seconds 5
 }
+Write-Timing "health"
 
 # ------------------------------------------------------------- 5. check
 Step "5/5  Checking"
@@ -142,6 +161,9 @@ elseif ($healthy) {
     $rev = ($cur -split "`r?`n" | Where-Object { $_ -match "^[0-9a-f]{12}\b" } | Select-Object -Last 1)
     if ($rev) { Write-Host "Database revision: $($rev.Trim())" }
 }
+
+Write-Timing "check"
+Write-TimingTotal
 
 if ($healthy -and $log -notmatch "\[migrate\] STOP") {
     # Every update leaves the older program image without a name (only backend:latest and

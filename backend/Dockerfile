@@ -9,7 +9,12 @@ WORKDIR /app/frontend
 
 # --frozen-lockfile: build exactly the library versions in bun.lock (the ones that
 # were tested), and stop if bun.lock and package.json disagree (decision 72).
-RUN bun install --frozen-lockfile
+#
+# The cache folder is named explicitly (patch 427), so the mount does not depend on where the
+# image keeps bun's cache by default. It only saves time when bun.lock changed (otherwise this
+# whole layer is reused); the same cache-mount pattern is used for uv below.
+RUN --mount=type=cache,target=/bun-cache \
+    BUN_INSTALL_CACHE_DIR=/bun-cache bun install --frozen-lockfile
 
 COPY ./frontend /app/frontend
 
