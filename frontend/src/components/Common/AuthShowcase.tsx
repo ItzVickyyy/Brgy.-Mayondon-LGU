@@ -219,11 +219,17 @@ export function AuthShowcase() {
           />
           <div className="showcase-shade" />
           {s.art ? <div className="showcase-art">{s.art}</div> : null}
-          <div className="showcase-copy">
+          <div
+            className={cn(
+              "showcase-copy",
+              s.id === "hall" && "showcase-copy-wide",
+            )}
+          >
             <h2
               className={cn(
                 "showcase-title",
                 s.id === "about" && "showcase-title-long",
+                s.id === "hall" && "showcase-title-caps",
               )}
             >
               {s.title}
@@ -233,11 +239,13 @@ export function AuthShowcase() {
         </div>
       ))}
 
-      {/* Header: seal and office name, as on the reference. */}
+      {/* Header: seal and office name, as on the reference. The seal is what the sign-in
+          animation (lib/sealReveal.ts) starts from, so keep `data-auth-seal` on it. */}
       <div className="showcase-head">
         <img
           src={SITE.logo ?? undefined}
           alt=""
+          data-auth-seal=""
           className="size-[4.5rem] rounded-full bg-white/95 object-contain p-0.5 shadow-lg"
         />
         <div className="leading-tight">

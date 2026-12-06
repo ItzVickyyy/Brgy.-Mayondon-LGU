@@ -3,6 +3,10 @@ import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 
 const authFile = "playwright/.auth/user.json"
 
+// Only signs in to save the session: skip the sign-in animation (it has its own spec,
+// login-seal-reveal.spec.ts) so the setup is not slowed down.
+setup.use({ reducedMotion: "reduce" })
+
 setup("authenticate", async ({ page }) => {
   await page.goto("/login")
   await page.getByTestId("email-input").fill(firstSuperuser)

@@ -76,6 +76,10 @@ test("Successful log out", async ({ page }) => {
   await page.waitForURL("/")
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  // The sign-in animation covers the screen for a moment; wait until it is gone before clicking.
+  await expect(page.getByTestId("seal-reveal")).toHaveCount(0, {
+    timeout: 10_000,
+  })
 
   await page.getByRole("button", { name: "User menu" }).click()
   await page.getByRole("menuitem", { name: "Logout" }).click()
@@ -95,6 +99,10 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
   await page.waitForURL("/")
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  // The sign-in animation covers the screen for a moment; wait until it is gone before clicking.
+  await expect(page.getByTestId("seal-reveal")).toHaveCount(0, {
+    timeout: 10_000,
+  })
 
   await page.getByRole("button", { name: "User menu" }).click()
   await page.getByRole("menuitem", { name: "Logout" }).click()

@@ -14,6 +14,7 @@ import {
 import { endSession } from "@/lib/endSession"
 import { clearCurrentUser, currentUserQueryOptions } from "@/lib/queryClient"
 import { clearRemembered, saveRemembered } from "@/lib/rememberLogin"
+import { holdWhileOpening, startSealReveal } from "@/lib/sealReveal"
 import { clearSignOutNotice } from "@/lib/signOutNotice"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
@@ -69,6 +70,28 @@ const useAuth = () => {
     return true
   }
 
+  // After a successful sign-in (password only, or the two-factor step): the seal flies to the middle
+  // and grows over the screen (lib/sealReveal.ts), the app opens underneath, then the cover fades.
+  // With reduced motion, a hidden seal (phone) or any drawing problem there is no animation and no
+  // delay: the app opens at once. The cover is always removed, whatever happens while it is held.
+  const enterApp = async () => {
+    const open = () => {
+      showSuccessToast(t("common.toast.signedIn"))
+      return navigate({ to: "/" })
+    }
+    const reveal = startSealReveal()
+    if (!reveal) {
+      void open()
+      return
+    }
+    try {
+      await reveal.covered
+      await holdWhileOpening(open())
+    } finally {
+      reveal.finish()
+    }
+  }
+
   // `remember` is the sign-in page's "Remember my password for today" box (decision 155). It is
   // acted on only after the server accepted the password, and never sent to the server.
   const login = async ({
@@ -101,11 +124,8 @@ const useAuth = () => {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: ({ signedIn }) => {
-      if (signedIn) {
-        showSuccessToast(t("common.toast.signedIn"))
-        navigate({ to: "/" })
-      }
+    onSuccess: async ({ signedIn }) => {
+      if (signedIn) await enterApp()
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -117,11 +137,8 @@ const useAuth = () => {
       })
       return finishSignIn(response.data)
     },
-    onSuccess: (signedIn) => {
-      if (signedIn) {
-        showSuccessToast(t("common.toast.signedIn"))
-        navigate({ to: "/" })
-      }
+    onSuccess: async (signedIn) => {
+      if (signedIn) await enterApp()
     },
   })
 
