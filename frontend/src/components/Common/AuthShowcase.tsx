@@ -220,7 +220,6 @@ export function AuthShowcase() {
           <div className="showcase-shade" />
           {s.art ? <div className="showcase-art">{s.art}</div> : null}
           <div className="showcase-copy">
-            <p className="showcase-badge">{t("login.showcase.badge")}</p>
             <h2
               className={cn(
                 "showcase-title",
@@ -230,12 +229,6 @@ export function AuthShowcase() {
               {s.title}
             </h2>
             <p className="showcase-text">{s.text}</p>
-            {s.id === "records" ? (
-              <p className="absolute top-full left-0 mt-3 text-[0.7rem] text-white/55">
-                {t("login.showcase.samplesNote")}
-              </p>
-            ) : null}
-            <AboutButton className="mt-6 bg-white text-[var(--sc-ink)] shadow-lg hover:bg-white/90" />
           </div>
         </div>
       ))}
@@ -245,76 +238,80 @@ export function AuthShowcase() {
         <img
           src={SITE.logo ?? undefined}
           alt=""
-          className="size-14 rounded-full bg-white/95 object-contain p-0.5 shadow-lg"
+          className="size-[4.5rem] rounded-full bg-white/95 object-contain p-0.5 shadow-lg"
         />
         <div className="leading-tight">
-          <p className="text-[0.65rem] tracking-wide text-white/80 uppercase">
+          <p className="text-xs tracking-wide text-white/80 uppercase">
             {t("login.showcase.agency1")}
           </p>
-          <p className="text-sm font-bold tracking-wide uppercase">
+          <p className="text-base font-bold tracking-wide uppercase">
             {t("login.showcase.agency2")}
           </p>
-          <p className="text-[0.65rem] tracking-wide text-white/80 uppercase">
+          <p className="text-xs tracking-wide text-white/80 uppercase">
             {t("login.showcase.agency3")}
           </p>
         </div>
       </div>
 
-      {/* Caption bar, small and centred: caption, slide dashes, then previous, pause, next. */}
-      <div className="showcase-bar">
-        <p aria-live="polite" className="text-xs text-white/90">
-          {current.caption}
-        </p>
-        <div className="flex items-center gap-1.5">
-          {slides.map((s, i) => (
+      {/* Bottom centre: the About button, and just under it the caption, slide dashes and buttons. */}
+      <div className="showcase-foot">
+        <AboutButton className="showcase-about-btn" />
+        {/* Caption bar, small and centred: caption, slide dashes, then previous, pause, next. */}
+        <div className="showcase-bar">
+          <p aria-live="polite" className="text-xs text-white/90">
+            {current.caption}
+          </p>
+          <div className="flex items-center gap-1.5">
+            {slides.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-label={t("login.showcase.goTo", { n: i + 1 })}
+                aria-current={i === index}
+                onClick={() => go(i)}
+                className="group flex h-6 w-6 items-center justify-center focus-visible:outline-none"
+              >
+                <span
+                  className={cn(
+                    "h-[3px] rounded-full bg-white/35 transition-all duration-300 group-hover:bg-white/60 group-focus-visible:ring-2 group-focus-visible:ring-white",
+                    i === index ? "w-7 bg-white" : "w-4",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
             <button
-              key={s.id}
               type="button"
-              aria-label={t("login.showcase.goTo", { n: i + 1 })}
-              aria-current={i === index}
-              onClick={() => go(i)}
-              className="group flex h-6 w-6 items-center justify-center focus-visible:outline-none"
+              aria-label={t("login.showcase.prev")}
+              onClick={() => go(index - 1)}
+              className="showcase-round"
             >
-              <span
-                className={cn(
-                  "h-[3px] rounded-full bg-white/35 transition-all duration-300 group-hover:bg-white/60 group-focus-visible:ring-2 group-focus-visible:ring-white",
-                  i === index ? "w-7 bg-white" : "w-4",
-                )}
-              />
+              <ChevronLeft aria-hidden="true" className="size-4" />
             </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-label={t("login.showcase.prev")}
-            onClick={() => go(index - 1)}
-            className="showcase-round"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label={t(
-              paused ? "login.showcase.play" : "login.showcase.pause",
-            )}
-            onClick={() => setPaused((p) => !p)}
-            className="showcase-round"
-          >
-            {paused ? (
-              <Play aria-hidden="true" className="size-3.5" />
-            ) : (
-              <Pause aria-hidden="true" className="size-3.5" />
-            )}
-          </button>
-          <button
-            type="button"
-            aria-label={t("login.showcase.next")}
-            onClick={() => go(index + 1)}
-            className="showcase-round"
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </button>
+            <button
+              type="button"
+              aria-label={t(
+                paused ? "login.showcase.play" : "login.showcase.pause",
+              )}
+              onClick={() => setPaused((p) => !p)}
+              className="showcase-round"
+            >
+              {paused ? (
+                <Play aria-hidden="true" className="size-3.5" />
+              ) : (
+                <Pause aria-hidden="true" className="size-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label={t("login.showcase.next")}
+              onClick={() => go(index + 1)}
+              className="showcase-round"
+            >
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </button>
+          </div>
         </div>
       </div>
     </aside>

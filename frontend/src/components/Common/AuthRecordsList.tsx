@@ -202,6 +202,7 @@ export function AuthRecordsList() {
           }),
         )}
       </ul>
+      <p className="showcase-records-note">{t("login.showcase.samplesNote")}</p>
     </section>
   )
 }
