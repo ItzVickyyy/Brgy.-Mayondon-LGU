@@ -42,8 +42,10 @@ export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
           <FullscreenButton />
         </div>
 
-        <main className="relative flex flex-1 items-center justify-center px-5 pb-8 pt-20 sm:px-10 lg:pt-10">
-          <div className="page-enter w-full max-w-md">
+        <main
+          className={`relative flex flex-1 items-center justify-center px-5 pb-8 pt-20 sm:px-10 lg:pt-10 ${plain ? "min-h-[60rem] lg:min-h-[48rem]" : ""}`}
+        >
+          <div className="page-enter relative w-full max-w-md">
             {/* Compact brand header for small screens, where the panel is hidden */}
             <div
               className="auth-rise mb-6 flex items-center gap-3 lg:hidden"
@@ -63,16 +65,21 @@ export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
             {plain ? (
               <>
                 {children}
-                {/* Under the sign-in form: a divider, who may sign in, and who built the system. */}
+                {/* Under the sign-in form but outside the centring (absolute), so the form keeps its
+                    place. <main> has a minimum height (above) so these fit before the footer. */}
                 <div
-                  className="auth-rise mt-8 flex flex-col items-center gap-3 border-t pt-6 text-center"
+                  className="auth-rise absolute inset-x-0 top-full mt-8 flex flex-col items-center gap-4"
                   style={delay(300)}
                   data-testid="auth-notes"
                 >
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <div className="h-px w-full bg-border" />
+                  <p className="text-center text-xs leading-relaxed text-muted-foreground">
                     {t("login.accessNote")}
                   </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground/80">
+                  <p
+                    data-testid="auth-credit"
+                    className="w-full rounded-xl border bg-card px-4 py-3 text-center text-[11px] leading-relaxed text-muted-foreground shadow-sm"
+                  >
                     {t("login.developedBy")}
                   </p>
                 </div>
