@@ -48,3 +48,17 @@ test("the four feature cards are the same height", async ({ page }) => {
   expect(heights).toHaveLength(4)
   expect(new Set(heights).size).toBe(1)
 })
+
+test("the Documents slide offers all seven documents, the Assistance Certification included", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route("**/api/**", (route) =>
+    route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
+  )
+  await page.goto("/login")
+  await page.getByRole("button", { name: /go to slide 3/i }).click()
+  await expect(page.locator("[data-testid^='showcase-doc-']")).toHaveCount(7)
+  await expect(page.getByTestId("showcase-doc-assistance")).toBeAttached()
+  await expect(page.locator(".showcase-doc-hint")).toContainText("1 / 7")
+})

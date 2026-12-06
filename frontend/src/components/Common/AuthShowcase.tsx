@@ -27,6 +27,7 @@ const FORMS = "/assets/print-forms"
 const DOCS = [
   { id: "clearance", src: `${FORMS}/clearance-0.png` },
   { id: "indigency", src: `${FORMS}/indigency-0.png` },
+  { id: "assistance", src: `${FORMS}/assistance-1.png` },
   { id: "residency", src: `${FORMS}/residency-0.png` },
   { id: "utility", src: `${FORMS}/utility-0.png` },
   { id: "franchise", src: `${FORMS}/franchise-0.png` },
@@ -42,6 +43,7 @@ function DocStack() {
   const names = {
     clearance: t("login.showcase.docs.clearance"),
     indigency: t("login.showcase.docs.indigency"),
+    assistance: t("login.showcase.docs.assistance"),
     residency: t("login.showcase.docs.residency"),
     utility: t("login.showcase.docs.utility"),
     franchise: t("login.showcase.docs.franchise"),

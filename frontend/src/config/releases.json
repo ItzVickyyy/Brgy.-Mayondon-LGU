@@ -3,6 +3,12 @@
     {
       "kind": "improved",
       "area": "screens",
+      "text": "The sign-in page now shows all seven documents in its Documents slide, including the Assistance Certification.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
       "text": "The About this system window on the sign-in page is wider and has no top or bottom bar: only the X in the corner closes it.",
       "audience": "all"
     },

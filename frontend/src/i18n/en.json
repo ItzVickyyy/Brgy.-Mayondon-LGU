@@ -319,7 +319,7 @@
         },
         "documents": {
           "title": "Barangay documents, ready to print.",
-          "text": "Clearance, indigency, residency, utility, franchise and First-Time Jobseeker documents, all on the official paper.",
+          "text": "Clearance, indigency, assistance, residency, utility, franchise and First-Time Jobseeker documents, all on the official paper.",
           "caption": "Barangay documents and certificates"
         },
         "records": {
@@ -331,6 +331,7 @@
       "docs": {
         "clearance": "Barangay Clearance",
         "indigency": "Certificate of Indigency",
+        "assistance": "Assistance Certification",
         "residency": "Certification of Residency",
         "utility": "Electrical and Water Connection",
         "franchise": "Barangay Franchise Clearance",

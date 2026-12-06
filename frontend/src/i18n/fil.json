@@ -319,7 +319,7 @@
         },
         "documents": {
           "title": "Mga dokumento ng barangay, handa nang i-print.",
-          "text": "Clearance, indigency, residency, utility, franchise at First-Time Jobseeker, lahat sa opisyal na papel.",
+          "text": "Clearance, indigency, tulong, residency, utility, franchise at First-Time Jobseeker, lahat sa opisyal na papel.",
           "caption": "Mga dokumento at sertipikasyon ng barangay"
         },
         "records": {
@@ -331,6 +331,7 @@
       "docs": {
         "clearance": "Barangay Clearance",
         "indigency": "Katibayan ng Indigency",
+        "assistance": "Sertipikasyon para sa Tulong",
         "residency": "Sertipikasyon ng Residency",
         "utility": "Koneksyon ng Kuryente at Tubig",
         "franchise": "Barangay Franchise Clearance",
