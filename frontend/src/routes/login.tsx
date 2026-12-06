@@ -35,6 +35,8 @@ import { readSignOutNotice, SIGN_OUT_TOAST_ID } from "@/lib/signOutNotice"
 
 type FormData = { username: string; password: string }
 
+const LOGIN_ERROR_TOAST_ID = "login-error"
+
 /** Staggers the entrance of each block (see auth-layout.css). */
 const delay = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as CSSProperties
 
@@ -42,7 +44,7 @@ const iconClass =
   "pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-hover:text-foreground group-focus-within:text-brand"
 
 /**
- * The sentence shown above the form when signing in failed. It reads what the server really
+ * The sentence shown in the toast when signing in failed. It reads what the server really
  * answered (an Axios error: `response.status` and `response.data.detail`); the plain English
  * detail is never shown as it is.
  */
@@ -113,9 +115,6 @@ function Login() {
       }) satisfies z.ZodType<AccessToken>,
     [t],
   )
-  const loginErrorMessage = loginMutation.error
-    ? getLoginErrorMessage(loginMutation.error, t)
-    : null
   const passwordChangedNotice =
     new URLSearchParams(window.location.search).get("passwordChanged") === "1"
   // Why the person was signed out (idle, or the same account elsewhere): a toast that stays until
@@ -162,6 +161,13 @@ function Login() {
       { ...data, remember },
       {
         onSuccess: (result) => setMfaToken(result.mfaToken),
+        // A toast, so the form does not move. The same id replaces the last one when the person
+        // tries again, so failed attempts do not pile up.
+        onError: (error) =>
+          toast.error(getLoginErrorMessage(error, t), {
+            id: LOGIN_ERROR_TOAST_ID,
+            duration: 6000,
+          }),
       },
     )
   }
@@ -214,15 +220,6 @@ function Login() {
               className="animate-in fade-in-0 rounded-md border border-brand/20 bg-brand/10 px-3 py-2 text-sm text-foreground duration-200"
             >
               {t("login.passwordChanged")}
-            </p>
-          ) : null}
-
-          {loginErrorMessage ? (
-            <p
-              role="alert"
-              className="animate-in fade-in-0 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive duration-200"
-            >
-              {loginErrorMessage}
             </p>
           ) : null}
 

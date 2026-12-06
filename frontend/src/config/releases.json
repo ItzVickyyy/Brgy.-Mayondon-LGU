@@ -3,7 +3,7 @@
     {
       "kind": "fixed",
       "area": "accounts",
-      "text": "On the sign-in page a wrong password now says the email address or password is incorrect, instead of a general message, and a turned-off account, too many wrong attempts, and an office computer that cannot be reached each get their own clear sentence in English and Filipino. The extra pop-up in English is gone.",
+      "text": "When signing in fails, a pop-up now says why in plain words: the email address or password is incorrect, the account is turned off, there were too many wrong attempts, or the office computer cannot be reached. Before, every failure gave the same general message, partly in English only.",
       "audience": "all"
     },
     {

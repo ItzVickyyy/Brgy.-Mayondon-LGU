@@ -127,7 +127,7 @@ const useAuth = () => {
     onSuccess: async ({ signedIn }) => {
       if (signedIn) await enterApp()
     },
-    // No toast here: the sign-in page shows its own sentence above the form.
+    // No toast here: the sign-in page shows its own (translated) one, see routes/login.tsx.
   })
 
   const verifyMfaMutation = useMutation({

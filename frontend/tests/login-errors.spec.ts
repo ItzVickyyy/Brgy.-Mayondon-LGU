@@ -1,5 +1,5 @@
-// Sign-in page: each way signing in can fail shows its own plain sentence above the form, and no
-// second toast with the server's raw English. The API is mocked, so run with --no-deps.
+// Sign-in page: each way signing in can fail shows its own plain sentence in ONE toast (not in
+// the form, so the form does not move), never the server's raw English. The API is mocked, so run with --no-deps.
 import { expect, type Route, test } from "@playwright/test"
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -50,7 +50,7 @@ const CASES: [string, (route: Route) => Promise<void>, string][] = [
 ]
 
 for (const [name, answer, sentence] of CASES) {
-  test(`${name}: one clear sentence above the form and no extra toast`, async ({
+  test(`${name}: one clear sentence in a single toast and the form stays put`, async ({
     page,
   }) => {
     await page.route("**/api/**", (route) =>
@@ -61,10 +61,15 @@ for (const [name, answer, sentence] of CASES) {
     await page.goto("/login")
     await page.getByTestId("email-input").fill("admin@example.com")
     await page.getByTestId("password-input").fill("not-the-password-1")
+    await page.waitForTimeout(1500) // the page's entrance animation
+    const before = await page.getByTestId("email-input").boundingBox()
     await page.getByRole("button", { name: "Sign in" }).click()
-    await expect(
-      page.getByRole("alert").filter({ hasText: sentence }),
-    ).toBeVisible()
-    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
+    const toast = page.locator("[data-sonner-toast]")
+    await expect(toast).toHaveCount(1)
+    await expect(toast).toContainText(sentence)
+    await expect(page.getByRole("alert")).toHaveCount(0)
+    expect((await page.getByTestId("email-input").boundingBox())?.y).toBe(
+      before?.y,
+    )
   })
 }
