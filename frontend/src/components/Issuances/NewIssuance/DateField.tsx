@@ -657,17 +657,19 @@ export function DateField({
           </div>
         ) : null}
       </div>
-      {/* Always in the page with room for two lines (the date hint wraps in a narrow column), so the boxes below do not move when a message comes and goes. */}
-      <FieldError
-        id={rejected ? hintId : messageId}
-        className={reserveMessage ? "min-h-8" : "min-h-0"}
-      >
-        {rejected === "unreadable"
-          ? t("issuances.new.date.unreadable")
-          : rejected === "outOfRange"
-            ? t("issuances.new.date.outOfRange")
-            : message}
-      </FieldError>
+      {/* Room for two lines is kept only where `reserveMessage` is on (the default). With it off, the line exists only while a typed date is rejected or a message is given, so no empty line sits under the box. */}
+      {reserveMessage || rejected || message ? (
+        <FieldError
+          id={rejected ? hintId : messageId}
+          className={reserveMessage ? "min-h-8" : "min-h-0"}
+        >
+          {rejected === "unreadable"
+            ? t("issuances.new.date.unreadable")
+            : rejected === "outOfRange"
+              ? t("issuances.new.date.outOfRange")
+              : message}
+        </FieldError>
+      ) : null}
     </>
   )
 }

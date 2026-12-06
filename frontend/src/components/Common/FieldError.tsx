@@ -31,3 +31,32 @@ export function FieldError({
     </span>
   )
 }
+
+/**
+ * The label line of a form field with the message at its right end ("Fill
+ * this in" at the top right of the box). The line has a fixed height, so
+ * nothing below it moves when the message comes and goes, and no empty line
+ * is kept under the box. Put the label (or label text) as the child and a
+ * `<FieldError className="min-h-0 text-right">` as `error`.
+ */
+export function FieldLabelRow({
+  children,
+  error,
+  className,
+}: {
+  children: ReactNode
+  error?: ReactNode
+  className?: string
+}) {
+  return (
+    <span
+      className={cn(
+        "flex min-h-5 flex-wrap items-baseline justify-between gap-x-2",
+        className,
+      )}
+    >
+      <span className="min-w-0">{children}</span>
+      {error}
+    </span>
+  )
+}
