@@ -2,6 +2,12 @@
   "unreleased": [
     {
       "kind": "improved",
+      "area": "screens",
+      "text": "The sign-in page now has a photo slideshow of Barangay Mayondon Hall on the left, with sample forms and resident records.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
       "area": "updates",
       "text": "The Update window is clearer: it shows the current and the new version, explains what will happen, and shows how long the update has been running.",
       "audience": "all"

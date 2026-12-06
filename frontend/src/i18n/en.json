@@ -291,7 +291,42 @@
     "passwordRequired": "Password is required",
     "passwordTooShort": "Password must be at least 8 characters",
     "errorIncorrect": "The email address or password is incorrect. Please check your credentials and try again.",
-    "errorGeneric": "We could not sign you in. Please try again or contact the System Administrator if the problem continues."
+    "errorGeneric": "We could not sign you in. Please try again or contact the System Administrator if the problem continues.",
+    "showcase": {
+      "region": "Barangay Mayondon highlights",
+      "agency1": "Republic of the Philippines",
+      "agency2": "Barangay Mayondon",
+      "agency3": "Los Baños, Laguna",
+      "badge": "Office of the Punong Barangay",
+      "prev": "Previous slide",
+      "next": "Next slide",
+      "pause": "Pause slideshow",
+      "play": "Play slideshow",
+      "goTo": "Go to slide {{n}}",
+      "samplesNote": "Sample records for illustration only",
+      "slides": {
+        "hall": {
+          "title": "Serbisyong mabilis, maayos at maaasahan.",
+          "text": "Every barangay record and document in one secure place.",
+          "caption": "Barangay Mayondon Hall, Los Baños, Laguna"
+        },
+        "clearance": {
+          "title": "Barangay Clearance, ready to print.",
+          "text": "Issue clearances on the official form with the details already filled in.",
+          "caption": "Barangay Clearance and Certificate of Indigency"
+        },
+        "records": {
+          "title": "Know your community.",
+          "text": "Keep resident records complete, searchable and up to date.",
+          "caption": "Resident records (sample data)"
+        },
+        "certs": {
+          "title": "Every certificate in one place.",
+          "text": "Residency, utility, franchise and assistance certifications, all tracked.",
+          "caption": "Residency, Utility and Franchise forms"
+        }
+      }
+    }
   },
   "footer": {
     "ariaLabel": "Footer",

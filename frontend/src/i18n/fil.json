@@ -291,7 +291,42 @@
     "passwordRequired": "Kailangan ang password",
     "passwordTooShort": "Ang password ay dapat may hindi bababa sa 8 character",
     "errorIncorrect": "Mali ang email address o password. Pakisuri ang iyong mga detalye at subukan muli.",
-    "errorGeneric": "Hindi ka namin nai-sign in. Pakisubukan muli o makipag-ugnayan sa System Administrator kung magpapatuloy ang problema."
+    "errorGeneric": "Hindi ka namin nai-sign in. Pakisubukan muli o makipag-ugnayan sa System Administrator kung magpapatuloy ang problema.",
+    "showcase": {
+      "region": "Mga tampok ng Barangay Mayondon",
+      "agency1": "Republika ng Pilipinas",
+      "agency2": "Barangay Mayondon",
+      "agency3": "Los Baños, Laguna",
+      "badge": "Tanggapan ng Punong Barangay",
+      "prev": "Nakaraang slide",
+      "next": "Susunod na slide",
+      "pause": "Ihinto ang slideshow",
+      "play": "Ituloy ang slideshow",
+      "goTo": "Pumunta sa slide {{n}}",
+      "samplesNote": "Halimbawang talaan lamang bilang paglalarawan",
+      "slides": {
+        "hall": {
+          "title": "Serbisyong mabilis, maayos at maaasahan.",
+          "text": "Lahat ng talaan at dokumento ng barangay, nasa isang ligtas na lugar.",
+          "caption": "Bulwagan ng Barangay Mayondon, Los Baños, Laguna"
+        },
+        "clearance": {
+          "title": "Barangay Clearance, handa nang i-print.",
+          "text": "Mag-isyu ng clearance sa opisyal na porma na may nakalagay nang detalye.",
+          "caption": "Barangay Clearance at Katibayan ng Indigency"
+        },
+        "records": {
+          "title": "Kilalanin ang inyong komunidad.",
+          "text": "Panatilihing kumpleto, madaling hanapin at napapanahon ang talaan ng mga residente.",
+          "caption": "Talaan ng mga residente (halimbawang datos)"
+        },
+        "certs": {
+          "title": "Lahat ng sertipikasyon, nasa isang lugar.",
+          "text": "Residency, utility, franchise at tulong-pinansyal, lahat ay nasusubaybayan.",
+          "caption": "Mga porma ng Residency, Utility at Franchise"
+        }
+      }
+    }
   },
   "footer": {
     "ariaLabel": "Footer",

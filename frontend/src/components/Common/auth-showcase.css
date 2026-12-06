@@ -1,0 +1,296 @@
+/* Left panel of the sign-in pages: photo slideshow with sample forms and records.
+   The global reduced-motion rule in index.css already shortens these animations. */
+
+.showcase {
+  min-height: 100svh;
+  container-type: inline-size;
+}
+
+.showcase-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 900ms ease,
+    visibility 0s linear 900ms;
+}
+
+.showcase-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.showcase-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+.is-active .showcase-photo {
+  animation: showcase-zoom 14s ease-out forwards;
+}
+
+.showcase-photo-dim {
+  filter: blur(6px) saturate(0.8);
+  transform: scale(1.08);
+}
+
+.is-active .showcase-photo-dim {
+  animation: none;
+}
+
+@keyframes showcase-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+/* Navy wash: darker on the left where the words sit, and at the bottom. */
+.showcase-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      oklch(0.2 0.06 258 / 0.92) 0%,
+      oklch(0.22 0.07 258 / 0.62) 55%,
+      oklch(0.24 0.07 258 / 0.38) 100%
+    ),
+    linear-gradient(0deg, oklch(0.18 0.05 258 / 0.85) 0%, transparent 38%);
+}
+
+.showcase-head {
+  position: absolute;
+  top: 3.5rem;
+  left: 4rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.showcase-copy {
+  position: absolute;
+  left: 4rem;
+  right: 4rem;
+  top: 50%;
+  z-index: 2;
+  max-width: 30rem;
+  transform: translateY(-46%);
+}
+
+.showcase-art ~ .showcase-copy {
+  right: auto;
+  max-width: min(21rem, 42%);
+}
+
+.showcase-badge {
+  display: inline-block;
+  margin-bottom: 1.1rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid oklch(1 0 0 / 0.35);
+  border-radius: 0.4rem;
+  background: oklch(1 0 0 / 0.1);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+.showcase-title {
+  font-family: "Merriweather", Georgia, "Times New Roman", serif;
+  font-size: clamp(2rem, 3.4cqw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.showcase-text {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: oklch(1 0 0 / 0.88);
+}
+
+.is-active .showcase-badge,
+.is-active .showcase-title,
+.is-active .showcase-text,
+.is-active .showcase-copy button {
+  animation: auth-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.is-active .showcase-title {
+  animation-delay: 80ms;
+}
+.is-active .showcase-text {
+  animation-delay: 160ms;
+}
+.is-active .showcase-copy button {
+  animation-delay: 240ms;
+}
+
+/* Caption bar */
+.showcase-bar {
+  position: absolute;
+  left: 4rem;
+  right: 4rem;
+  bottom: 2.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border: 1px solid oklch(1 0 0 / 0.18);
+  border-radius: 0.9rem;
+  background: oklch(0.2 0.06 258 / 0.78);
+  backdrop-filter: blur(10px);
+}
+
+.showcase-round {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid oklch(1 0 0 / 0.25);
+  border-radius: 9999px;
+  background: oklch(1 0 0 / 0.06);
+  transition: background-color 150ms;
+}
+.showcase-round:hover {
+  background: oklch(1 0 0 / 0.18);
+}
+.showcase-round:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* Blue and red strip along the bottom edge. */
+.showcase-strip {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    oklch(0.45 0.16 255) 0 50%,
+    oklch(0.55 0.22 27) 50% 100%
+  );
+}
+
+/* Form mockups */
+.showcase-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.showcase-doc {
+  position: absolute;
+  aspect-ratio: 1700 / 2200;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 4px;
+  background: white;
+  box-shadow: 0 24px 60px oklch(0.1 0.04 258 / 0.6);
+}
+
+.showcase-doc img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.showcase-field {
+  position: absolute;
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: 2.1cqw;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: oklch(0.28 0.1 262);
+}
+
+.showcase-doc-back {
+  right: -3%;
+  top: 12%;
+  width: 36%;
+  transform: rotate(7deg);
+  opacity: 0.9;
+}
+.showcase-doc-front {
+  right: 9%;
+  top: 20%;
+  width: 40%;
+  transform: rotate(-4deg);
+}
+
+.is-active .showcase-doc-back,
+.is-active .showcase-doc-front,
+.is-active .showcase-fan {
+  top: 22%;
+  width: 27%;
+}
+.showcase-fan-1 {
+  right: 24%;
+  top: 19%;
+  transform: rotate(-8deg);
+  opacity: 0.88;
+}
+.showcase-fan-2 {
+  right: 9%;
+  top: 26%;
+  transform: rotate(1deg);
+}
+.showcase-fan-3 {
+  right: -4%;
+  top: 20%;
+  transform: rotate(8deg);
+}
+
+/* Resident cards */
+.showcase-records {
+  position: absolute;
+  right: 3.5rem;
+  top: 17%;
+  display: grid;
+  width: min(20rem, 42%);
+  gap: 0.65rem;
+}
+
+.showcase-record {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid oklch(1 0 0 / 0.2);
+  border-radius: 0.8rem;
+  background: oklch(0.28 0.07 258 / 0.7);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px oklch(0.1 0.04 258 / 0.35);
+}
+
+.is-active .showcase-record {
+  animation: auth-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i) * 90ms + 200ms);
+}
+
+/* Short screens: tuck the copy up so the caption bar never covers it. */
+@media (max-height: 700px) {
+  .showcase-copy {
+    top: 46%;
+  }
+  .showcase-head {
+    top: 2rem;
+  }
+}
