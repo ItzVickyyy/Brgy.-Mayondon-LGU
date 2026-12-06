@@ -286,6 +286,8 @@
     "about": "About this system",
     "rememberToday": "Remember password",
     "forgotPassword": "Forgot password?",
+    "accessNote": "Authorized Barangay Mayondon personnel only. Need access? Contact the Barangay Mayondon office.",
+    "developedBy": "Developed by Project KOMUNITECH, an extension service of the Laguna State Polytechnic University – Los Baños Campus, College of Arts and Sciences, in partnership with Barangay Mayondon, Los Baños, Laguna.",
     "submit": "Sign in",
     "invalidEmail": "Invalid email address",
     "passwordRequired": "Password is required",

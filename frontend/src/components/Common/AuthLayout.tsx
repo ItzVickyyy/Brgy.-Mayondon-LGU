@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react"
+import { useTranslation } from "react-i18next"
 
 import { AboutButton } from "@/components/Common/AboutButton"
 import { AppBackdrop } from "@/components/Common/AppBackdrop"
@@ -21,6 +22,7 @@ const BRAND_NAME = "Barangay Mayondon"
 const delay = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as CSSProperties
 
 export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
+  const { t } = useTranslation()
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-[5fr_4fr]">
       {/* Left panel: photo slideshow with sample forms and records (desktop only). */}
@@ -59,7 +61,22 @@ export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
             </div>
 
             {plain ? (
-              children
+              <>
+                {children}
+                {/* Under the sign-in form: a divider, who may sign in, and who built the system. */}
+                <div
+                  className="auth-rise mt-8 flex flex-col items-center gap-3 border-t pt-6 text-center"
+                  style={delay(300)}
+                  data-testid="auth-notes"
+                >
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t("login.accessNote")}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground/80">
+                    {t("login.developedBy")}
+                  </p>
+                </div>
+              </>
             ) : (
               <div className="rounded-2xl border bg-card p-7 shadow-xl shadow-primary/5 transition-shadow duration-300 hover:shadow-2xl hover:shadow-primary/15 sm:p-9">
                 {children}

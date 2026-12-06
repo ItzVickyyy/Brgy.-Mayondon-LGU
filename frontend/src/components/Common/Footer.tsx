@@ -83,7 +83,7 @@ export function Footer({ variant = "default" }: FooterProps) {
           </button>
         </nav>
         <p className="text-xs text-muted-foreground/80">
-          © {currentYear} {SITE.fullName}, {SITE.location}
+          © {currentYear} {SITE.brandName}, {SITE.location}
         </p>
         {dialogs}
       </footer>

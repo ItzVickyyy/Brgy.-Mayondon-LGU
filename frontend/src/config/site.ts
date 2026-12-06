@@ -7,6 +7,8 @@ import i18n from "@/i18n"
 export const SITE = {
   /** Short name shown in the sidebar and browser tab */
   shortName: "Brgy. Mayondon",
+  /** Name without "LGU", used in the sign-in footer copyright line */
+  brandName: "Barangay Mayondon",
   /** Full official name, used in headings and footers */
   fullName: "Barangay Mayondon LGU",
   /** Location line */
