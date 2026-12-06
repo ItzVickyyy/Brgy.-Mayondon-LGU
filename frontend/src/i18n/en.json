@@ -310,9 +310,14 @@
           "text": "Every barangay record and document in one secure place.",
           "caption": "Barangay Mayondon Hall, Los Baños, Laguna"
         },
+        "about": {
+          "title": "Barangay Mayondon Issuance and Records Management System (BMIRMS)",
+          "text": "Resident records, certificates and Barangay IDs in one system, kept on the office's own computer.",
+          "caption": "About the system"
+        },
         "documents": {
           "title": "Barangay forms, ready to print.",
-          "text": "Clearance, indigency, residency, utility and franchise forms, all on the official paper.",
+          "text": "Clearance, indigency, residency, utility, franchise and First-Time Jobseeker forms, all on the official paper.",
           "caption": "Barangay forms and certificates"
         },
         "records": {
@@ -326,11 +331,33 @@
         "indigency": "Certificate of Indigency",
         "residency": "Certification of Residency",
         "utility": "Electrical and Water Connection",
-        "franchise": "Barangay Franchise Clearance"
+        "franchise": "Barangay Franchise Clearance",
+        "jobseeker": "First-Time Jobseeker"
       },
       "nextDoc": "Show the next form (now showing {{name}})",
       "showDoc": "Show {{name}}",
-      "clickHint": "Click a form to see the next one"
+      "clickHint": "Click a form to see the next one",
+      "about": {
+        "records": {
+          "title": "Resident records",
+          "text": "Complete, searchable and up to date."
+        },
+        "issuance": {
+          "title": "Document issuance",
+          "text": "Certificates and clearances, printed on the official forms."
+        },
+        "ids": {
+          "title": "Barangay IDs",
+          "text": "Issue, renew and replace cards with a history."
+        },
+        "office": {
+          "title": "Kept in the office",
+          "text": "Runs on the barangay's own computer, with backups."
+        }
+      },
+      "records": {
+        "back": "Back to the list"
+      }
     }
   },
   "footer": {

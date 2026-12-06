@@ -310,9 +310,14 @@
           "text": "Lahat ng talaan at dokumento ng barangay, nasa isang ligtas na lugar.",
           "caption": "Bulwagan ng Barangay Mayondon, Los Baños, Laguna"
         },
+        "about": {
+          "title": "Barangay Mayondon Issuance and Records Management System (BMIRMS)",
+          "text": "Talaan ng residente, mga sertipiko at Barangay ID sa isang sistema, nasa sariling computer ng tanggapan.",
+          "caption": "Tungkol sa sistema"
+        },
         "documents": {
           "title": "Mga porma ng barangay, handa nang i-print.",
-          "text": "Clearance, indigency, residency, utility at franchise, lahat sa opisyal na papel.",
+          "text": "Clearance, indigency, residency, utility, franchise at First-Time Jobseeker, lahat sa opisyal na papel.",
           "caption": "Mga porma at sertipikasyon ng barangay"
         },
         "records": {
@@ -326,11 +331,33 @@
         "indigency": "Katibayan ng Indigency",
         "residency": "Sertipikasyon ng Residency",
         "utility": "Koneksyon ng Kuryente at Tubig",
-        "franchise": "Barangay Franchise Clearance"
+        "franchise": "Barangay Franchise Clearance",
+        "jobseeker": "First-Time Jobseeker"
       },
       "nextDoc": "Ipakita ang susunod na porma (ngayon: {{name}})",
       "showDoc": "Ipakita ang {{name}}",
-      "clickHint": "I-click ang porma para makita ang susunod"
+      "clickHint": "I-click ang porma para makita ang susunod",
+      "about": {
+        "records": {
+          "title": "Talaan ng residente",
+          "text": "Kumpleto, madaling hanapin at napapanahon."
+        },
+        "issuance": {
+          "title": "Pag-isyu ng dokumento",
+          "text": "Mga sertipiko at clearance, ini-print sa opisyal na porma."
+        },
+        "ids": {
+          "title": "Barangay ID",
+          "text": "Mag-isyu, magpanibago at magpalit ng card, may kasaysayan."
+        },
+        "office": {
+          "title": "Nasa tanggapan",
+          "text": "Tumatakbo sa sariling computer ng barangay, may backup."
+        }
+      },
+      "records": {
+        "back": "Bumalik sa listahan"
+      }
     }
   },
   "footer": {

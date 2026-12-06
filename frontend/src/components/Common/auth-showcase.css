@@ -1,9 +1,20 @@
 /* Left panel of the sign-in pages: photo slideshow with sample forms and records.
    The global reduced-motion rule in index.css already shortens these animations. */
 
+/* Every colour on the left panel is built from the app's own accent (the hue and chroma that
+   the Sign in button, links and the right-hand glow use), so choosing another accent in
+   Preferences changes this panel too. Navy has no hue rule and falls back to 258. */
 .showcase {
+  --sc-h: var(--accent-hue, 258);
+  --sc-c: var(--accent-chroma, 1);
+  --sc-deep: oklch(0.15 calc(0.05 * var(--sc-c)) var(--sc-h));
+  --sc-base: oklch(0.2 calc(0.07 * var(--sc-c)) var(--sc-h));
+  --sc-mid: oklch(0.3 calc(0.1 * var(--sc-c)) var(--sc-h));
+  --sc-ink: oklch(0.27 calc(0.08 * var(--sc-c)) var(--sc-h));
+  --sc-copy: min(25rem, 44cqw);
   min-height: 100svh;
   container-type: inline-size;
+  background: var(--sc-base);
 }
 
 .showcase-slide {
@@ -53,18 +64,28 @@
   }
 }
 
-/* Navy wash: darker on the left where the words sit, and at the bottom. */
+/* Accent wash: darkest on the left where the words sit and at the bottom, with a soft glow of
+   the accent at the top right, like the glow behind the form. */
 .showcase-shade {
   position: absolute;
   inset: 0;
   background:
+    radial-gradient(
+      60% 55% at 92% 8%,
+      oklch(0.52 calc(0.15 * var(--sc-c)) var(--sc-h) / 0.38),
+      transparent 70%
+    ),
     linear-gradient(
       90deg,
-      oklch(0.2 0.06 258 / 0.92) 0%,
-      oklch(0.22 0.07 258 / 0.62) 55%,
-      oklch(0.24 0.07 258 / 0.38) 100%
+      oklch(0.17 calc(0.06 * var(--sc-c)) var(--sc-h) / 0.93) 0%,
+      oklch(0.24 calc(0.09 * var(--sc-c)) var(--sc-h) / 0.66) 55%,
+      oklch(0.3 calc(0.11 * var(--sc-c)) var(--sc-h) / 0.42) 100%
     ),
-    linear-gradient(0deg, oklch(0.18 0.05 258 / 0.85) 0%, transparent 38%);
+    linear-gradient(
+      0deg,
+      oklch(0.14 calc(0.05 * var(--sc-c)) var(--sc-h) / 0.88) 0%,
+      transparent 38%
+    );
 }
 
 .showcase-head {
@@ -82,7 +103,7 @@
   left: 4rem;
   top: 36%;
   z-index: 2;
-  width: min(25rem, 44%);
+  width: var(--sc-copy);
 }
 
 .showcase-badge {
@@ -99,12 +120,22 @@
   backdrop-filter: blur(6px);
 }
 
+.showcase {
+  --sc-title: clamp(1.9rem, 3.2cqw, 3rem);
+}
+
 .showcase-title {
-  font-size: clamp(1.9rem, 3.2cqw, 3rem);
+  font-size: var(--sc-title);
   font-weight: 800;
   line-height: 1.12;
-  min-height: 2.24em; /* two lines on every slide, so nothing below it moves */
+  min-height: calc(2.24 * var(--sc-title)); /* two lines on every slide, so nothing below it moves */
   text-wrap: balance;
+}
+
+/* The full system name is long: smaller type, still inside the same two-line box. */
+.showcase-title-long {
+  font-size: calc(var(--sc-title) * 0.66);
+  line-height: 1.2;
 }
 
 .showcase-text {
@@ -151,7 +182,7 @@
   padding: 0.65rem 0.75rem 0.65rem 1rem;
   border: 1px solid oklch(1 0 0 / 0.18);
   border-radius: 0.9rem;
-  background: oklch(0.2 0.06 258 / 0.78);
+  background: oklch(0.18 calc(0.06 * var(--sc-c)) var(--sc-h) / 0.8);
   backdrop-filter: blur(10px);
 }
 
@@ -184,9 +215,9 @@
 
 .showcase-stack {
   position: absolute;
-  right: 12%;
+  right: 7%;
   top: 17%;
-  width: 36%;
+  width: 32%;
   aspect-ratio: 1700 / 2200;
 }
 
@@ -201,7 +232,7 @@
   background: white;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 24px 60px oklch(0.1 0.04 258 / 0.6);
+  box-shadow: 0 24px 60px oklch(0.1 calc(0.05 * var(--sc-c)) var(--sc-h) / 0.6);
   transform-origin: 20% 90%;
   transform: translate(calc(var(--d) * 17%), calc(var(--d) * -2.5%))
     rotate(calc(var(--d) * 3.5deg - 3deg)) scale(calc(1 - var(--d) * 0.05));
@@ -217,11 +248,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top;
   pointer-events: none;
 }
 
 .showcase-doc:hover {
-  box-shadow: 0 28px 70px oklch(0.1 0.04 258 / 0.75);
+  box-shadow: 0 28px 70px oklch(0.1 calc(0.05 * var(--sc-c)) var(--sc-h) / 0.75);
 }
 .showcase-doc:focus-visible {
   outline: 3px solid white;
@@ -239,34 +271,203 @@
   pointer-events: none;
 }
 
-/* Resident cards */
-.showcase-records {
+/* About slide: what the system does, as small cards on the right. */
+.showcase-about {
   position: absolute;
-  right: 3.5rem;
+  right: 3rem;
   top: 17%;
   display: grid;
-  width: min(20rem, 42%);
-  gap: 0.65rem;
+  width: min(21rem, calc(100cqw - var(--sc-copy) - 8.5rem));
+  gap: 0.75rem;
 }
 
-.showcase-record {
+.showcase-about-card {
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.65rem 0.75rem;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
   border: 1px solid oklch(1 0 0 / 0.2);
-  border-radius: 0.8rem;
-  background: oklch(0.28 0.07 258 / 0.7);
+  border-radius: 0.9rem;
+  background: oklch(0.3 calc(0.1 * var(--sc-c)) var(--sc-h) / 0.62);
   backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px oklch(0.1 0.04 258 / 0.35);
+  box-shadow: 0 10px 30px oklch(0.1 calc(0.05 * var(--sc-c)) var(--sc-h) / 0.35);
 }
 
-.is-active .showcase-record {
+.is-active .showcase-about-card {
   animation: showcase-fade 600ms ease backwards;
   animation-delay: calc(var(--i) * 90ms + 200ms);
 }
 
+/* Records slide: a working copy of the Resident List, on made-up rows. */
+.showcase-win-wrap {
+  position: absolute;
+  top: max(15%, 8rem);
+  bottom: 8rem;
+  right: 2.5rem;
+  left: calc(4rem + var(--sc-copy) + 1.5rem);
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+}
+
+.is-active .showcase-win-wrap {
+  animation: showcase-fade 700ms ease 200ms backwards;
+}
+
+.showcase-win {
+  display: flex;
+  width: 100%;
+  max-height: 100%;
+  flex-direction: column;
+}
+
+.showcase-table {
+  min-height: 0;
+  overflow: auto;
+}
+
+.showcase-pager {
+  flex-shrink: 0;
+}
+
+/* Short table: from 30rem the address and sex columns drop out, as the real list drops
+   its optional columns. Below 30rem each row is a card, with the heading row kept as a
+   bar of sort buttons (the same rules as the real list in index.css). */
+@container rec (max-width: 44rem) {
+  .showcase-table [data-col="address"],
+  .showcase-table [data-col="sex"] {
+    display: none;
+  }
+}
+
+@container rec (max-width: 36rem) {
+  .showcase-pager > div {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+  }
+  .showcase-pager nav {
+    justify-content: space-between;
+  }
+}
+
+@container rec (max-width: 30rem) {
+  .showcase-table table,
+  .showcase-table tbody {
+    display: block;
+  }
+  .showcase-head-row {
+    display: block;
+    font-size: 0.65rem;
+  }
+  .showcase-head-row tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    padding: 0 1rem;
+  }
+  .showcase-head-row th {
+    display: none;
+  }
+  .showcase-head-row th:has(button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+  .showcase-head-row th[data-col="address"],
+  .showcase-head-row th[data-col="sex"] {
+    display: none;
+  }
+  .showcase-head-row th button:not([role="checkbox"]) {
+    margin: 0;
+    min-height: 2.75rem;
+    padding-left: 0.5rem;
+  }
+  .showcase-head-row [data-page-text] {
+    display: inline;
+    white-space: nowrap;
+  }
+  /* A compact card: tick box on the left, View on the right, three lines between. */
+  .showcase-row {
+    position: relative;
+    display: block;
+    min-height: 4.6rem;
+    padding: 0.7rem 6.25rem 0.7rem 3rem;
+  }
+  .showcase-row td {
+    display: block;
+    padding: 0;
+  }
+  .showcase-row .showcase-cell-pick {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    width: auto;
+    transform: translateY(-50%);
+  }
+  .showcase-row td[data-col="actions"] {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .showcase-pager nav button {
+    padding-inline: 0.6rem;
+  }
+  .showcase-pager nav {
+    gap: 0.25rem;
+  }
+  .showcase-pager nav button svg {
+    display: none;
+  }
+  .showcase-pager nav > span {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .showcase-pager > div {
+    padding: 0.4rem 0.75rem;
+  }
+}
+
+/* Narrow panel (a small laptop or a tablet): the About cards keep only their titles, and the
+   Records window takes the whole width, so the slide's words step aside (the caption bar
+   still names the slide). */
+@container (max-width: 44rem) {
+  .showcase-about-text {
+    display: none;
+  }
+  .showcase-about-card {
+    align-items: center;
+    padding: 0.7rem 0.8rem;
+  }
+  .showcase-slide[data-slide="records"] .showcase-copy {
+    display: none;
+  }
+  .showcase-win-wrap {
+    left: 2rem;
+    right: 2rem;
+  }
+}
+
 /* Short screens: tuck the copy up so the caption bar never covers it. */
+@media (max-height: 820px) {
+  .showcase-win-wrap {
+    top: max(13%, 8rem);
+    bottom: 7rem;
+  }
+  .showcase-win-desc {
+    display: none;
+  }
+}
+
 @media (max-height: 700px) {
   .showcase-copy {
     top: 32%;

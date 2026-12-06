@@ -1,8 +1,19 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  DatabaseBackup,
+  FileText,
+  IdCard,
+  type LucideIcon,
+  Pause,
+  Play,
+  Users,
+} from "lucide-react"
 import { type CSSProperties, useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { AboutButton } from "@/components/Common/AboutButton"
+import { AuthRecordsTable } from "@/components/Common/AuthRecordsTable"
 import { SITE } from "@/config/site"
 import { cn } from "@/lib/utils"
 import "./auth-showcase.css"
@@ -19,6 +30,7 @@ const DOCS = [
   { id: "residency", src: `${FORMS}/residency-0.png` },
   { id: "utility", src: `${FORMS}/utility-0.png` },
   { id: "franchise", src: `${FORMS}/franchise-0.png` },
+  { id: "jobseeker", src: `${FORMS}/jobseeker-0.png` },
 ] as const
 
 /** The blank pre-printed forms, stacked. Clicking any form brings the next one (or the one
@@ -33,6 +45,7 @@ function DocStack() {
     residency: t("login.showcase.docs.residency"),
     utility: t("login.showcase.docs.utility"),
     franchise: t("login.showcase.docs.franchise"),
+    jobseeker: t("login.showcase.docs.jobseeker"),
   }
   return (
     <div className="showcase-stack">
@@ -67,100 +80,54 @@ function DocStack() {
   )
 }
 
-/** A small drawn portrait (not a photo of anyone), in warm Filipino skin tones. */
-function Avatar({
-  skin,
-  hair,
-  shirt,
-}: {
-  skin: string
-  hair: string
-  shirt: string
-}) {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="size-full">
-      <rect width="64" height="64" fill="oklch(0.92 0.02 250)" />
-      <path d="M8 64c2-14 12-20 24-20s22 6 24 20z" fill={shirt} />
-      <rect x="27" y="36" width="10" height="11" rx="4" fill={skin} />
-      <ellipse cx="32" cy="27" rx="12" ry="14" fill={skin} />
-      <path
-        d="M19 26c-1-12 7-17 14-17 8 0 14 5 12 17-2-6-6-9-13-9s-11 3-13 9z"
-        fill={hair}
-      />
-    </svg>
-  )
-}
-
-const RESIDENTS = [
-  {
-    name: "Maria Cristina R. Dela Cruz",
-    meta: "34 · Purok 3",
-    tag: "Clearance",
-    skin: "oklch(0.72 0.07 60)",
-    hair: "oklch(0.2 0.01 60)",
-    shirt: "oklch(0.55 0.12 20)",
-  },
-  {
-    name: "Juan Miguel B. Villanueva",
-    meta: "58 · Purok 5",
-    tag: "Indigency",
-    skin: "oklch(0.66 0.07 55)",
-    hair: "oklch(0.25 0 0)",
-    shirt: "oklch(0.45 0.09 250)",
-  },
-  {
-    name: "Angelica Mae D. Bautista",
-    meta: "27 · Purok 2",
-    tag: "Franchise",
-    skin: "oklch(0.76 0.06 65)",
-    hair: "oklch(0.18 0.01 60)",
-    shirt: "oklch(0.6 0.1 150)",
-  },
-  {
-    name: "Roberto S. Macaraeg",
-    meta: "46 · Purok 1",
-    tag: "Utility",
-    skin: "oklch(0.62 0.07 52)",
-    hair: "oklch(0.22 0 0)",
-    shirt: "oklch(0.4 0.02 250)",
-  },
-  {
-    name: "Lorna P. Dimaculangan",
-    meta: "63 · Purok 4",
-    tag: "Residency",
-    skin: "oklch(0.7 0.06 62)",
-    hair: "oklch(0.55 0 0)",
-    shirt: "oklch(0.58 0.12 330)",
-  },
-  {
-    name: "Jose Marlon T. Magsaysay",
-    meta: "21 · Purok 6",
-    tag: "Jobseeker",
-    skin: "oklch(0.68 0.07 58)",
-    hair: "oklch(0.2 0 0)",
-    shirt: "oklch(0.5 0.1 200)",
-  },
+const ABOUT_ITEMS: {
+  id: "records" | "issuance" | "ids" | "office"
+  icon: LucideIcon
+}[] = [
+  { id: "records", icon: Users },
+  { id: "issuance", icon: FileText },
+  { id: "ids", icon: IdCard },
+  { id: "office", icon: DatabaseBackup },
 ]
 
-function RecordCards() {
+/** What the system does, in four short cards. */
+function AboutCards() {
+  const { t } = useTranslation()
+  const words = {
+    records: {
+      title: t("login.showcase.about.records.title"),
+      text: t("login.showcase.about.records.text"),
+    },
+    issuance: {
+      title: t("login.showcase.about.issuance.title"),
+      text: t("login.showcase.about.issuance.text"),
+    },
+    ids: {
+      title: t("login.showcase.about.ids.title"),
+      text: t("login.showcase.about.ids.text"),
+    },
+    office: {
+      title: t("login.showcase.about.office.title"),
+      text: t("login.showcase.about.office.text"),
+    },
+  }
   return (
-    <div aria-hidden="true" className="showcase-records">
-      {RESIDENTS.map((r, i) => (
+    <div className="showcase-about">
+      {ABOUT_ITEMS.map(({ id, icon: Icon }, i) => (
         <div
-          key={r.name}
-          className="showcase-record"
+          key={id}
+          className="showcase-about-card"
           style={{ "--i": i } as CSSProperties}
         >
-          <div className="size-11 shrink-0 overflow-hidden rounded-full ring-2 ring-white/40">
-            <Avatar skin={r.skin} hair={r.hair} shirt={r.shirt} />
-          </div>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-[0.8rem] font-semibold">{r.name}</p>
-            <p className="text-[0.7rem] text-white/65">{r.meta}</p>
-          </div>
-          <span className="ml-auto shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[0.65rem] font-medium">
-            {r.tag}
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
+            <Icon aria-hidden="true" className="size-5" />
           </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{words[id].title}</p>
+            <p className="showcase-about-text mt-0.5 text-xs leading-snug text-white/70">
+              {words[id].text}
+            </p>
+          </div>
         </div>
       ))}
     </div>
@@ -172,6 +139,7 @@ export function AuthShowcase() {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [hovering, setHovering] = useState(false)
+  const [focused, setFocused] = useState(false)
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -185,6 +153,13 @@ export function AuthShowcase() {
       art: null,
     },
     {
+      id: "about",
+      title: t("login.showcase.slides.about.title"),
+      text: t("login.showcase.slides.about.text"),
+      caption: t("login.showcase.slides.about.caption"),
+      art: <AboutCards />,
+    },
+    {
       id: "documents",
       title: t("login.showcase.slides.documents.title"),
       text: t("login.showcase.slides.documents.text"),
@@ -196,7 +171,11 @@ export function AuthShowcase() {
       title: t("login.showcase.slides.records.title"),
       text: t("login.showcase.slides.records.text"),
       caption: t("login.showcase.slides.records.caption"),
-      art: <RecordCards />,
+      art: (
+        <div className="showcase-win-wrap">
+          <AuthRecordsTable />
+        </div>
+      ),
     },
   ]
   const count = slides.length
@@ -207,24 +186,30 @@ export function AuthShowcase() {
   )
 
   useEffect(() => {
-    if (paused || hovering || reduceMotion) return
+    if (paused || hovering || focused || reduceMotion) return
     const id = window.setTimeout(() => go(index + 1), SLIDE_MS)
     return () => window.clearTimeout(id)
-  }, [index, paused, hovering, reduceMotion, go])
+  }, [index, paused, hovering, focused, reduceMotion, go])
 
   const current = slides[index]
 
   return (
     <aside
       aria-label={t("login.showcase.region")}
-      className="showcase relative hidden overflow-hidden bg-[oklch(0.2_0.06_258)] text-white lg:block"
+      className="showcase relative hidden overflow-hidden text-white lg:block"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setFocused(false)
+      }}
     >
       {slides.map((s, i) => (
         <div
           key={s.id}
           aria-hidden={i !== index}
+          data-slide={s.id}
           className={cn("showcase-slide", i === index && "is-active")}
         >
           <img
@@ -240,14 +225,21 @@ export function AuthShowcase() {
           {s.art ? <div className="showcase-art">{s.art}</div> : null}
           <div className="showcase-copy">
             <p className="showcase-badge">{t("login.showcase.badge")}</p>
-            <h2 className="showcase-title">{s.title}</h2>
+            <h2
+              className={cn(
+                "showcase-title",
+                s.id === "about" && "showcase-title-long",
+              )}
+            >
+              {s.title}
+            </h2>
             <p className="showcase-text">{s.text}</p>
             {s.id === "records" ? (
               <p className="absolute top-full left-0 mt-3 text-[0.7rem] text-white/55">
                 {t("login.showcase.samplesNote")}
               </p>
             ) : null}
-            <AboutButton className="mt-6 bg-white text-[oklch(0.25_0.07_258)] shadow-lg hover:bg-white/90" />
+            <AboutButton className="mt-6 bg-white text-[var(--sc-ink)] shadow-lg hover:bg-white/90" />
           </div>
         </div>
       ))}
