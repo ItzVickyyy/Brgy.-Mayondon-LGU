@@ -315,16 +315,25 @@
 .showcase-records-scroll {
   height: 100%;
   margin: 0;
-  padding: 0 0.4rem 2rem 0;
+  padding: 1rem 0 2rem;
   list-style: none;
   display: grid;
   align-content: start;
   gap: 0.65rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: oklch(1 0 0 / 0.4) transparent;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 1.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
+}
+
+.showcase-records-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .showcase-records-scroll:focus-visible {

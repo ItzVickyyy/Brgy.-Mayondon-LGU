@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react"
-import { type CSSProperties, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { civilStatusLabel, sexLabel } from "@/lib/residentLabels"
 import { formatBusinessDate } from "@/lib/residents"
@@ -62,88 +62,140 @@ function Avatar({ look }: { look: (typeof LOOKS)[number] }) {
 
 const nameOf = (r: SampleResident) => `${r.first} ${r.middle} ${r.last}`
 
-/** The sign-in page's Records slide: a scrollable list of resident cards on made-up rows.
- * Scroll it; click a card to open its details, click again to close. */
+const SPEED = 28 // pixels per second
+
+/** The sign-in page's Records slide: sample resident cards that scroll by themselves, round
+ * and round. Hover (or focus, or an open card) pauses it; the wheel and keys scroll by hand.
+ * Click a card to open its details, click again to close. The list is drawn twice so the
+ * loop has no join; the second copy is hidden from screen readers and the Tab key. */
 export function AuthRecordsList() {
   const { t } = useTranslation()
   const [open, setOpen] = useState<number | null>(null)
+  const [hover, setHover] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const box = useRef<HTMLUListElement>(null)
+  const still = hover || focus || open !== null
+
+  useEffect(() => {
+    const el = box.current
+    if (
+      !el ||
+      still ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return
+    let frame = 0
+    let last = performance.now()
+    let carry = 0
+    const tick = (now: number) => {
+      carry += ((now - last) / 1000) * SPEED
+      last = now
+      const whole = Math.floor(carry)
+      if (whole >= 1) {
+        el.scrollTop += whole
+        carry -= whole
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [still])
+
+  /* Keep the position inside the first copy, whichever way it is scrolled. */
+  const wrap = () => {
+    const el = box.current
+    if (!el) return
+    const half = el.scrollHeight / 2
+    if (el.scrollTop >= half) el.scrollTop -= half
+    else if (el.scrollTop <= 0) el.scrollTop += half
+  }
 
   return (
     <section
       data-testid="showcase-records"
       aria-label={t("records.list.title")}
       className="showcase-records"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocus={() => setFocus(true)}
+      onBlur={() => setFocus(false)}
     >
       <ul
+        ref={box}
+        onScroll={wrap}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable list must be reachable by keyboard
         tabIndex={0}
         aria-label={t("login.showcase.records.listLabel")}
         className="showcase-records-scroll"
       >
-        {SAMPLE_RESIDENTS.map((r, i) => {
-          const isOpen = open === r.id
-          return (
-            <li
-              key={r.id}
-              className="showcase-record"
-              data-open={isOpen}
-              style={{ "--i": Math.min(i, 6) } as CSSProperties}
-            >
-              <button
-                type="button"
-                data-testid={`showcase-record-${r.id}`}
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : r.id)}
-                className="showcase-record-btn"
+        {[0, 1].map((copy) =>
+          SAMPLE_RESIDENTS.map((r, i) => {
+            const isOpen = open === r.id
+            const first = copy === 0
+            return (
+              <li
+                key={`${copy}-${r.id}`}
+                className="showcase-record"
+                data-open={isOpen}
+                aria-hidden={first ? undefined : true}
               >
-                <span className="size-11 shrink-0 overflow-hidden rounded-full ring-2 ring-white/40">
-                  <Avatar look={LOOKS[i % LOOKS.length]} />
-                </span>
-                <span className="min-w-0 flex-1 text-left leading-tight">
-                  <span className="block truncate text-[0.8rem] font-semibold">
-                    {nameOf(r)}
+                <button
+                  type="button"
+                  data-testid={first ? `showcase-record-${r.id}` : undefined}
+                  tabIndex={first ? undefined : -1}
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : r.id)}
+                  className="showcase-record-btn"
+                >
+                  <span className="size-11 shrink-0 overflow-hidden rounded-full ring-2 ring-white/40">
+                    <Avatar look={LOOKS[i % LOOKS.length]} />
                   </span>
-                  <span className="block text-[0.7rem] text-white/65">
-                    {t("records.ageYears", { age: sampleAge(r.birthdate) })} ·
-                    Purok {r.purok}
+                  <span className="min-w-0 flex-1 text-left leading-tight">
+                    <span className="block truncate text-[0.8rem] font-semibold">
+                      {nameOf(r)}
+                    </span>
+                    <span className="block text-[0.7rem] text-white/65">
+                      {t("records.ageYears", { age: sampleAge(r.birthdate) })} ·
+                      Purok {r.purok}
+                    </span>
                   </span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4 shrink-0 text-white/70 transition-transform",
-                    isOpen && "rotate-180",
-                  )}
-                />
-              </button>
-              {isOpen ? (
-                <dl className="showcase-record-more">
-                  {[
-                    [t("records.ids.columns.idNumber"), r.idNumber],
-                    [t("records.list.columns.address"), sampleAddress(r)],
-                    [
-                      t("records.list.columns.birthdate"),
-                      formatBusinessDate(r.birthdate),
-                    ],
-                    [t("records.list.columns.sex"), sexLabel(r.sex, t)],
-                    [
-                      t("records.list.columns.civilStatus"),
-                      civilStatusLabel(r.civilStatus, t),
-                    ],
-                    [t("records.list.columns.occupation"), r.occupation],
-                  ].map(([term, value]) => (
-                    <div key={term}>
-                      <dt className="text-[0.62rem] tracking-wide text-white/55 uppercase">
-                        {term}
-                      </dt>
-                      <dd className="text-xs font-medium">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-            </li>
-          )
-        })}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4 shrink-0 text-white/70 transition-transform",
+                      isOpen && "rotate-180",
+                    )}
+                  />
+                </button>
+                {isOpen ? (
+                  <dl className="showcase-record-more">
+                    {[
+                      [t("records.ids.columns.idNumber"), r.idNumber],
+                      [t("records.list.columns.address"), sampleAddress(r)],
+                      [
+                        t("records.list.columns.birthdate"),
+                        formatBusinessDate(r.birthdate),
+                      ],
+                      [t("records.list.columns.sex"), sexLabel(r.sex, t)],
+                      [
+                        t("records.list.columns.civilStatus"),
+                        civilStatusLabel(r.civilStatus, t),
+                      ],
+                      [t("records.list.columns.occupation"), r.occupation],
+                    ].map(([term, value]) => (
+                      <div key={term}>
+                        <dt className="text-[0.62rem] tracking-wide text-white/55 uppercase">
+                          {term}
+                        </dt>
+                        <dd className="text-xs font-medium">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </li>
+            )
+          }),
+        )}
       </ul>
     </section>
   )
