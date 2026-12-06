@@ -5,7 +5,7 @@ import {
   redirect,
 } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
-import { Lock, Mail } from "lucide-react"
+import { Lock, Mail, ShieldCheck } from "lucide-react"
 import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -181,9 +181,17 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div
-            className="auth-rise flex flex-col gap-1 text-center"
+            className="auth-rise relative flex flex-col gap-1 text-center"
             style={delay(60)}
           >
+            {/* Above the title, out of the layout (absolute) so the form keeps its place; the small
+                screens already show the brand header here. */}
+            <span
+              aria-hidden="true"
+              className="absolute bottom-full left-1/2 mb-4 hidden size-12 -translate-x-1/2 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20 lg:flex"
+            >
+              <ShieldCheck className="size-6" />
+            </span>
             <h1 className="text-2xl font-bold tracking-tight">
               {t("login.title")}
             </h1>

@@ -274,7 +274,7 @@
     "confirm": "Log out"
   },
   "login": {
-    "title": "Welcome back",
+    "title": "Welcome back!",
     "subtitle": "Sign in to access the barangay personnel portal.",
     "passwordChanged": "Your password has been changed. Sign in again.",
     "idleSignedOut": "You were signed out because the screen was left idle. Sign in again to continue.",
@@ -286,7 +286,7 @@
     "about": "About this system",
     "rememberToday": "Remember password",
     "forgotPassword": "Forgot password?",
-    "accessNote": "Authorized Barangay Mayondon personnel only. Need access? Contact the Barangay Mayondon office.",
+    "accessNote": "Authorized Barangay Mayondon personnel only.",
     "developedBy": "Developed by Project KOMUNITECH, an extension service of the Laguna State Polytechnic University – Los Baños Campus, College of Arts and Sciences, in partnership with Barangay Mayondon, Los Baños, Laguna.",
     "submit": "Sign in",
     "invalidEmail": "Invalid email address",

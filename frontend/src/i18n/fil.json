@@ -274,7 +274,7 @@
     "confirm": "Mag-log out"
   },
   "login": {
-    "title": "Maligayang pagbabalik",
+    "title": "Maligayang pagbabalik!",
     "subtitle": "Mag-sign in para mapasok ang portal ng mga tauhan ng barangay.",
     "passwordChanged": "Napalitan na ang iyong password. Mag-sign in muli.",
     "idleSignedOut": "Na-sign out ka dahil matagal na walang ginagalaw sa screen. Mag-sign in muli para magpatuloy.",
@@ -286,7 +286,7 @@
     "about": "Tungkol sa sistemang ito",
     "rememberToday": "Tandaan ang password",
     "forgotPassword": "Nakalimutan ang password?",
-    "accessNote": "Para lamang sa awtorisadong tauhan ng Barangay Mayondon. Kailangan ng access? Makipag-ugnayan sa tanggapan ng Barangay Mayondon.",
+    "accessNote": "Para lamang sa awtorisadong tauhan ng Barangay Mayondon.",
     "developedBy": "Binuo ng Project KOMUNITECH, isang extension service ng Laguna State Polytechnic University – Los Baños Campus, College of Arts and Sciences, katuwang ang Barangay Mayondon, Los Baños, Laguna.",
     "submit": "Mag-sign in",
     "invalidEmail": "Hindi wastong email address",
