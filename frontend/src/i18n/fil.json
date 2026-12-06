@@ -310,22 +310,27 @@
           "text": "Lahat ng talaan at dokumento ng barangay, nasa isang ligtas na lugar.",
           "caption": "Bulwagan ng Barangay Mayondon, Los Baños, Laguna"
         },
-        "clearance": {
-          "title": "Barangay Clearance, handa nang i-print.",
-          "text": "Mag-isyu ng clearance sa opisyal na porma na may nakalagay nang detalye.",
-          "caption": "Barangay Clearance at Katibayan ng Indigency"
+        "documents": {
+          "title": "Mga porma ng barangay, handa nang i-print.",
+          "text": "Clearance, indigency, residency, utility at franchise, lahat sa opisyal na papel.",
+          "caption": "Mga porma at sertipikasyon ng barangay"
         },
         "records": {
           "title": "Kilalanin ang inyong komunidad.",
           "text": "Panatilihing kumpleto, madaling hanapin at napapanahon ang talaan ng mga residente.",
           "caption": "Talaan ng mga residente (halimbawang datos)"
-        },
-        "certs": {
-          "title": "Lahat ng sertipikasyon, nasa isang lugar.",
-          "text": "Residency, utility, franchise at tulong-pinansyal, lahat ay nasusubaybayan.",
-          "caption": "Mga porma ng Residency, Utility at Franchise"
         }
-      }
+      },
+      "docs": {
+        "clearance": "Barangay Clearance",
+        "indigency": "Katibayan ng Indigency",
+        "residency": "Sertipikasyon ng Residency",
+        "utility": "Koneksyon ng Kuryente at Tubig",
+        "franchise": "Barangay Franchise Clearance"
+      },
+      "nextDoc": "Ipakita ang susunod na porma (ngayon: {{name}})",
+      "showDoc": "Ipakita ang {{name}}",
+      "clickHint": "I-click ang porma para makita ang susunod"
     }
   },
   "footer": {

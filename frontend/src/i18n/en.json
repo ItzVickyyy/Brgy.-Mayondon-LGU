@@ -310,22 +310,27 @@
           "text": "Every barangay record and document in one secure place.",
           "caption": "Barangay Mayondon Hall, Los Baños, Laguna"
         },
-        "clearance": {
-          "title": "Barangay Clearance, ready to print.",
-          "text": "Issue clearances on the official form with the details already filled in.",
-          "caption": "Barangay Clearance and Certificate of Indigency"
+        "documents": {
+          "title": "Barangay forms, ready to print.",
+          "text": "Clearance, indigency, residency, utility and franchise forms, all on the official paper.",
+          "caption": "Barangay forms and certificates"
         },
         "records": {
           "title": "Know your community.",
           "text": "Keep resident records complete, searchable and up to date.",
           "caption": "Resident records (sample data)"
-        },
-        "certs": {
-          "title": "Every certificate in one place.",
-          "text": "Residency, utility, franchise and assistance certifications, all tracked.",
-          "caption": "Residency, Utility and Franchise forms"
         }
-      }
+      },
+      "docs": {
+        "clearance": "Barangay Clearance",
+        "indigency": "Certificate of Indigency",
+        "residency": "Certification of Residency",
+        "utility": "Electrical and Water Connection",
+        "franchise": "Barangay Franchise Clearance"
+      },
+      "nextDoc": "Show the next form (now showing {{name}})",
+      "showDoc": "Show {{name}}",
+      "clickHint": "Click a form to see the next one"
     }
   },
   "footer": {

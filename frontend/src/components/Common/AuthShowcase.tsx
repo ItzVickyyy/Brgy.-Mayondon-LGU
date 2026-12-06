@@ -13,88 +13,59 @@ const FORMS = "/assets/print-forms"
 
 /* Everything shown below is made up for illustration. No real resident. */
 
-type Field = { x: number; y: number; text: string; w?: number }
+const DOCS = [
+  { id: "clearance", src: `${FORMS}/clearance-0.png` },
+  { id: "indigency", src: `${FORMS}/indigency-0.png` },
+  { id: "residency", src: `${FORMS}/residency-0.png` },
+  { id: "utility", src: `${FORMS}/utility-0.png` },
+  { id: "franchise", src: `${FORMS}/franchise-0.png` },
+] as const
 
-/** A pre-printed form with sample text laid over it. Positions are percentages of the page, and
- * the text size follows the width of the card (container query units), so it scales with it. */
-function FormMock({
-  src,
-  fields,
-  className,
-  style,
-}: {
-  src: string
-  fields: Field[]
-  className?: string
-  style?: CSSProperties
-}) {
+/** The blank pre-printed forms, stacked. Clicking any form brings the next one (or the one
+ * clicked) to the front, and after the last one it starts again. */
+function DocStack() {
+  const { t } = useTranslation()
+  const [front, setFront] = useState(0)
+  const n = DOCS.length
+  const names = {
+    clearance: t("login.showcase.docs.clearance"),
+    indigency: t("login.showcase.docs.indigency"),
+    residency: t("login.showcase.docs.residency"),
+    utility: t("login.showcase.docs.utility"),
+    franchise: t("login.showcase.docs.franchise"),
+  }
   return (
-    <div
-      aria-hidden="true"
-      className={cn("showcase-doc", className)}
-      style={style}
-    >
-      <img src={src} alt="" draggable={false} loading="lazy" />
-      {fields.map((f) => (
-        <span
-          key={`${f.x}-${f.y}`}
-          className="showcase-field"
-          style={{
-            left: `${f.x}%`,
-            top: `${f.y}%`,
-            width: f.w ? `${f.w}%` : undefined,
-          }}
-        >
-          {f.text}
+    <div className="showcase-stack">
+      {DOCS.map((d, i) => {
+        const depth = (i - front + n) % n
+        return (
+          <button
+            key={d.id}
+            type="button"
+            data-testid={`showcase-doc-${d.id}`}
+            tabIndex={depth === 0 ? 0 : -1}
+            aria-label={
+              depth === 0
+                ? t("login.showcase.nextDoc", { name: names[d.id] })
+                : t("login.showcase.showDoc", { name: names[d.id] })
+            }
+            onClick={() => setFront(depth === 0 ? (front + 1) % n : i)}
+            className="showcase-doc"
+            style={{ "--d": depth, zIndex: n - depth } as CSSProperties}
+          >
+            <img src={d.src} alt="" draggable={false} loading="lazy" />
+          </button>
+        )
+      })}
+      <p aria-live="polite" className="showcase-doc-hint">
+        {front + 1} / {n} · {names[DOCS[front].id]}
+        <span className="block text-white/55">
+          {t("login.showcase.clickHint")}
         </span>
-      ))}
+      </p>
     </div>
   )
 }
-
-/** `c` is the vertical center of the printed row, in percent of the page height. */
-const at = (x: number, c: number, text: string): Field => ({
-  x,
-  y: c - 0.8,
-  text,
-})
-
-const CLEARANCE: Field[] = [
-  at(68, 26.9, "December 5, 2026"),
-  at(22, 39.5, "MARIA CRISTINA R. DELA CRUZ"),
-  at(22, 41.5, "Purok 3, Mayondon, Los Baños, Laguna"),
-  at(22, 43.5, "34 years old"),
-  at(22, 45.5, "March 14, 1992"),
-  at(22, 47.5, "Los Baños, Laguna"),
-  at(22, 49.5, "Married"),
-  at(22, 53.6, "Local employment"),
-  at(22, 57.6, "No derogatory record"),
-]
-
-const INDIGENCY: Field[] = [
-  at(68, 29.2, "December 5, 2026"),
-  at(22, 44.1, "JUAN MIGUEL B. VILLANUEVA"),
-  at(22, 46.6, "Purok 5, Mayondon, Los Baños"),
-  at(22, 49.1, "58 years old"),
-  at(22, 61.4, "Medical assistance"),
-]
-
-const UTILITY: Field[] = [
-  at(68, 30.9, "December 5, 2026"),
-  at(34, 48, "ROBERTO S. MACARAEG"),
-  at(34, 50.5, "Purok 1, Mayondon"),
-  at(34, 57.7, "Along Brgy. Road, Purok 1"),
-]
-
-const FRANCHISE: Field[] = [
-  at(68, 28.8, "December 5, 2026"),
-  at(34, 42.8, "ANGELICA MAE D. BAUTISTA"),
-  at(34, 45.3, "Purok 2, Mayondon"),
-  at(34, 47.7, "MAYONDON TODA"),
-  at(34, 52.1, "Honda TMX 155"),
-  at(34, 54.6, "Sidecar"),
-  at(34, 59.5, "Red"),
-]
 
 /** A small drawn portrait (not a photo of anyone), in warm Filipino skin tones. */
 function Avatar({
@@ -214,24 +185,11 @@ export function AuthShowcase() {
       art: null,
     },
     {
-      id: "clearance",
-      title: t("login.showcase.slides.clearance.title"),
-      text: t("login.showcase.slides.clearance.text"),
-      caption: t("login.showcase.slides.clearance.caption"),
-      art: (
-        <>
-          <FormMock
-            src={`${FORMS}/indigency-0.png`}
-            fields={INDIGENCY}
-            className="showcase-doc-back"
-          />
-          <FormMock
-            src={`${FORMS}/clearance-0.png`}
-            fields={CLEARANCE}
-            className="showcase-doc-front"
-          />
-        </>
-      ),
+      id: "documents",
+      title: t("login.showcase.slides.documents.title"),
+      text: t("login.showcase.slides.documents.text"),
+      caption: t("login.showcase.slides.documents.caption"),
+      art: <DocStack />,
     },
     {
       id: "records",
@@ -239,31 +197,6 @@ export function AuthShowcase() {
       text: t("login.showcase.slides.records.text"),
       caption: t("login.showcase.slides.records.caption"),
       art: <RecordCards />,
-    },
-    {
-      id: "certs",
-      title: t("login.showcase.slides.certs.title"),
-      text: t("login.showcase.slides.certs.text"),
-      caption: t("login.showcase.slides.certs.caption"),
-      art: (
-        <>
-          <FormMock
-            src={`${FORMS}/residency-0.png`}
-            fields={[]}
-            className="showcase-fan showcase-fan-1"
-          />
-          <FormMock
-            src={`${FORMS}/franchise-0.png`}
-            fields={FRANCHISE}
-            className="showcase-fan showcase-fan-2"
-          />
-          <FormMock
-            src={`${FORMS}/utility-0.png`}
-            fields={UTILITY}
-            className="showcase-fan showcase-fan-3"
-          />
-        </>
-      ),
     },
   ]
   const count = slides.length
@@ -309,8 +242,8 @@ export function AuthShowcase() {
             <p className="showcase-badge">{t("login.showcase.badge")}</p>
             <h2 className="showcase-title">{s.title}</h2>
             <p className="showcase-text">{s.text}</p>
-            {s.art ? (
-              <p className="mt-3 text-[0.7rem] text-white/55">
+            {s.id === "records" ? (
+              <p className="absolute top-full left-0 mt-3 text-[0.7rem] text-white/55">
                 {t("login.showcase.samplesNote")}
               </p>
             ) : null}
@@ -396,8 +329,6 @@ export function AuthShowcase() {
           </button>
         </div>
       </div>
-
-      <div aria-hidden="true" className="showcase-strip" />
     </aside>
   )
 }
