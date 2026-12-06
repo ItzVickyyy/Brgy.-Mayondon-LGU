@@ -27,8 +27,13 @@ test("the About button opens the page about the system and it closes again", asy
   await page.getByTestId("about-button").filter({ visible: true }).click()
   const dialog = page.getByRole("dialog", { name: "About this system" })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByText("What it is")).toBeVisible()
-  await expect(dialog.getByText("Where the data lives")).toBeVisible()
+  await expect(
+    dialog.getByText("Project KOMUNITECH", { exact: true }),
+  ).toBeVisible()
+  await expect(dialog.getByText("How it works", { exact: true })).toBeVisible()
+  await expect(
+    dialog.getByText("Where the data lives", { exact: true }),
+  ).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
 })

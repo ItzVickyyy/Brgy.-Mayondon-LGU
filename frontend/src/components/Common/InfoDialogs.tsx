@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { AboutContent } from "@/components/Common/AboutContent"
 import {
   modalBody,
   modalFooter,
@@ -1642,52 +1643,9 @@ export function AboutDialog(props: DialogProps) {
       {...props}
       icon={Info}
       title="About this system"
-      description={SITE.systemName}
+      description={`${SITE.brandName}, ${SITE.location}`}
     >
-      <Section title="What it is">
-        <p>
-          A records and document issuance system for {SITE.fullName},{" "}
-          {SITE.location}. It replaces retyping the same resident details on
-          every form with one record that is filled in once and reused.
-        </p>
-      </Section>
-      <Section title="What it does">
-        <Bullets
-          items={[
-            "Keeps resident records, with search and import of the barangay's existing masterlist.",
-            "Prepares and prints barangay documents such as clearances, certificates and Barangay IDs on the office's own forms, and keeps a history with issue and expiry dates.",
-            "Shows what was issued, what is about to expire, and what needs attention, with reports for the barangay officials.",
-            "Records who did what, and takes backups of the data.",
-          ]}
-        />
-      </Section>
-      <Section title="Who it is for">
-        <p>
-          Barangay office personnel only. Accounts are created by the System
-          Administrator; there is no public sign-up and residents do not sign
-          in.
-        </p>
-      </Section>
-      <Section title="Where the data lives">
-        <p>
-          The system runs on a computer in the barangay office and is opened
-          from other office computers over the local network. It does not need
-          the internet, and resident information stays in the office.
-        </p>
-      </Section>
-      <Section title="What it does not do">
-        <p>
-          It does not sign or stamp documents; the Punong Barangay's signature
-          and the dry seal stay manual. It is a separate system and is not
-          connected to LGUSS-BIMS.
-        </p>
-      </Section>
-      <Section title="Who made it">
-        <p>
-          Built for {SITE.fullName} by students of {SITE.developedBy}. See the
-          Dev Note in the footer for the story.
-        </p>
-      </Section>
+      <AboutContent />
     </InfoDialog>
   )
 }
