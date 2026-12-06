@@ -3,6 +3,12 @@
     {
       "kind": "improved",
       "area": "screens",
+      "text": "After a document is issued, the New Issuance window now shrinks to a small window with the reference number and the print and save buttons.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
       "text": "In the New Issuance window the fill-this-in warning now shows at the top right of its box instead of under it, so the boxes sit closer together and the small help texts line up.",
       "audience": "all"
     },

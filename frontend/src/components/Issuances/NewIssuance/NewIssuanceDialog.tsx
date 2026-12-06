@@ -1255,7 +1255,11 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
 
   return <Dialog open={open} onOpenChange={requestClose}>
     <DialogContent
-      className="flex h-[96dvh] max-h-[96dvh] w-[96vw] max-w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1400px]"
+      className={cn(
+        "flex max-h-[96dvh] w-[96vw] max-w-[96vw] flex-col gap-0 overflow-hidden p-0",
+        // The form fills the screen; the "Document issued" step is a small window.
+        successRecord ? "sm:max-w-lg" : "h-[96dvh] sm:max-w-[1400px]",
+      )}
       onEscapeKeyDown={(event) => {
         // Esc closes an open dropdown, calendar or the name search first, not the whole form.
         const target = event.target as HTMLElement | null
@@ -1265,7 +1269,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     >
       <DialogHeader className="shrink-0 border-b px-5 py-4 pr-12">
         <DialogTitle>{t("issuances.new.title")}</DialogTitle>
-        <DialogDescription>{t("issuances.new.description")}</DialogDescription>
+        <DialogDescription className={successRecord ? "sr-only" : undefined}>{t("issuances.new.description")}</DialogDescription>
       </DialogHeader>
       {successRecord ? (() => {
         const residentName = selectedResident?.name ?? successRecord.residentSnapshot?.fullName ?? ""
@@ -1277,22 +1281,22 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
           [t("issuances.new.success.rows.resident"), residentName],
           [t("issuances.new.success.rows.issueDate"), issuedOn],
         ]
-        return <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-6 text-center sm:p-8" data-testid="issue-success">
+        return <div className="flex flex-col items-center gap-4 overflow-y-auto p-5 text-center sm:p-6" data-testid="issue-success">
           <div role="status" className="flex flex-col items-center gap-2">
             <CheckCircle2 className="check-pop size-12 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <p className="text-lg font-semibold">{t("issuances.new.success.issuedTitle")}</p>
             <p className="rounded-md bg-emerald-50 px-3 py-1 font-mono text-base font-semibold tracking-wide text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" data-testid="issue-success-reference">{successRecord.referenceNo}</p>
           </div>
-          <dl className="grid w-full max-w-md grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg border bg-muted/30 px-4 py-3 text-left text-sm">
+          <dl className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg border bg-muted/30 px-4 py-3 text-left text-sm">
             {rows.filter(([, value]) => value).map(([label, value]) => <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words font-medium">{value}</dd></div>)}
           </dl>
-          {printable ? <div className="w-full max-w-md space-y-2 text-sm" aria-live="polite">
+          {printable ? <div className="w-full space-y-2 text-sm" aria-live="polite">
             {printing ? <p className="flex items-center justify-center gap-2 text-muted-foreground" data-testid="issue-printing"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />{t("issuances.new.success.printing")}</p>
               : printNotice ? <p className={cn("rounded-lg border px-3 py-2 text-left", printOpened ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200")}>{printNotice}</p> : null}
             <p className="rounded-lg bg-muted/50 px-3 py-2 text-left text-xs text-muted-foreground">{t("issuances.printing.summary.afterPrinting", { steps: afterSteps })}</p>
           </div> : <p className="max-w-md rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">{t("issuances.new.success.noTemplate")}</p>}
           {exportNotice ? <p role="status" className={cn("w-full max-w-md rounded-lg border px-3 py-2 text-left text-sm", exportNotice.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200")}>{exportNotice.message}</p> : null}
-          <div className="flex w-full max-w-md flex-col gap-2">
+          <div className="flex w-full flex-col gap-2">
             {printable ? <div className="grid gap-2 sm:grid-cols-3">
               <Button type="button" variant="outline" className={footerButton} disabled={printing} onClick={() => void handlePrint(successRecord)}><Printer className="size-4" aria-hidden="true" />{t("issuances.new.success.printAgain")}</Button>
               <Button type="button" variant="outline" className={footerButton} disabled={exporting !== null} onClick={() => void saveCopy(successRecord, "pdf")}>{exporting === "pdf" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}{t("issuances.new.success.savePdf")}</Button>
