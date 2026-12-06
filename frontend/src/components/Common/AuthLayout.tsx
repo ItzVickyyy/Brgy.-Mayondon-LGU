@@ -32,11 +32,6 @@ export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
           sits in a soft card, or straight on the background when `plain`. */}
       <div className="relative flex min-h-svh flex-col overflow-hidden bg-muted/50 dark:bg-background">
         <AppBackdrop />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/10 blur-3xl dark:bg-sky-400/10"
-        />
-
         <div className="absolute right-4 top-4 z-10 flex items-center gap-2 sm:right-6 sm:top-6">
           <Appearance />
           <FullscreenButton />

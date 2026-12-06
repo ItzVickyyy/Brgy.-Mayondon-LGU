@@ -318,9 +318,9 @@
           "caption": "Tungkol sa sistema"
         },
         "documents": {
-          "title": "Mga porma ng barangay, handa nang i-print.",
+          "title": "Mga dokumento ng barangay, handa nang i-print.",
           "text": "Clearance, indigency, residency, utility, franchise at First-Time Jobseeker, lahat sa opisyal na papel.",
-          "caption": "Mga porma at sertipikasyon ng barangay"
+          "caption": "Mga dokumento at sertipikasyon ng barangay"
         },
         "records": {
           "title": "Kilalanin ang inyong komunidad.",
@@ -336,9 +336,9 @@
         "franchise": "Barangay Franchise Clearance",
         "jobseeker": "First-Time Jobseeker"
       },
-      "nextDoc": "Ipakita ang susunod na porma (ngayon: {{name}})",
+      "nextDoc": "Ipakita ang susunod na dokumento (ngayon: {{name}})",
       "showDoc": "Ipakita ang {{name}}",
-      "clickHint": "I-click ang porma para makita ang susunod",
+      "clickHint": "I-click ang dokumento para makita ang susunod",
       "about": {
         "records": {
           "title": "Talaan ng residente",
@@ -346,7 +346,7 @@
         },
         "issuance": {
           "title": "Pag-isyu ng dokumento",
-          "text": "Mga sertipiko at clearance, ini-print sa opisyal na porma."
+          "text": "Mga sertipiko at clearance, ini-print sa opisyal na template."
         },
         "ids": {
           "title": "Barangay ID",

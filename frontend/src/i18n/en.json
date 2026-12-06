@@ -318,9 +318,9 @@
           "caption": "About the system"
         },
         "documents": {
-          "title": "Barangay forms, ready to print.",
-          "text": "Clearance, indigency, residency, utility, franchise and First-Time Jobseeker forms, all on the official paper.",
-          "caption": "Barangay forms and certificates"
+          "title": "Barangay documents, ready to print.",
+          "text": "Clearance, indigency, residency, utility, franchise and First-Time Jobseeker documents, all on the official paper.",
+          "caption": "Barangay documents and certificates"
         },
         "records": {
           "title": "Know your community.",
@@ -336,9 +336,9 @@
         "franchise": "Barangay Franchise Clearance",
         "jobseeker": "First-Time Jobseeker"
       },
-      "nextDoc": "Show the next form (now showing {{name}})",
+      "nextDoc": "Show the next document (now showing {{name}})",
       "showDoc": "Show {{name}}",
-      "clickHint": "Click a form to see the next one",
+      "clickHint": "Click a document to see the next one",
       "about": {
         "records": {
           "title": "Resident records",
@@ -346,7 +346,7 @@
         },
         "issuance": {
           "title": "Document issuance",
-          "text": "Certificates and clearances, printed on the official forms."
+          "text": "Certificates and clearances, printed on the official templates."
         },
         "ids": {
           "title": "Barangay IDs",

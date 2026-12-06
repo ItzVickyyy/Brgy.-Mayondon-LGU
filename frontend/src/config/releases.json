@@ -1,5 +1,18 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "fixed",
+      "area": "screens",
+      "text": "On the sign-in page the light and dark button now shows the right icon the first time the page is opened, and the four feature cards on the photo side are all the same height.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
+      "text": "The sign-in page is tidier: no dark shadows behind the feature cards and sample documents, no faint blue glow in the corner, and the photo side says documents and templates instead of forms.",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.7.0",
