@@ -294,6 +294,9 @@
     "passwordRequired": "Password is required",
     "passwordTooShort": "Password must be at least 8 characters",
     "errorIncorrect": "The email address or password is incorrect. Please check your credentials and try again.",
+    "errorInactive": "This account is turned off. Please contact the System Administrator.",
+    "errorThrottled": "Too many wrong attempts. Please wait a few minutes, then try again.",
+    "errorNetwork": "The system could not be reached. Check that the office computer is on, then try again.",
     "errorGeneric": "We could not sign you in. Please try again or contact the System Administrator if the problem continues.",
     "showcase": {
       "region": "Barangay Mayondon highlights",

@@ -294,6 +294,9 @@
     "passwordRequired": "Kailangan ang password",
     "passwordTooShort": "Ang password ay dapat may hindi bababa sa 8 character",
     "errorIncorrect": "Mali ang email address o password. Pakisuri ang iyong mga detalye at subukan muli.",
+    "errorInactive": "Naka-off ang account na ito. Makipag-ugnayan sa System Administrator.",
+    "errorThrottled": "Napakaraming maling pagsubok. Maghintay ng ilang minuto, pagkatapos ay subukan muli.",
+    "errorNetwork": "Hindi maabot ang sistema. Tiyaking bukas ang computer ng tanggapan, pagkatapos ay subukan muli.",
     "errorGeneric": "Hindi ka namin nai-sign in. Pakisubukan muli o makipag-ugnayan sa System Administrator kung magpapatuloy ang problema.",
     "showcase": {
       "region": "Mga tampok ng Barangay Mayondon",

@@ -41,29 +41,37 @@ const delay = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as CSSProperties
 const iconClass =
   "pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-hover:text-foreground group-focus-within:text-brand"
 
+/**
+ * The sentence shown above the form when signing in failed. It reads what the server really
+ * answered (an Axios error: `response.status` and `response.data.detail`); the plain English
+ * detail is never shown as it is.
+ */
 function getLoginErrorMessage(error: unknown, t: TFunction): string {
   const candidate = error as {
-    message?: unknown
-    body?: { detail?: unknown; message?: unknown }
-    detail?: unknown
+    response?: { status?: unknown; data?: { detail?: unknown } }
+    body?: { detail?: unknown }
     status?: unknown
   } | null
-  const apiMessage = [
-    candidate?.body?.detail,
-    candidate?.body?.message,
-    candidate?.detail,
-    candidate?.message,
-  ].find((value): value is string => typeof value === "string")
-  const normalized = apiMessage?.toLowerCase() ?? ""
+  const status = candidate?.response?.status ?? candidate?.status
+  const detail = candidate?.response?.data?.detail ?? candidate?.body?.detail
+  const normalized = typeof detail === "string" ? detail.toLowerCase() : ""
 
+  // No answer at all: the office computer is off, still starting, or not reachable.
+  if (!candidate?.response && status === undefined) {
+    return t("login.errorNetwork")
+  }
+  if (status === 429 || normalized.includes("too many")) {
+    return t("login.errorThrottled")
+  }
+  if (normalized.includes("inactive")) {
+    return t("login.errorInactive")
+  }
   if (
+    status === 401 ||
     normalized.includes("incorrect") ||
     normalized.includes("invalid credentials") ||
     normalized.includes("wrong password")
   ) {
-    return t("login.errorIncorrect")
-  }
-  if (candidate?.status === 401) {
     return t("login.errorIncorrect")
   }
   return t("login.errorGeneric")

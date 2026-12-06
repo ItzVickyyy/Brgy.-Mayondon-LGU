@@ -127,7 +127,7 @@ const useAuth = () => {
     onSuccess: async ({ signedIn }) => {
       if (signedIn) await enterApp()
     },
-    onError: handleError.bind(showErrorToast),
+    // No toast here: the sign-in page shows its own sentence above the form.
   })
 
   const verifyMfaMutation = useMutation({

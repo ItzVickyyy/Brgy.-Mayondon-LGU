@@ -1,6 +1,12 @@
 {
   "unreleased": [
     {
+      "kind": "fixed",
+      "area": "accounts",
+      "text": "On the sign-in page a wrong password now says the email address or password is incorrect, instead of a general message, and a turned-off account, too many wrong attempts, and an office computer that cannot be reached each get their own clear sentence in English and Filipino. The extra pop-up in English is gone.",
+      "audience": "all"
+    },
+    {
       "kind": "improved",
       "area": "screens",
       "text": "The sign-in page now shows all seven documents in its Documents slide, including the Assistance Certification.",
