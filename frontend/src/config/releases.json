@@ -3,6 +3,12 @@
     {
       "kind": "improved",
       "area": "screens",
+      "text": "Colours are now easier to see on very bright screens: table rows light up clearly when the pointer is over them, buttons, borders, boxes and panels stand out more, and the page is a little less white.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
       "text": "The sign-in page now has a photo slideshow of Barangay Mayondon Hall on the left, with sample forms and resident records.",
       "audience": "all"
     },

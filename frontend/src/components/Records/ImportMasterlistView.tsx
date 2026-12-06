@@ -370,7 +370,7 @@ export function ImportMasterlistView() {
 
       {step === "select" ? (
         <div className="mt-4">
-          <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center hover:border-brand/50 hover:bg-muted/30">
+          <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center hover:border-brand/50 hover:bg-muted">
             <Upload className="size-7 text-brand" aria-hidden="true" />
             <span className="font-semibold">
               {file?.name ?? t("records.import.chooseFile")}

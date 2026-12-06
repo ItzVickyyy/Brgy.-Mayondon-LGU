@@ -473,7 +473,7 @@ function OfficialsManagement() {
                 <tr
                   key={official.id}
                   {...rowOpen(() => setViewOfficial(official))}
-                  className={`transition-colors hover:bg-muted/30 ${cardTable.row} ${cardTable.selectRow} ${official.status === "Former" ? "opacity-70" : ""}`}
+                  className={`transition-colors hover:bg-muted ${cardTable.row} ${cardTable.selectRow} ${official.status === "Former" ? "opacity-70" : ""}`}
                 >
                   <td className={`${selectCol} ${cardTable.select}`}>
                     <RowCheckbox

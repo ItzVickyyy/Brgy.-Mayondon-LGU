@@ -155,7 +155,7 @@ export function PhotoCapture({ id, value, onChange }: PhotoCaptureProps) {
         </button>
       ) : (
         <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white">
-          {value ? <img src={value} alt={t("issuances.new.photoCapture.alt")} className="size-full object-cover" /> : <UserRound className="size-8 text-muted-foreground/50" aria-hidden="true" />}
+          {value ? <img src={value} alt={t("issuances.new.photoCapture.alt")} className="size-full object-cover" /> : <UserRound className="size-8 text-muted-foreground/80" aria-hidden="true" />}
         </div>
       )}
       <div className="flex min-w-0 flex-col items-start gap-1.5">

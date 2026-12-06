@@ -393,7 +393,7 @@ function Calendar({
                 onClick={() => onSelect(cell.iso)}
                 className={cn(
                   "mx-auto flex size-9 items-center justify-center rounded-full text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-30",
-                  !cell.inMonth && "text-muted-foreground/60",
+                  !cell.inMonth && "text-muted-foreground/80",
                   cell.iso === today && !selected && "ring-1 ring-brand/60",
                   selected &&
                     "bg-primary font-semibold text-primary-foreground hover:bg-primary",

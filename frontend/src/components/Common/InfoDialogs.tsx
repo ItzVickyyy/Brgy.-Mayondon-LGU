@@ -198,7 +198,7 @@ function HelpGroup({
       data-default-open={defaultOpen ? "true" : "false"}
       className="group rounded-lg border bg-card open:shadow-xs"
     >
-      <summary className="flex min-h-11 cursor-pointer select-none list-none items-center gap-2.5 rounded-lg px-3 py-2 font-semibold hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer select-none list-none items-center gap-2.5 rounded-lg px-3 py-2 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
@@ -291,7 +291,7 @@ function HelpSearchBox({
           maxLength={80}
           autoComplete="off"
           onChange={(event) => onQueryChange(event.target.value)}
-          className="h-11 w-full rounded-lg border bg-muted/40 pl-10 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted/60 focus-visible:border-ring focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:appearance-none"
+          className="h-11 w-full rounded-lg border bg-muted/40 pl-10 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus-visible:border-ring focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:appearance-none"
         />
         {query ? (
           <button

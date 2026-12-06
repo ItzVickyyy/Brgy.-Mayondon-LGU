@@ -344,7 +344,7 @@ export function BarangayIdsView({
                         {...(onViewProfile
                           ? rowOpen(() => onViewProfile(record.resident_id))
                           : {})}
-                        className={`transition-colors hover:bg-muted/30 ${cardTable.row} ${cardTable.selectRow} ${archived ? "opacity-70" : ""}`}
+                        className={`transition-colors hover:bg-muted ${cardTable.row} ${cardTable.selectRow} ${archived ? "opacity-70" : ""}`}
                       >
                         <td className={`${selectCol} ${cardTable.select}`}>
                           <RowCheckbox

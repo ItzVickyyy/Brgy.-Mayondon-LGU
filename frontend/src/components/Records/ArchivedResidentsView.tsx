@@ -211,7 +211,7 @@ export function ArchivedResidentsView({
                   <tr
                     key={resident.id}
                     {...rowOpen(() => onViewProfile(resident))}
-                    className={`transition-colors hover:bg-muted/30 ${cardTable.row} ${cardTable.selectRow}`}
+                    className={`transition-colors hover:bg-muted ${cardTable.row} ${cardTable.selectRow}`}
                   >
                     <td className={`${selectCol} ${cardTable.select}`}>
                       <RowCheckbox

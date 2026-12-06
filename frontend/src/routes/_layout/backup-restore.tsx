@@ -504,7 +504,7 @@ function BackupRestore() {
                       className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
                         picked
                           ? "border-destructive/50 bg-destructive/5"
-                          : "border-transparent hover:bg-accent/50"
+                          : "border-transparent hover:bg-accent"
                       }`}
                     >
                       <input
@@ -762,7 +762,7 @@ function BackupRestore() {
                 return (
                   <tr
                     key={backup.id}
-                    className={`transition-colors hover:bg-muted/30 ${wideCardTable.row} ${wideCardTable.selectRow}`}
+                    className={`transition-colors hover:bg-muted ${wideCardTable.row} ${wideCardTable.selectRow}`}
                   >
                     <td className={`${selectCol} ${wideCardTable.select}`}>
                       <RowCheckbox

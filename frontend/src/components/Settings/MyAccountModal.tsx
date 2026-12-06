@@ -252,7 +252,7 @@ export function MyAccountModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 py-4 text-left sm:px-7">
+        <DialogHeader className="shrink-0 border-b bg-muted/40 px-5 py-4 text-left sm:px-7">
           <div className="flex items-center gap-3">
             <span className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <UserRound className="size-5" />
@@ -277,7 +277,7 @@ export function MyAccountModal({
                     title={t("account.sections.information")}
                     description={t("account.sections.informationDescription")}
                   />
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border bg-muted/20 px-4 py-3.5 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-2 xl:grid-cols-[0.8fr_1.25fr_1fr_1.7fr]">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border bg-muted/40 px-4 py-3.5 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-2 xl:grid-cols-[0.8fr_1.25fr_1fr_1.7fr]">
                     <AccountField
                       label={t("account.status.label")}
                       value={status}
@@ -298,7 +298,7 @@ export function MyAccountModal({
                     title={t("account.sections.personal")}
                     description={t("account.sections.personalDescription")}
                   />
-                  <div className="flex items-center gap-4 rounded-xl border bg-muted/10 p-4">
+                  <div className="flex items-center gap-4 rounded-xl border bg-muted/40 p-4">
                     <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background text-muted-foreground">
                       {previewPhoto ? (
                         <img
@@ -388,7 +388,7 @@ export function MyAccountModal({
                     title={t("account.sections.information")}
                     description={t("account.sections.informationDescription")}
                   />
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border bg-muted/20 px-4 py-3.5 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-2 xl:grid-cols-[0.8fr_1.25fr_1fr_1.7fr]">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border bg-muted/40 px-4 py-3.5 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-2 xl:grid-cols-[0.8fr_1.25fr_1fr_1.7fr]">
                     <AccountField
                       label={t("account.status.label")}
                       value={status}
@@ -410,7 +410,7 @@ export function MyAccountModal({
                     title={t("account.sections.personal")}
                     description={t("account.sections.personalEditDescription")}
                   />
-                  <div className="mb-4 rounded-xl border bg-muted/10 p-4 sm:p-5">
+                  <div className="mb-4 rounded-xl border bg-muted/40 p-4 sm:p-5">
                     <Label
                       htmlFor="profile_photo_file"
                       className="mb-2 block text-xs font-medium"
@@ -433,7 +433,7 @@ export function MyAccountModal({
                           setSelectedPhotoName(file.name)
                         }
                       }}
-                      className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-5 py-6 text-center transition-colors sm:flex-row sm:text-left ${isPhotoDragging ? "border-brand bg-brand/5" : "border-muted-foreground/25 hover:border-brand/50 hover:bg-muted/30"}`}
+                      className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-5 py-6 text-center transition-colors sm:flex-row sm:text-left ${isPhotoDragging ? "border-brand bg-brand/5" : "border-muted-foreground/25 hover:border-brand/50 hover:bg-muted"}`}
                     >
                       <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background text-muted-foreground shadow-sm">
                         {previewPhoto ? (
@@ -678,7 +678,7 @@ export function MyAccountModal({
                         </p>
                       </div>
                     </div>
-                    <div className="rounded-lg bg-muted/20 p-3">
+                    <div className="rounded-lg bg-muted/40 p-3">
                       <ChangePassword />
                     </div>
                   </div>

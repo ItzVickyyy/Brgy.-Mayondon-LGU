@@ -51,7 +51,7 @@ export function Footer({ variant = "default" }: FooterProps) {
           >
             {t("footer.version")}
           </button>
-          <span aria-hidden="true" className="text-xs text-muted-foreground/50">
+          <span aria-hidden="true" className="text-xs text-muted-foreground/80">
             •
           </span>
           <button
@@ -61,7 +61,7 @@ export function Footer({ variant = "default" }: FooterProps) {
           >
             {t("footer.devNote")}
           </button>
-          <span aria-hidden="true" className="text-xs text-muted-foreground/50">
+          <span aria-hidden="true" className="text-xs text-muted-foreground/80">
             •
           </span>
           <button
@@ -71,7 +71,7 @@ export function Footer({ variant = "default" }: FooterProps) {
           >
             {t("footer.terms")}
           </button>
-          <span aria-hidden="true" className="text-xs text-muted-foreground/50">
+          <span aria-hidden="true" className="text-xs text-muted-foreground/80">
             •
           </span>
           <button

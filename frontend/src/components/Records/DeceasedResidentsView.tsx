@@ -231,7 +231,7 @@ export function DeceasedResidentsView({
                     key={resident.id}
                     data-testid="deceased-row"
                     {...rowOpen(() => onViewProfile(resident))}
-                    className={`transition-colors hover:bg-muted/30 ${cardTable.row} ${cardTable.selectRow}`}
+                    className={`transition-colors hover:bg-muted ${cardTable.row} ${cardTable.selectRow}`}
                   >
                     <td className={`${selectCol} ${cardTable.select}`}>
                       <RowCheckbox

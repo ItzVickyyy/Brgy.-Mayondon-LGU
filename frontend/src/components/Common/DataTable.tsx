@@ -140,7 +140,7 @@ export function DataTable<TData extends RowData>({
             ? table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className={`hover:bg-muted/30 ${wideCardTable.row} ${wideCardTable.selectRow}`}
+                  className={`hover:bg-muted ${wideCardTable.row} ${wideCardTable.selectRow}`}
                 >
                   {selection ? (
                     <TableCell

@@ -370,7 +370,7 @@ export function ResidentProfileDialog({
         {resident ? (
           <>
             <div className="flex shrink-0 flex-col gap-3 border-b px-5 py-3 sm:gap-4 sm:px-6 sm:py-4">
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/20 p-3 sm:flex-nowrap sm:gap-4 sm:p-5 [@media(max-height:700px)]:sm:p-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3 sm:flex-nowrap sm:gap-4 sm:p-5 [@media(max-height:700px)]:sm:p-3">
               {resident.has_photo && photoQuery.data ? (
                 <img
                   src={photoQuery.data}

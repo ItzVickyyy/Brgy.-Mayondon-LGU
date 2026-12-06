@@ -12,15 +12,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          `bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm ${press}`,
+          `bg-primary text-primary-foreground shadow-xs hover:bg-[color-mix(in_oklab,var(--primary),white_16%)] hover:shadow-sm ${press}`,
         destructive:
-          `bg-destructive text-white shadow-xs hover:bg-destructive/90 hover:shadow-sm focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 ${press}`,
+          `bg-destructive text-white shadow-xs hover:bg-[color-mix(in_oklab,var(--destructive),black_14%)] hover:shadow-sm focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 ${press}`,
         outline:
           `border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 ${press}`,
         secondary:
-          `bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 ${press}`,
+          `bg-secondary text-secondary-foreground shadow-xs hover:bg-[color-mix(in_oklab,var(--secondary),var(--brand)_16%)] ${press}`,
         ghost:
-          `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 ${press}`,
+          `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent ${press}`,
         link: "text-brand underline-offset-4 hover:underline",
       },
       size: {

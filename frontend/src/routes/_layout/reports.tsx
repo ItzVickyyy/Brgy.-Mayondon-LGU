@@ -787,7 +787,7 @@ function Reports() {
                 (row) => (
                   <tr
                     key={row.document_type_id}
-                    className="transition-colors hover:bg-muted/30"
+                    className="transition-colors hover:bg-muted"
                   >
                     <td className={`${td} font-medium`}>
                       {documentTypeLabel(row.code, row.name, t)}
@@ -855,7 +855,7 @@ function Reports() {
                 (row) => (
                   <tr
                     key={row.purpose_id ?? "none"}
-                    className="transition-colors hover:bg-muted/30"
+                    className="transition-colors hover:bg-muted"
                   >
                     <td className={`${td} font-medium`}>
                       {row.purpose_id === null
@@ -927,7 +927,7 @@ function Reports() {
               ).map((row) => (
                 <tr
                   key={row.month}
-                  className="transition-colors hover:bg-muted/30"
+                  className="transition-colors hover:bg-muted"
                 >
                   <td className={`${td} font-medium`}>
                     {utilizationMonth(row.month)}
@@ -1002,7 +1002,7 @@ function Reports() {
               {rows.map((row, index) => (
                 <tr
                   key={row.key}
-                  className={`transition-colors hover:bg-muted/30 ${row.strong ? "bg-muted/30 font-semibold" : ""}`}
+                  className={`transition-colors hover:bg-muted ${row.strong ? "bg-muted/30 font-semibold" : ""}`}
                 >
                   <td className={`${tdTight} align-top font-medium`}>
                     {index === 0 || rows[index - 1].section !== row.section
@@ -1071,7 +1071,7 @@ function Reports() {
                 return (
                   <tr
                     key={row.issuance_id}
-                    className="transition-colors hover:bg-muted/30"
+                    className="transition-colors hover:bg-muted"
                   >
                     <td className={`${td} font-semibold ${wrap}`}>
                       {row.resident_name}
@@ -1180,7 +1180,7 @@ function Reports() {
                 (row) => (
                   <tr
                     key={row.id}
-                    className="transition-colors hover:bg-muted/30"
+                    className="transition-colors hover:bg-muted"
                   >
                     <td className={tdTight}>{formatMoment(row.created_at)}</td>
                     <td className={`${tdTight} max-w-[16rem] ${wrap}`}>
@@ -1253,7 +1253,7 @@ function Reports() {
               (row) => (
                 <tr
                   key={row.user_id}
-                  className="transition-colors hover:bg-muted/30"
+                  className="transition-colors hover:bg-muted"
                 >
                   <td className={`${td} max-w-[18rem] ${wrap}`}>
                     <p className="font-semibold">

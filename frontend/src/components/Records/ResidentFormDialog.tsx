@@ -626,7 +626,7 @@ export function ResidentFormDialog({
                     />
                   ) : (
                     <UserRound
-                      className="size-9 text-muted-foreground/60"
+                      className="size-9 text-muted-foreground/80"
                       aria-hidden="true"
                     />
                   )}
@@ -904,7 +904,7 @@ export function ResidentFormDialog({
               {sectors.map((sector) => (
                 <label
                   key={sector.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border bg-background px-3 text-sm transition-colors hover:border-ring/50 hover:bg-muted/40 has-[:checked]:border-brand/50 has-[:checked]:bg-brand/10"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border bg-background px-3 text-sm transition-colors hover:border-ring/50 hover:bg-muted has-[:checked]:border-brand/50 has-[:checked]:bg-brand/10"
                 >
                   <input
                     type="checkbox"

@@ -343,7 +343,7 @@ export function LookupListPanel({
             {shown.map((item) => (
               <li
                 key={item.id}
-                className={`flex gap-2 px-4 py-2.5 hover:bg-muted/30 ${
+                className={`flex gap-2 px-4 py-2.5 hover:bg-muted ${
                   editingId === item.id
                     ? "flex-col sm:flex-row sm:items-center sm:justify-between"
                     : "items-center justify-between"
