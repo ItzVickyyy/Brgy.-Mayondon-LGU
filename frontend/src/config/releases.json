@@ -2,6 +2,18 @@
   "unreleased": [
     {
       "kind": "improved",
+      "area": "updates",
+      "text": "The Update window is clearer: it shows the current and the new version, explains what will happen, and shows how long the update has been running.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
+      "text": "The Get help menu now opens above its button, and the footer shows the version number as plain text.",
+      "audience": "all"
+    },
+    {
+      "kind": "improved",
       "area": "issuances",
       "text": "The Residency certificate wording options now appear in Filipino when Filipino is chosen.",
       "audience": "all"

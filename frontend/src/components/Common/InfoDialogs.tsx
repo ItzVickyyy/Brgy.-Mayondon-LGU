@@ -962,7 +962,7 @@ function DeveloperContact() {
             "When it happened (date and time).",
             "A screenshot, if possible.",
             "Whether it happens every time or only sometimes.",
-            "The release code shown in Version (the link in the footer).",
+            "The release code shown in the Version link on the sign-in page.",
           ]}
         />
         <Callout>

@@ -248,6 +248,9 @@
       "notes": {
         "title": "What’s in this version ({{version}})"
       },
+      "currentVersion": "Current version",
+      "newVersion": "New version",
+      "elapsed": "Time elapsed: {{time}}",
       "starting": "Starting the update…",
       "updating": "Installing the new version…",
       "reconnecting": "The program is restarting…",

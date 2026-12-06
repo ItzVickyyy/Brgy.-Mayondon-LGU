@@ -33,6 +33,17 @@ const user = (role: "admin" | "staff") => ({
   full_name: "Test Person",
 })
 
+// What's new is in the Get help menu at the bottom of the side menu; on a phone the side
+// menu is opened first.
+async function openFromHelpMenu(page: Page) {
+  const help = page.getByTestId("sidebar-get-help")
+  if (!(await help.isVisible())) {
+    await page.locator('[data-sidebar="trigger"]').first().click()
+  }
+  await help.click()
+  await page.getByRole("menuitem", { name: /What.s new|Ano ang bago/ }).click()
+}
+
 async function open(page: Page, role: "admin" | "staff", language = "en") {
   await page.route("**/api/v1/**", (route) =>
     route.fulfill({
@@ -50,7 +61,7 @@ async function open(page: Page, role: "admin" | "staff", language = "en") {
     localStorage.setItem("vite-ui-theme", "light")
   }, language)
   await page.goto("/")
-  await page.getByTestId("footer-whats-new").click()
+  await openFromHelpMenu(page)
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByTestId("whats-new-current")).toBeVisible()
   return dialog
@@ -242,7 +253,7 @@ test("releases skipped since the last look start open and are labelled", async (
 }) => {
   const seen = notes.releases[2].version
   await visit(page, "admin", seen)
-  await page.getByTestId("footer-whats-new").click()
+  await openFromHelpMenu(page)
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByTestId("whats-new-unseen")).toHaveCount(2)
   const skipped = dialog.getByTestId("whats-new-release").first()

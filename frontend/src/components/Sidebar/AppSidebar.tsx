@@ -3,7 +3,7 @@ import {
   Activity,
   BarChart3,
   BookUser,
-  ChevronRight,
+  ChevronUp,
   CircleHelp,
   DatabaseBackup,
   FileCheck2,
@@ -105,7 +105,7 @@ const items: NavigationItem[] = [
 ]
 
 // Get help lives at the bottom of the menu, in reach on every page. It opens a small
-// menu beside the button (Help, What's new). The pop-ups themselves are kept by
+// menu above the button (Help, What's new). The pop-ups themselves are kept by
 // AppSidebar, outside the menu: on a phone the menu closes when an item is chosen, and a
 // pop-up inside it would close with it.
 function UnseenDot({ className }: { className: string }) {
@@ -159,7 +159,7 @@ function HelpButton({
                   </span>
                 </>
               ) : null}
-              <ChevronRight
+              <ChevronUp
                 aria-hidden="true"
                 className="ml-auto size-4 opacity-60 group-data-[collapsible=icon]:hidden"
               />
@@ -168,9 +168,9 @@ function HelpButton({
           <DropdownMenuContent
             data-testid="get-help-menu"
             className="w-52"
-            side={isMobile ? "top" : "right"}
-            align={isMobile ? "start" : "end"}
-            sideOffset={10}
+            side="top"
+            align="start"
+            sideOffset={8}
           >
             <DropdownMenuItem
               className="min-h-11 gap-2"

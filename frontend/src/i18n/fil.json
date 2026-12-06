@@ -248,6 +248,9 @@
       "notes": {
         "title": "Ano ang nasa bersyong ito ({{version}})"
       },
+      "currentVersion": "Kasalukuyang bersyon",
+      "newVersion": "Bagong bersyon",
+      "elapsed": "Lumipas na oras: {{time}}",
       "starting": "Sinisimulan ang update…",
       "updating": "Ini-install ang bagong bersyon…",
       "reconnecting": "Nagre-restart ang programa…",

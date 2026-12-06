@@ -149,7 +149,7 @@ test("Verify selected checks each chosen backup file", async ({ page }) => {
   await expect(page.getByText("3 backups verified")).toBeVisible()
 })
 
-test("Get help opens a small menu beside the button with Help and What's new", async ({
+test("Get help opens a small menu above the button with Help and What's new", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -161,8 +161,8 @@ test("Get help opens a small menu beside the button with Help and What's new", a
   await expect(menu).toBeVisible()
   const buttonBox = (await button.boundingBox())!
   const menuBox = (await menu.boundingBox())!
-  // Beside the button: to its right, not on top of it.
-  expect(menuBox.x).toBeGreaterThanOrEqual(buttonBox.x + buttonBox.width - 2)
+  // Above the button, not to its side.
+  expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(buttonBox.y + 2)
   await expect(menu.getByRole("menuitem")).toHaveText(["Help", "What’s new"])
 
   await menu.getByRole("menuitem", { name: "What’s new" }).click()

@@ -1,5 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CircleAlert, CircleCheck, Loader2 } from "lucide-react"
+import {
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  DatabaseBackup,
+  Download,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -37,7 +46,7 @@ type Props = {
 }
 
 /**
- * The Update button of the notification bell: explains what happens, asks the computer to install
+ * The Update window (opened from the top bar button or the bell): explains what happens, asks the computer to install
  * the approved version now, follows the update, and offers a reload when it is done. While the
  * program restarts (under a minute) the status cannot be read; that is shown as "reconnecting",
  * not as an error.
@@ -124,6 +133,40 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
   // The window cannot be closed while the program is being replaced.
   const locked = phase === "running"
 
+  // Time since the update was requested, so a long wait does not look frozen.
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    if (phase !== "running") return
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [phase])
+  const seconds =
+    phase === "running" && now > 0
+      ? Math.max(0, Math.floor((now - startedAt.current) / 1000))
+      : 0
+  const elapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+
+  // Current and waiting version. A waiting commit with no release number of its own is shown by
+  // its short release code.
+  const newVersion =
+    data?.state === "available" &&
+    data.notes &&
+    data.notes.version !== RELEASES[0]?.version
+      ? data.notes.version
+      : data?.target
+        ? data.target.slice(0, 7)
+        : ""
+
+  const HeaderIcon =
+    phase === "done" ? CircleCheck : phase === "failed" ? CircleAlert : Download
+  const iconTone =
+    phase === "done"
+      ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400"
+      : phase === "failed"
+        ? "bg-destructive/10 text-destructive"
+        : "bg-brand/10 text-brand"
+
   return (
     <Dialog
       open={open}
@@ -136,6 +179,7 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
         className={`${modalShell} sm:max-w-md`}
         data-testid="update-dialog"
         data-phase={phase}
+        showCloseButton={!locked}
         onInteractOutside={(event) => {
           if (locked) event.preventDefault()
         }}
@@ -144,25 +188,81 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
         }}
       >
         <DialogHeader className={modalHeader}>
-          <DialogTitle>{t(`update.dialog.title.${phase}`)}</DialogTitle>
-          <DialogDescription>
-            {t(`update.dialog.description.${phase}`)}
-          </DialogDescription>
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className={`flex size-10 shrink-0 items-center justify-center rounded-full ${iconTone}`}
+            >
+              <HeaderIcon className="size-5" />
+            </span>
+            <div className="grid min-w-0 gap-1.5">
+              <DialogTitle>{t(`update.dialog.title.${phase}`)}</DialogTitle>
+              <DialogDescription>
+                {t(`update.dialog.description.${phase}`)}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
         <div className={`${modalBody} grid gap-3 text-sm`} aria-live="polite">
+          {phase === "confirm" && newVersion ? (
+            <div
+              className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3"
+              data-testid="update-versions"
+            >
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">
+                  {t("update.dialog.currentVersion")}
+                </p>
+                <p className="truncate font-semibold">{__APP_VERSION__}</p>
+              </div>
+              <ArrowRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 text-right">
+                <p className="text-xs text-muted-foreground">
+                  {t("update.dialog.newVersion")}
+                </p>
+                <p className="truncate font-semibold text-brand">
+                  {newVersion}
+                </p>
+              </div>
+            </div>
+          ) : null}
           {phase === "confirm" ? (
-            <ul className="list-disc space-y-1.5 pl-5">
-              <li>{t("update.dialog.points.backup")}</li>
-              <li>{t("update.dialog.points.unavailable")}</li>
-              <li>{t("update.dialog.points.safe")}</li>
+            <ul className="grid gap-3">
+              <li className="flex items-start gap-3">
+                <DatabaseBackup
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+                <span>{t("update.dialog.points.backup")}</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Clock
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+                <span>{t("update.dialog.points.unavailable")}</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <ShieldCheck
+                  className="mt-0.5 size-4 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+                <span>{t("update.dialog.points.safe")}</span>
+              </li>
             </ul>
           ) : null}
           {phase === "confirm" && notes ? (
-            <section className="grid gap-1.5" data-testid="update-notes">
+            <section
+              className="grid gap-2 rounded-lg border p-3"
+              data-testid="update-notes"
+            >
               <h3 className="font-medium">
                 {t("update.dialog.notes.title", { version: notes.version })}
               </h3>
-              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+              <ul className="max-h-48 list-disc space-y-1 overflow-y-auto pl-5 pr-1 text-muted-foreground">
                 {notes.items.map((item) => (
                   <li key={`${item.audience}:${item.text}`}>{item.text}</li>
                 ))}
@@ -189,8 +289,27 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
           ) : null}
+          {phase === "running" ? (
+            <div className="grid gap-1.5">
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                aria-hidden="true"
+              >
+                <div className="h-full w-full animate-pulse rounded-full bg-brand/70 motion-reduce:animate-none" />
+              </div>
+              <p
+                className="text-xs tabular-nums text-muted-foreground"
+                data-testid="update-elapsed"
+              >
+                {t("update.dialog.elapsed", { time: elapsed })}
+              </p>
+            </div>
+          ) : null}
           {phase === "done" ? (
-            <div className="flex items-start gap-3" role="status">
+            <div
+              className="flex items-start gap-3 rounded-lg border border-green-600/30 bg-green-50 p-3 dark:bg-green-950/40"
+              role="status"
+            >
               <CircleCheck
                 className="mt-0.5 size-5 shrink-0 text-green-700 dark:text-green-400"
                 aria-hidden="true"
@@ -199,7 +318,10 @@ export function UpdateDialog({ open, onOpenChange }: Props) {
             </div>
           ) : null}
           {phase === "failed" ? (
-            <div className="flex items-start gap-3" role="alert">
+            <div
+              className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+              role="alert"
+            >
               <CircleAlert
                 className="mt-0.5 size-5 shrink-0 text-destructive"
                 aria-hidden="true"
