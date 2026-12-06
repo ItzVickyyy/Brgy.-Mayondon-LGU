@@ -1,36 +1,5 @@
 {
-  "unreleased": [
-    {
-      "kind": "fixed",
-      "area": "accounts",
-      "text": "When signing in fails, a pop-up now says why in plain words: the email address or password is incorrect, the account is turned off, there were too many wrong attempts, or the office computer cannot be reached. Before, every failure gave the same general message, partly in English only.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "The sign-in page now shows all seven documents in its Documents slide, including the Assistance Certification.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "The About this system window on the sign-in page is wider and has no top or bottom bar: only the X in the corner closes it.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "screens",
-      "text": "On the sign-in page the light and dark button now shows the right icon the first time the page is opened, and the four feature cards on the photo side are all the same height.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "The sign-in page is tidier: no dark shadows behind the feature cards and sample documents, no faint blue glow in the corner, and the photo side says documents and templates instead of forms.",
-      "audience": "all"
-    }
-  ],
+  "unreleased": [],
   "releases": [
     {
       "version": "1.7.0",
@@ -41,6 +10,36 @@
           "kind": "improved",
           "area": "screens",
           "text": "The sign-in page now has a photo slideshow of Barangay Mayondon Hall on the left, with sample forms and resident records.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "The sign-in page now shows all seven documents in its Documents slide, including the Assistance Certification.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "The About this system window on the sign-in page is wider and has no top or bottom bar: only the X in the corner closes it.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "screens",
+          "text": "On the sign-in page the light and dark button now shows the right icon the first time the page is opened, and the four feature cards on the photo side are all the same height.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "The sign-in page is tidier: no dark shadows behind the feature cards and sample documents, no faint blue glow in the corner, and the photo side says documents and templates instead of forms.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "accounts",
+          "text": "When signing in fails, a pop-up now says why in plain words: the email address or password is incorrect, the account is turned off, there were too many wrong attempts, or the office computer cannot be reached. Before, every failure gave the same general message, partly in English only.",
           "audience": "all"
         },
         {
