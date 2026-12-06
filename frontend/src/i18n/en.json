@@ -50,7 +50,8 @@
       "updates": "Updates",
       "backup": "Backup",
       "activity": "Activity Log",
-      "screens": "Screens"
+      "screens": "Screens",
+      "system": "System"
     },
     "unseen": "New to you",
     "unseenHint": "“New to you” marks what changed since you last looked.",

@@ -10,6 +10,10 @@ const read = (path: string) =>
 const notes = read("../src/config/releases.json")
 const pkg = read("../package.json")
 const [latest] = notes.releases
+// A note only administrators may read, taken from the newest release.
+const adminNote = latest.changes.find(
+  (change: { audience: string }) => change.audience === "admin",
+)
 
 const KINDS = ["new", "improved", "fixed"]
 const AREAS = [
@@ -22,6 +26,7 @@ const AREAS = [
   "backup",
   "activity",
   "screens",
+  "system",
 ]
 
 const user = (role: "admin" | "staff") => ({
@@ -106,7 +111,7 @@ test("an administrator sees the current release first and can open an older one"
   const current = dialog.getByTestId("whats-new-current")
   await expect(current).toContainText("You are on this version")
   await expect(current).toContainText(latest.version)
-  await expect(current).toContainText("Check-Mayondon")
+  await expect(current).toContainText(adminNote.text)
   await expect(dialog.getByTestId("whats-new-release")).toHaveCount(
     notes.releases.length - 1,
   )
@@ -127,7 +132,7 @@ test("an administrator sees the current release first and can open an older one"
 test("staff do not see administrator notes", async ({ page }) => {
   const dialog = await open(page, "staff")
   await expect(dialog.getByTestId("whats-new-current")).not.toContainText(
-    "Check-Mayondon",
+    adminNote.text,
   )
   await dialog.getByTestId("whats-new-search").fill("Deaths report")
   await expect(dialog.getByRole("status")).toHaveText(

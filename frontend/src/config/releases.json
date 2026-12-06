@@ -1,85 +1,91 @@
 {
-  "unreleased": [
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "After a document is issued, the New Issuance window now shrinks to a small window with the reference number and the print and save buttons.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "In the New Issuance window the fill-this-in warning now shows at the top right of its box instead of under it, so the boxes sit closer together and the small help texts line up.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "Colours are now easier to see on very bright screens: table rows light up clearly when the pointer is over them, buttons, borders, boxes and panels stand out more, and the page is a little less white.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "The sign-in page now has a photo slideshow of Barangay Mayondon Hall on the left, with sample forms and resident records.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "updates",
-      "text": "The Update window is clearer: it shows the current and the new version, explains what will happen, and shows how long the update has been running.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "The Get help menu now opens above its button, and the footer shows the version number as plain text.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "issuances",
-      "text": "The Residency certificate wording options now appear in Filipino when Filipino is chosen.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "system",
-      "text": "The secure (https) address now works when more than one address is set.",
-      "audience": "admin"
-    },
-    {
-      "kind": "fixed",
-      "area": "system",
-      "text": "The secure (https) address now opens when it is a number address, not only a name.",
-      "audience": "admin"
-    },
-    {
-      "kind": "new",
-      "area": "updates",
-      "text": "The Update window now lists what is new in the version that is waiting.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "reports",
-      "text": "On a narrow screen the report tables now show as cards instead of scrolling sideways. Printed reports are unchanged.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "screens",
-      "text": "On a narrow screen, lists shown as cards can still be sorted and a whole page can be selected.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "printing",
-      "text": "The seal on the Franchise certificate preview is no longer cut off at the bottom.",
-      "audience": "all"
-    }
-  ],
+  "unreleased": [],
   "releases": [
+    {
+      "version": "1.7.0",
+      "date": "2026-12-06",
+      "headline": "New sign-in page and a tidier New Issuance window",
+      "changes": [
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "The sign-in page now has a photo slideshow of Barangay Mayondon Hall on the left, with sample forms and resident records.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "updates",
+          "text": "The Update window is clearer: it shows the current and the new version, explains what will happen, and shows how long the update has been running.",
+          "audience": "all"
+        },
+        {
+          "kind": "new",
+          "area": "updates",
+          "text": "The Update window now lists what is new in the version that is waiting.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "The Get help menu now opens above its button, and the footer shows the version number as plain text.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "After a document is issued, the New Issuance window now shrinks to a small window with the reference number and the print and save buttons.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "In the New Issuance window the fill-this-in warning now shows at the top right of its box instead of under it, so the boxes sit closer together and the small help texts line up.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "Colours are now easier to see on very bright screens: table rows light up clearly when the pointer is over them, buttons, borders, boxes and panels stand out more, and the page is a little less white.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "The Residency certificate wording options now appear in Filipino when Filipino is chosen.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "reports",
+          "text": "On a narrow screen the report tables now show as cards instead of scrolling sideways. Printed reports are unchanged.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "screens",
+          "text": "On a narrow screen, lists shown as cards can still be sorted and a whole page can be selected.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "The seal on the Franchise certificate preview is no longer cut off at the bottom.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "system",
+          "text": "The secure (https) address now works when more than one address is set.",
+          "audience": "admin"
+        },
+        {
+          "kind": "fixed",
+          "area": "system",
+          "text": "The secure (https) address now opens when it is a number address, not only a name.",
+          "audience": "admin"
+        }
+      ]
+    },
     {
       "version": "1.6.0",
       "date": "2026-12-05",

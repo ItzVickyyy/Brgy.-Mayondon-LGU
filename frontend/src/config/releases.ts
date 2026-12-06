@@ -16,6 +16,7 @@ export const CHANGE_AREAS = [
   "backup",
   "activity",
   "screens",
+  "system",
 ] as const
 
 export type ChangeKind = (typeof CHANGE_KINDS)[number]
