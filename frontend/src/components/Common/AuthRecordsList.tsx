@@ -64,6 +64,19 @@ const nameOf = (r: SampleResident) => `${r.first} ${r.middle} ${r.last}`
 
 const SPEED = 28 // pixels per second
 
+/* One copy of the list is exactly the distance from the first card to the first card of the
+   second copy (cards, gaps and any open details), so jumping by it is invisible. */
+function wrap(el: HTMLElement) {
+  const n = SAMPLE_RESIDENTS.length
+  const period =
+    (el.children[n] as HTMLElement).offsetTop -
+    (el.children[0] as HTMLElement).offsetTop
+  if (period <= 0) return
+  const start = (el.children[0] as HTMLElement).offsetTop
+  if (el.scrollTop >= start + period) el.scrollTop -= period
+  else if (el.scrollTop < start) el.scrollTop += period
+}
+
 /** The sign-in page's Records slide: sample resident cards that scroll by themselves, round
  * and round. Hover (or focus, or an open card) pauses it; the wheel and keys scroll by hand.
  * Click a card to open its details, click again to close. The list is drawn twice so the
@@ -94,21 +107,13 @@ export function AuthRecordsList() {
       if (whole >= 1) {
         el.scrollTop += whole
         carry -= whole
+        wrap(el)
       }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [still])
-
-  /* Keep the position inside the first copy, whichever way it is scrolled. */
-  const wrap = () => {
-    const el = box.current
-    if (!el) return
-    const half = el.scrollHeight / 2
-    if (el.scrollTop >= half) el.scrollTop -= half
-    else if (el.scrollTop <= 0) el.scrollTop += half
-  }
 
   return (
     <section
@@ -122,7 +127,7 @@ export function AuthRecordsList() {
     >
       <ul
         ref={box}
-        onScroll={wrap}
+        onScroll={(event) => wrap(event.currentTarget)}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable list must be reachable by keyboard
         tabIndex={0}
         aria-label={t("login.showcase.records.listLabel")}

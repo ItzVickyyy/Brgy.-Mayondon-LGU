@@ -260,31 +260,39 @@ export function AuthShowcase() {
         </div>
       </div>
 
-      {/* Caption bar: caption, slide dashes, previous and next. */}
+      {/* Caption bar, small and centred: caption, slide dashes, then previous, pause, next. */}
       <div className="showcase-bar">
-        <p aria-live="polite" className="truncate text-xs text-white/90">
+        <p aria-live="polite" className="text-xs text-white/90">
           {current.caption}
         </p>
-        <div className="ml-auto flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            {slides.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={t("login.showcase.goTo", { n: i + 1 })}
-                aria-current={i === index}
-                onClick={() => go(i)}
-                className="group flex h-6 w-6 items-center justify-center focus-visible:outline-none"
-              >
-                <span
-                  className={cn(
-                    "h-[3px] rounded-full bg-white/35 transition-all duration-300 group-hover:bg-white/60 group-focus-visible:ring-2 group-focus-visible:ring-white",
-                    i === index ? "w-7 bg-white" : "w-4",
-                  )}
-                />
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-1.5">
+          {slides.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={t("login.showcase.goTo", { n: i + 1 })}
+              aria-current={i === index}
+              onClick={() => go(i)}
+              className="group flex h-6 w-6 items-center justify-center focus-visible:outline-none"
+            >
+              <span
+                className={cn(
+                  "h-[3px] rounded-full bg-white/35 transition-all duration-300 group-hover:bg-white/60 group-focus-visible:ring-2 group-focus-visible:ring-white",
+                  i === index ? "w-7 bg-white" : "w-4",
+                )}
+              />
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label={t("login.showcase.prev")}
+            onClick={() => go(index - 1)}
+            className="showcase-round"
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" />
+          </button>
           <button
             type="button"
             aria-label={t(
@@ -298,14 +306,6 @@ export function AuthShowcase() {
             ) : (
               <Pause aria-hidden="true" className="size-3.5" />
             )}
-          </button>
-          <button
-            type="button"
-            aria-label={t("login.showcase.prev")}
-            onClick={() => go(index - 1)}
-            className="showcase-round"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
           </button>
           <button
             type="button"
