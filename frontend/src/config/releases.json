@@ -1,6 +1,12 @@
 {
   "unreleased": [
     {
+      "kind": "improved",
+      "area": "screens",
+      "text": "The About this system window on the sign-in page is wider and has no top or bottom bar: only the X in the corner closes it.",
+      "audience": "all"
+    },
+    {
       "kind": "fixed",
       "area": "screens",
       "text": "On the sign-in page the light and dark button now shows the right icon the first time the page is opened, and the four feature cards on the photo side are all the same height.",

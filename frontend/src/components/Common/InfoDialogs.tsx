@@ -48,6 +48,8 @@ const widths = {
   md: "sm:max-w-md",
   /** Every reading page (Get help, Learn more, Terms, Privacy, Dev Note, About) shares this one width. */
   lg: "sm:max-w-5xl",
+  /** The About page on the sign-in screen: wider, to give its cards room. */
+  xl: "sm:max-w-7xl",
 } as const
 
 /**
@@ -63,6 +65,7 @@ export function InfoDialog({
   icon: Icon,
   size = "lg",
   flushTop = false,
+  bare = false,
   headerExtra,
   children,
 }: DialogProps & {
@@ -71,6 +74,8 @@ export function InfoDialog({
   icon?: LucideIcon
   size?: keyof typeof widths
   flushTop?: boolean
+  /** No visible header or footer bar: only the content and the X in the corner (the title is still read aloud). */
+  bare?: boolean
   /** Shown under the title inside the fixed header (the Get help search box). */
   headerExtra?: ReactNode
   children: ReactNode
@@ -79,7 +84,7 @@ export function InfoDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn(modalShell, widths[size])}>
-        <DialogHeader className={modalHeader}>
+        <DialogHeader className={bare ? "sr-only" : modalHeader}>
           <div className="flex items-center gap-3 text-left">
             {Icon ? (
               <span
@@ -115,16 +120,18 @@ export function InfoDialog({
         >
           {children}
         </div>
-        <div className={cn(modalFooter, "flex justify-end")}>
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="info-close"
-            onClick={() => onOpenChange(false)}
-          >
-            {t("common.ui.close")}
-          </Button>
-        </div>
+        {bare ? null : (
+          <div className={cn(modalFooter, "flex justify-end")}>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="info-close"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("common.ui.close")}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -1644,6 +1651,8 @@ export function AboutDialog(props: DialogProps) {
       icon={Info}
       title="About this system"
       description={`${SITE.brandName}, ${SITE.location}`}
+      size="xl"
+      bare
     >
       <AboutContent />
     </InfoDialog>

@@ -31,6 +31,10 @@ test("the About button opens the page about the system and it closes again", asy
     dialog.getByText("Project KOMUNITECH", { exact: true }),
   ).toBeVisible()
   await expect(dialog.getByText("How it works", { exact: true })).toBeVisible()
+  // No header or footer bar: only the X in the corner closes it, and the window is wide.
+  await expect(dialog.getByTestId("info-close")).toHaveCount(0)
+  await expect(dialog.getByRole("button", { name: "Close" })).toHaveCount(1)
+  expect((await dialog.boundingBox())?.width).toBeGreaterThan(1100)
   await expect(
     dialog.getByText("Where the data lives", { exact: true }),
   ).toBeVisible()
