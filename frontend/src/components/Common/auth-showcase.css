@@ -298,147 +298,88 @@
   animation-delay: calc(var(--i) * 90ms + 200ms);
 }
 
-/* Records slide: a working copy of the Resident List, on made-up rows. */
-.showcase-win-wrap {
+/* Records slide: a scrollable list of sample resident cards. */
+.showcase-records {
   position: absolute;
+  right: 3rem;
   top: max(15%, 8rem);
   bottom: 8rem;
-  right: 2.5rem;
-  left: calc(4rem + var(--sc-copy) + 1.5rem);
-  display: flex;
-  align-items: flex-start;
+  width: min(23rem, calc(100cqw - var(--sc-copy) - 8.5rem));
   pointer-events: auto;
 }
 
-.is-active .showcase-win-wrap {
+.is-active .showcase-records {
   animation: showcase-fade 700ms ease 200ms backwards;
 }
 
-.showcase-win {
+.showcase-records-scroll {
+  height: 100%;
+  margin: 0;
+  padding: 0 0.4rem 2rem 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(1 0 0 / 0.4) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+}
+
+.showcase-records-scroll:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  border-radius: 0.8rem;
+}
+
+.showcase-record {
+  border: 1px solid oklch(1 0 0 / 0.2);
+  border-radius: 0.8rem;
+  background: oklch(0.3 calc(0.1 * var(--sc-c)) var(--sc-h) / 0.82);
+  box-shadow: 0 10px 30px oklch(0.1 calc(0.05 * var(--sc-c)) var(--sc-h) / 0.35);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.showcase-record:hover,
+.showcase-record[data-open="true"] {
+  border-color: oklch(1 0 0 / 0.4);
+  background: oklch(0.36 calc(0.1 * var(--sc-c)) var(--sc-h) / 0.9);
+}
+
+.showcase-record-btn {
   display: flex;
   width: 100%;
-  max-height: 100%;
-  flex-direction: column;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.8rem;
+  color: inherit;
+  cursor: pointer;
 }
 
-.showcase-table {
-  min-height: 0;
-  overflow: auto;
+.showcase-record-btn:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
 }
 
-.showcase-pager {
-  flex-shrink: 0;
+.showcase-record-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 1rem;
+  margin: 0;
+  padding: 0.2rem 0.85rem 0.85rem;
+  border-top: 1px solid oklch(1 0 0 / 0.12);
+  padding-top: 0.7rem;
 }
 
-/* Short table: from 30rem the address and sex columns drop out, as the real list drops
-   its optional columns. Below 30rem each row is a card, with the heading row kept as a
-   bar of sort buttons (the same rules as the real list in index.css). */
-@container rec (max-width: 44rem) {
-  .showcase-table [data-col="address"],
-  .showcase-table [data-col="sex"] {
-    display: none;
-  }
-}
-
-@container rec (max-width: 36rem) {
-  .showcase-pager > div {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.25rem;
-    padding: 0.5rem 1rem;
-  }
-  .showcase-pager nav {
-    justify-content: space-between;
-  }
-}
-
-@container rec (max-width: 30rem) {
-  .showcase-table table,
-  .showcase-table tbody {
-    display: block;
-  }
-  .showcase-head-row {
-    display: block;
-    font-size: 0.65rem;
-  }
-  .showcase-head-row tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 0.5rem;
-    padding: 0 1rem;
-  }
-  .showcase-head-row th {
-    display: none;
-  }
-  .showcase-head-row th:has(button) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0;
-    width: auto;
-    min-width: 0;
-    min-height: 2.75rem;
-  }
-  .showcase-head-row th[data-col="address"],
-  .showcase-head-row th[data-col="sex"] {
-    display: none;
-  }
-  .showcase-head-row th button:not([role="checkbox"]) {
-    margin: 0;
-    min-height: 2.75rem;
-    padding-left: 0.5rem;
-  }
-  .showcase-head-row [data-page-text] {
-    display: inline;
-    white-space: nowrap;
-  }
-  /* A compact card: tick box on the left, View on the right, three lines between. */
-  .showcase-row {
-    position: relative;
-    display: block;
-    min-height: 4.6rem;
-    padding: 0.7rem 6.25rem 0.7rem 3rem;
-  }
-  .showcase-row td {
-    display: block;
-    padding: 0;
-  }
-  .showcase-row .showcase-cell-pick {
-    position: absolute;
-    left: 1rem;
-    top: 50%;
-    width: auto;
-    transform: translateY(-50%);
-  }
-  .showcase-row td[data-col="actions"] {
-    position: absolute;
-    right: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-  .showcase-pager nav button {
-    padding-inline: 0.6rem;
-  }
-  .showcase-pager nav {
-    gap: 0.25rem;
-  }
-  .showcase-pager nav button svg {
-    display: none;
-  }
-  .showcase-pager nav > span {
-    min-width: 0;
-    flex: 1;
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-  .showcase-pager > div {
-    padding: 0.4rem 0.75rem;
-  }
+.showcase-record-more > div:nth-child(-n + 2) {
+  grid-column: 1 / -1;
 }
 
 /* Narrow panel (a small laptop or a tablet): the About cards keep only their titles, and the
-   Records window takes the whole width, so the slide's words step aside (the caption bar
+   Records list takes the whole width, so the slide's words step aside (the caption bar
    still names the slide). */
 @container (max-width: 44rem) {
   .showcase-about-text {
@@ -451,20 +392,18 @@
   .showcase-slide[data-slide="records"] .showcase-copy {
     display: none;
   }
-  .showcase-win-wrap {
+  .showcase-records {
     left: 2rem;
     right: 2rem;
+    width: auto;
   }
 }
 
 /* Short screens: tuck the copy up so the caption bar never covers it. */
 @media (max-height: 820px) {
-  .showcase-win-wrap {
+  .showcase-records {
     top: max(13%, 8rem);
     bottom: 7rem;
-  }
-  .showcase-win-desc {
-    display: none;
   }
 }
 

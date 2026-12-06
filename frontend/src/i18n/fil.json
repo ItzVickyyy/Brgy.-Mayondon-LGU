@@ -356,7 +356,7 @@
         }
       },
       "records": {
-        "back": "Bumalik sa listahan"
+        "listLabel": "Mga halimbawang card ng residente"
       }
     }
   },

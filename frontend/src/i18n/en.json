@@ -356,7 +356,7 @@
         }
       },
       "records": {
-        "back": "Back to the list"
+        "listLabel": "Sample resident cards"
       }
     }
   },

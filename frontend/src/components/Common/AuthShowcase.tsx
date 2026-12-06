@@ -13,7 +13,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { AboutButton } from "@/components/Common/AboutButton"
-import { AuthRecordsTable } from "@/components/Common/AuthRecordsTable"
+import { AuthRecordsList } from "@/components/Common/AuthRecordsList"
 import { SITE } from "@/config/site"
 import { cn } from "@/lib/utils"
 import "./auth-showcase.css"
@@ -171,11 +171,7 @@ export function AuthShowcase() {
       title: t("login.showcase.slides.records.title"),
       text: t("login.showcase.slides.records.text"),
       caption: t("login.showcase.slides.records.caption"),
-      art: (
-        <div className="showcase-win-wrap">
-          <AuthRecordsTable />
-        </div>
-      ),
+      art: <AuthRecordsList />,
     },
   ]
   const count = slides.length
