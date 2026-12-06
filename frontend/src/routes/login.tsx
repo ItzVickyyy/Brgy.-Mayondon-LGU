@@ -5,7 +5,7 @@ import {
   redirect,
 } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
-import { Lock, LockKeyhole, Mail } from "lucide-react"
+import { Lock, Mail } from "lucide-react"
 import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -39,7 +39,7 @@ type FormData = { username: string; password: string }
 const delay = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as CSSProperties
 
 const iconClass =
-  "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-hover:text-foreground group-focus-within:text-brand"
+  "pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-hover:text-foreground group-focus-within:text-brand"
 
 function getLoginErrorMessage(error: unknown, t: TFunction): string {
   const candidate = error as {
@@ -160,7 +160,7 @@ function Login() {
 
   if (mfaToken) {
     return (
-      <AuthLayout>
+      <AuthLayout plain>
         <MfaStep
           mfaToken={mfaToken}
           onExpired={() => {
@@ -173,17 +173,17 @@ function Login() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout plain>
       <Form {...form}>
         <form
           noValidate
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="auth-rise flex flex-col gap-1" style={delay(60)}>
-            <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/20">
-              <LockKeyhole aria-hidden="true" className="size-6" />
-            </div>
+          <div
+            className="auth-rise flex flex-col gap-1 text-center"
+            style={delay(60)}
+          >
             <h1 className="text-2xl font-bold tracking-tight">
               {t("login.title")}
             </h1>
@@ -225,7 +225,7 @@ function Login() {
                         placeholder={t("login.emailPlaceholder")}
                         type="email"
                         autoComplete="username"
-                        className="h-11 pl-10 hover:border-ring/50"
+                        className="h-11 bg-background pl-10 hover:border-ring/50"
                         {...field}
                       />
                     </FormControl>
@@ -240,15 +240,7 @@ function Login() {
               name="password"
               render={({ field }) => (
                 <FormItem className="auth-rise relative" style={delay(180)}>
-                  <div className="flex items-center">
-                    <FormLabel>{t("login.passwordLabel")}</FormLabel>
-                    <RouterLink
-                      to="/recover-password"
-                      className="ml-auto text-sm font-medium text-brand underline-offset-4 transition-colors hover:text-brand/80 hover:underline"
-                    >
-                      {t("login.forgotPassword")}
-                    </RouterLink>
-                  </div>
+                  <FormLabel>{t("login.passwordLabel")}</FormLabel>
                   <div className="group relative">
                     <Lock aria-hidden="true" className={iconClass} />
                     <FormControl>
@@ -256,7 +248,7 @@ function Login() {
                         data-testid="password-input"
                         placeholder={t("login.passwordPlaceholder")}
                         autoComplete="current-password"
-                        className="h-11 pl-10"
+                        className="h-11 bg-background pl-10"
                         {...field}
                       />
                     </FormControl>
@@ -266,31 +258,40 @@ function Login() {
               )}
             />
 
+            {/* Under the password box: "Remember password" on the left, "Forgot password?" on the right. */}
             <div
-              className="auth-rise -mt-1 flex items-center gap-2"
+              className="auth-rise flex items-center justify-between gap-3"
               style={delay(210)}
             >
-              <Checkbox
-                id="remember-today"
-                data-testid="remember-today"
-                checked={remember}
-                onCheckedChange={(value) => {
-                  const next = value === true
-                  setRemember(next)
-                  if (!next) void clearRemembered()
-                }}
-              />
-              <Label
-                htmlFor="remember-today"
-                className="cursor-pointer text-sm font-normal"
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="remember-today"
+                  data-testid="remember-today"
+                  checked={remember}
+                  onCheckedChange={(value) => {
+                    const next = value === true
+                    setRemember(next)
+                    if (!next) void clearRemembered()
+                  }}
+                />
+                <Label
+                  htmlFor="remember-today"
+                  className="cursor-pointer text-sm font-normal"
+                >
+                  {t("login.rememberToday")}
+                </Label>
+              </div>
+              <RouterLink
+                to="/recover-password"
+                className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
               >
-                {t("login.rememberToday")}
-              </Label>
+                {t("login.forgotPassword")}
+              </RouterLink>
             </div>
 
             <LoadingButton
               type="submit"
-              className="auth-rise auth-cta h-11 w-full hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0"
+              className="auth-rise auth-cta h-11 w-full hover:shadow-md"
               style={delay(240)}
               loading={loginMutation.isPending}
             >

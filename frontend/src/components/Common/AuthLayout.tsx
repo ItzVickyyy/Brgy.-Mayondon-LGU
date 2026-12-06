@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
 import { AboutButton } from "@/components/Common/AboutButton"
+import { AppBackdrop } from "@/components/Common/AppBackdrop"
 import { Appearance } from "@/components/Common/Appearance"
 import { AuthShowcase } from "@/components/Common/AuthShowcase"
 import { FullscreenButton } from "@/components/Common/FullscreenButton"
@@ -11,20 +12,24 @@ import { Footer } from "./Footer"
 
 interface AuthLayoutProps {
   children: React.ReactNode
+  /** No white card around the content (the sign-in page); the other auth pages keep it. */
+  plain?: boolean
 }
 
 const BRAND_NAME = "Barangay Mayondon"
 
 const delay = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as CSSProperties
 
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout({ children, plain = false }: AuthLayoutProps) {
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-[5fr_4fr]">
       {/* Left panel: photo slideshow with sample forms and records (desktop only). */}
       <AuthShowcase />
 
-      {/* Form panel: the form sits in a soft card on a tinted background. */}
+      {/* Form panel: a tinted background with the same quiet shapes as the main pages; the form
+          sits in a soft card, or straight on the background when `plain`. */}
       <div className="relative flex min-h-svh flex-col overflow-hidden bg-muted/50 dark:bg-background">
+        <AppBackdrop />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/10 blur-3xl dark:bg-sky-400/10"
@@ -53,9 +58,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               <AboutButton className="-ml-4 text-brand hover:bg-brand/10" />
             </div>
 
-            <div className="rounded-2xl border bg-card p-7 shadow-xl shadow-primary/5 transition-shadow duration-300 hover:shadow-2xl hover:shadow-primary/15 sm:p-9">
-              {children}
-            </div>
+            {plain ? (
+              children
+            ) : (
+              <div className="rounded-2xl border bg-card p-7 shadow-xl shadow-primary/5 transition-shadow duration-300 hover:shadow-2xl hover:shadow-primary/15 sm:p-9">
+                {children}
+              </div>
+            )}
           </div>
         </main>
 
