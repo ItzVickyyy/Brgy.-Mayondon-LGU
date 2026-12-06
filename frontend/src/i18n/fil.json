@@ -3301,6 +3301,7 @@
     "selection": {
       "selectRow": "Piliin si {{name}}",
       "selectPage": "Piliin ang lahat ng hilera sa pahinang ito",
+      "selectPageShort": "Piliin ang pahina",
       "hint": "Lagyan ng tsek ang mga hilera para i-export o i-print.",
       "bar": "Mga napiling hilera",
       "count_one": "{{count}} ang napili",

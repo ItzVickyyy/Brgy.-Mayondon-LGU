@@ -413,6 +413,23 @@ function Reports() {
   const importsPagination = usePagination(importRows, 10, resetKey)
   const utilizationPagination = usePagination(utilizationRows, 12, resetKey)
 
+  // Card view of the report tables on narrow screens (index.css `.report-cards`):
+  // every body and foot cell gets its column name from the heading, so a card can
+  // show "Issued: 12". Printing is unaffected (the card rules are screen-only).
+  useEffect(() => {
+    for (const table of document.querySelectorAll(".report-cards table")) {
+      const labels = Array.from(table.querySelectorAll("thead th")).map(
+        (th) => th.textContent?.trim() ?? "",
+      )
+      for (const row of table.querySelectorAll("tbody tr, tfoot tr")) {
+        row.querySelectorAll(":scope > td").forEach((cell, i) => {
+          if (i === 0 || !labels[i]) cell.removeAttribute("data-label")
+          else cell.setAttribute("data-label", labels[i])
+        })
+      }
+    }
+  })
+
   // Prints the previewed report only: the app shell is hidden by index.css while
   // the body carries "report-printing", and a dark theme is printed as light.
   useEffect(() => {
@@ -749,7 +766,7 @@ function Reports() {
       if (typeQuery.isError || !typeQuery.data)
         return loadFailed(() => typeQuery.refetch())
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.issuances.title", { period: appliedPeriodText })}
           </h3>
@@ -819,7 +836,7 @@ function Reports() {
       if (purposeQuery.isError || !purposeQuery.data)
         return loadFailed(() => purposeQuery.refetch())
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.purpose.title", { period: appliedPeriodText })}
           </h3>
@@ -885,7 +902,7 @@ function Reports() {
       if (utilizationQuery.isError || !utilizationQuery.data)
         return loadFailed(() => utilizationQuery.refetch())
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.utilization.title", {
               period: appliedPeriodText,
@@ -967,7 +984,7 @@ function Reports() {
       const data = deathsQuery.data
       const rows = deathRows(data, t)
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.deaths.title", { period: appliedPeriodText })}
           </h3>
@@ -1023,7 +1040,7 @@ function Reports() {
       if (expiryQuery.isError || !expiryQuery.data)
         return loadFailed(() => expiryQuery.refetch())
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.expiry.title")}
           </h3>
@@ -1133,7 +1150,7 @@ function Reports() {
           />
         )
       return (
-        <div className="overflow-x-auto">
+        <div className="report-cards overflow-x-auto">
           <h3 className="mb-3 font-semibold tracking-tight">
             {t("admin.reports.imports.title")}
           </h3>
@@ -1215,7 +1232,7 @@ function Reports() {
     if (accountQuery.isError || !accountQuery.data)
       return loadFailed(() => accountQuery.refetch())
     return (
-      <div className="overflow-x-auto">
+      <div className="report-cards overflow-x-auto">
         <h3 className="mb-3 font-semibold tracking-tight">
           {t("admin.reports.accounts.title", { period: appliedPeriodText })}
         </h3>

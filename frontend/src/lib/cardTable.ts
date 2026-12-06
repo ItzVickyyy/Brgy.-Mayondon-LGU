@@ -3,12 +3,13 @@
 // sidebar is accounted for) picks the layout: from 59rem a normal table, below
 // it every row is a card: first cell on its own line, the other cells wrapped
 // side by side with their column name in front, the buttons last. The Actions
-// cell is no longer sticky there. The class strings are written out in full so
+// cell is no longer sticky there. The header row stays as a wrapping bar (patch 447) so sorting
+// and "select page" still work: `index.css` `.card-head-*` shows only the headings with a button. The class strings are written out in full so
 // Tailwind can see them; `index.css` switches off the Actions edge shadow.
 export const cardTable = {
   box: "@container/cards overflow-x-auto",
   table: "@max-[59rem]/cards:block",
-  head: "@max-[59rem]/cards:hidden",
+  head: "card-head-cards",
   body: "@max-[59rem]/cards:block",
   row: "@max-[59rem]/cards:flex @max-[59rem]/cards:flex-wrap @max-[59rem]/cards:gap-x-4 @max-[59rem]/cards:gap-y-1 @max-[59rem]/cards:px-4 @max-[59rem]/cards:py-3",
   cell: "@max-[59rem]/cards:block @max-[59rem]/cards:p-0",
@@ -33,7 +34,7 @@ export const cardTable = {
 export const wideCardTable = {
   box: "@container/wide-cards overflow-x-auto",
   table: "@max-[80rem]/wide-cards:block",
-  head: "@max-[80rem]/wide-cards:hidden",
+  head: "card-head-wide",
   body: "@max-[80rem]/wide-cards:block",
   row: "@max-[80rem]/wide-cards:flex @max-[80rem]/wide-cards:flex-wrap @max-[80rem]/wide-cards:gap-x-4 @max-[80rem]/wide-cards:gap-y-1 @max-[80rem]/wide-cards:px-4 @max-[80rem]/wide-cards:py-3",
   cell: "@max-[80rem]/wide-cards:block @max-[80rem]/wide-cards:p-0",

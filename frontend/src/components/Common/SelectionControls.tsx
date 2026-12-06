@@ -60,13 +60,21 @@ export function PageCheckbox({
 }) {
   const { t } = useTranslation()
   return (
-    <Checkbox
-      data-testid="page-select"
-      checked={all ? true : some ? "indeterminate" : false}
-      onCheckedChange={onChange}
-      aria-label={t("common.selection.selectPage")}
-      className="block size-5"
-    />
+    // `contents`: the label adds no box. Its text shows only in card view (index.css), where the
+    // header row is a bar of sort buttons and this one.
+    // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside the label
+    <label className="contents">
+      <Checkbox
+        data-testid="page-select"
+        checked={all ? true : some ? "indeterminate" : false}
+        onCheckedChange={onChange}
+        aria-label={t("common.selection.selectPage")}
+        className="block size-5"
+      />
+      <span data-page-text className="hidden text-xs font-medium uppercase">
+        {t("common.selection.selectPageShort")}
+      </span>
+    </label>
   )
 }
 

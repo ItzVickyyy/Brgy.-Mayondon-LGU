@@ -23,6 +23,24 @@
       "area": "updates",
       "text": "The Update window now lists what is new in the version that is waiting.",
       "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "reports",
+      "text": "On a narrow screen the report tables now show as cards instead of scrolling sideways. Printed reports are unchanged.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "screens",
+      "text": "On a narrow screen, lists shown as cards can still be sorted and a whole page can be selected.",
+      "audience": "all"
+    },
+    {
+      "kind": "fixed",
+      "area": "printing",
+      "text": "The seal on the Franchise certificate preview is no longer cut off at the bottom.",
+      "audience": "all"
     }
   ],
   "releases": [

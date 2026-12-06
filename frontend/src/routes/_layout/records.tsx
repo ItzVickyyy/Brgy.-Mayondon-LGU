@@ -480,7 +480,7 @@ function RecordsManagement() {
               <>
                 <div className="@container/records overflow-x-auto">
                   <table className="w-full text-left text-sm @max-[47rem]/records:block @[47rem]/records:min-w-[720px] @[59rem]/records:min-w-[900px]">
-                    <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground @max-[47rem]/records:hidden">
+                    <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground card-head-records">
                       <tr>
                         <th className={selectCol}>
                           <PageCheckbox
@@ -493,6 +493,9 @@ function RecordsManagement() {
                           <th
                             key={column}
                             aria-sort={sort.ariaSort(column)}
+                            data-optional={
+                              optionalColumn(column) ? "" : undefined
+                            }
                             className={`px-2 py-3 align-middle font-medium ${column === "actions" ? "sticky right-0 bg-muted sticky-head-cell text-center" : ""} ${optionalColumn(column)}`}
                           >
                             <SortLabel

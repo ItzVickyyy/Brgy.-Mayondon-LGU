@@ -1,5 +1,5 @@
-// Patch 322 (and 329, Deaths): the seven Management Reports tables must fit the box without a sideways scroll from 1024 px up
-// (below that they scroll inside their own box, as before; the same tables are printed, so no cards)
+// Patch 322 (and 329, Deaths; 447): the seven Management Reports tables must fit the box without a sideways scroll at every width,
+// down to 390 px (below about 650 px of box a row becomes a card on screen; a printed report stays a table)
 // (long e-mail, long file name, long names; English and Filipino). Mocked API.
 import { expect, type Page, test } from "@playwright/test"
 import { chooseOption } from "./utils/select"
@@ -207,7 +207,7 @@ const types = [
 ] as const
 
 for (const language of ["en", "fil"] as const) {
-  for (const width of [1920, 1440, 1280, 1152, 1024]) {
+  for (const width of [1920, 1440, 1280, 1152, 1024, 900, 768, 390]) {
     for (const [index, type] of types.entries()) {
       test(`Reports ${type} table fits at ${width} px (${language})`, async ({
         page,
@@ -237,4 +237,24 @@ for (const language of ["en", "fil"] as const) {
       })
     }
   }
+}
+
+// Patch 447: on a narrow screen a row is a card with its column names; a printed report stays a table.
+for (const [index, type] of types.entries()) {
+  test(`Reports ${type}: cards on screen at 390 px, a table when printed`, async ({
+    page,
+  }) => {
+    await open(page, "en", 390)
+    await chooseOption(page.locator('[aria-haspopup="listbox"]').first(), index)
+    const table = page.locator(".report-cards table").first()
+    await expect(table.locator("tbody tr").first()).toBeVisible()
+    await expect(table).toHaveCSS("display", "block")
+    await expect(table.locator("thead")).toBeHidden()
+    if (type !== "deaths") {
+      await expect(table.locator("tbody td[data-label]").first()).toBeAttached()
+    }
+    await page.emulateMedia({ media: "print" })
+    await expect(table).toHaveCSS("display", "table")
+    await expect(table.locator("thead")).toBeVisible()
+  })
 }

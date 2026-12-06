@@ -1470,3 +1470,75 @@ tbody
     animation: none;
   }
 }
+
+/* Management Reports tables as cards on a narrow screen (patch 447): the box of the table
+   (`.report-cards`, container "report") under 40.7rem turns every row into a card, so nothing
+   scrolls sideways. Screen only: a printed report stays a table. Unlayered on purpose, to beat
+   the `min-w` utilities on the tables. The widest table needs 652 px as a table. */
+@media screen {
+  @container report (max-width: 40.7rem) {
+    .report-cards table,
+    .report-cards tbody,
+    .report-cards tfoot {
+      display: block;
+      min-width: 0;
+      width: 100%;
+    }
+    .report-cards thead {
+      display: none;
+    }
+    .report-cards tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      padding: 0.75rem 1rem;
+    }
+    .report-cards td {
+      display: block;
+      padding: 0;
+      max-width: 100%;
+    }
+    .report-cards td:first-child {
+      width: 100%;
+    }
+    .report-cards td[data-label]::before {
+      content: attr(data-label);
+      margin-right: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--muted-foreground);
+    }
+  }
+}
+.report-cards {
+  container: report / inline-size;
+}
+
+/* Card view keeps the header row as a bar (patch 447), so sorting and "select page" still work:
+   only the headings that hold a button stay (sort headings and the page checkbox), 44 px high,
+   with the page checkbox's text shown. The optional Records columns stay out. Unlayered on
+   purpose, to beat the utilities. One block per container (see lib/cardTable.ts). */
+@container cards (max-width: 59rem) {
+  .card-head-cards { display: block; }
+  .card-head-cards tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
+  .card-head-cards th { display: none; }
+  .card-head-cards th:has(button) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
+  .card-head-cards th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
+  .card-head-cards [data-page-text] { display: inline; white-space: nowrap; }
+}
+@container wide-cards (max-width: 80rem) {
+  .card-head-wide { display: block; }
+  .card-head-wide tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
+  .card-head-wide th { display: none; }
+  .card-head-wide th:has(button) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
+  .card-head-wide th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
+  .card-head-wide [data-page-text] { display: inline; white-space: nowrap; }
+}
+@container records (max-width: 47rem) {
+  .card-head-records { display: block; }
+  .card-head-records tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
+  .card-head-records th { display: none; }
+  .card-head-records th:has(button):not([data-optional]) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
+  .card-head-records th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
+  .card-head-records [data-page-text] { display: inline; white-space: nowrap; }
+}
