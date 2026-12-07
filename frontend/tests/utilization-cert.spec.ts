@@ -116,11 +116,11 @@ test("Print fills the certificate, records the print and opens the dialog", asyn
   await expect(sheet.getByTestId("utilization-sheet-clients")).toContainText(
     "as of: November 1, 2026 – November 28, 2026 Total: 6",
   )
-  // The certifier is the Head, Office of the Municipal Agriculturist (the Word format); the rating,
+  // The certifier is the Punong Barangay (the Word format, Dec 7); the rating,
   // remarks, date of issue and signature are left for them.
-  await expect(sheet).toContainText(
-    "Head, Office of the Municipal Agriculturist",
-  )
+  await expect(sheet).toContainText("Punong Barangay")
+  await expect(sheet).toContainText("Barangay Mayondon, Los Baños, Laguna")
+  await expect(sheet).not.toContainText("Agriculturist")
   await expect(sheet).toContainText(
     "Utilization Performance Rating: _____ out of 5",
   )

@@ -171,9 +171,9 @@ export function UtilizationSheet({
         <p className="cou-sign__line">_________________________________</p>
         <p>Signature over Printed Name</p>
         <p>
-          <strong>Head, Office of the Municipal Agriculturist</strong>
+          <strong>Punong Barangay</strong>
         </p>
-        <p>Los Baños, Laguna</p>
+        <p>Barangay Mayondon, Los Baños, Laguna</p>
       </div>
       <footer className="cou-foot">
         <img src={LSPU_SEAL} alt="" className="cou-foot__seal" />

@@ -164,8 +164,7 @@ export function UtilizationCertDialog({
                 </li>
                 <li>
                   Write the date of issue by hand and have it signed above the
-                  printed name (the form is certified by the Head, Office of the
-                  Municipal Agriculturist).
+                  printed name (the form is certified by the Punong Barangay).
                 </li>
               </ol>
             </section>

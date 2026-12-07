@@ -1,5 +1,12 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "fixed",
+      "area": "reports",
+      "text": "The Certificate of Utilization is now certified by the Punong Barangay instead of the Municipal Agriculturist.",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.7.0",
