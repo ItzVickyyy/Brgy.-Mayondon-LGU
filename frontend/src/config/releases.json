@@ -1,18 +1,17 @@
 {
-  "unreleased": [
-    {
-      "kind": "fixed",
-      "area": "reports",
-      "text": "The Certificate of Utilization is now certified by the Punong Barangay instead of the Municipal Agriculturist.",
-      "audience": "all"
-    }
-  ],
+  "unreleased": [],
   "releases": [
     {
       "version": "1.7.0",
       "date": "2026-12-06",
       "headline": "New sign-in page and a tidier New Issuance window",
       "changes": [
+        {
+          "kind": "fixed",
+          "area": "reports",
+          "text": "The Certificate of Utilization is now certified by the Punong Barangay instead of the Municipal Agriculturist.",
+          "audience": "all"
+        },
         {
           "kind": "improved",
           "area": "screens",
