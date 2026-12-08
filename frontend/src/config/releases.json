@@ -1,19 +1,25 @@
 {
-  "unreleased": [
-    {
-      "kind": "improved",
-      "area": "screens",
-      "text": "After you sign in, the dashboard now starts loading while the seal animation plays, so it opens already filled in instead of showing empty boxes first.",
-      "audience": "all"
-    },
-    {
-      "kind": "improved",
-      "area": "system",
-      "text": "The dashboard's population figures are worked out faster, which matters more as more residents are added.",
-      "audience": "all"
-    }
-  ],
+  "unreleased": [],
   "releases": [
+    {
+      "version": "1.7.1",
+      "date": "2026-12-08",
+      "headline": "A quicker dashboard after sign-in",
+      "changes": [
+        {
+          "kind": "improved",
+          "area": "screens",
+          "text": "After you sign in, the dashboard now starts loading while the seal animation plays, so it opens already filled in instead of showing empty boxes first.",
+          "audience": "all"
+        },
+        {
+          "kind": "improved",
+          "area": "system",
+          "text": "The dashboard's population figures are worked out faster, which matters more as more residents are added.",
+          "audience": "all"
+        }
+      ]
+    },
     {
       "version": "1.7.0",
       "date": "2026-12-06",

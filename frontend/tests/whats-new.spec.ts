@@ -10,10 +10,12 @@ const read = (path: string) =>
 const notes = read("../src/config/releases.json")
 const pkg = read("../package.json")
 const [latest] = notes.releases
-// A note only administrators may read, taken from the newest release.
-const adminNote = latest.changes.find(
-  (change: { audience: string }) => change.audience === "admin",
-)
+// Notes only administrators may read. A small release may have none of its own.
+const adminOnly = (change: { audience: string }) => change.audience === "admin"
+const latestAdminNotes = latest.changes.filter(adminOnly)
+const anyAdminNote = notes.releases
+  .flatMap((r: { changes: { audience: string }[] }) => r.changes)
+  .find(adminOnly)
 
 const KINDS = ["new", "improved", "fixed"]
 const AREAS = [
@@ -111,7 +113,9 @@ test("an administrator sees the current release first and can open an older one"
   const current = dialog.getByTestId("whats-new-current")
   await expect(current).toContainText("You are on this version")
   await expect(current).toContainText(latest.version)
-  await expect(current).toContainText(adminNote.text)
+  for (const note of latestAdminNotes) {
+    await expect(current).toContainText(note.text)
+  }
   await expect(dialog.getByTestId("whats-new-release")).toHaveCount(
     notes.releases.length - 1,
   )
@@ -131,13 +135,17 @@ test("an administrator sees the current release first and can open an older one"
 
 test("staff do not see administrator notes", async ({ page }) => {
   const dialog = await open(page, "staff")
-  await expect(dialog.getByTestId("whats-new-current")).not.toContainText(
-    adminNote.text,
-  )
-  await dialog.getByTestId("whats-new-search").fill("Deaths report")
-  await expect(dialog.getByRole("status")).toHaveText(
-    "No release notes match your search.",
-  )
+  for (const note of latestAdminNotes) {
+    await expect(dialog.getByTestId("whats-new-current")).not.toContainText(
+      note.text,
+    )
+  }
+  for (const hidden of ["Deaths report", anyAdminNote.text]) {
+    await dialog.getByTestId("whats-new-search").fill(hidden)
+    await expect(dialog.getByRole("status")).toHaveText(
+      "No release notes match your search.",
+    )
+  }
 })
 
 test("search opens the matching releases and clearing it brings the list back", async ({
