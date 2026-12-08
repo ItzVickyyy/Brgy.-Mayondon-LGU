@@ -92,11 +92,15 @@ export async function loadCurrentUser(): Promise<UserPublic> {
   return me
 }
 
-/** Forget who was signed in (sign-in, sign-out, 401/403). */
+/** Forget who was signed in, and what was shown to them (sign-in, sign-out, 401/403). */
 export function clearCurrentUser(): void {
   queryClient.removeQueries({ queryKey: CURRENT_USER_KEY })
   // Their own setup status (recovery questions, two-factor) must not be shown to the next
   // person who signs in on this browser (patch 402).
   queryClient.removeQueries({ queryKey: ["security-questions"] })
   queryClient.removeQueries({ queryKey: ["mfa"] })
+  // The dashboard answers are made for the signed-in person (staff see only their own activity),
+  // and since patch 474 they are also requested during the sign-in animation, so they go too.
+  queryClient.removeQueries({ queryKey: ["dashboard"] })
+  queryClient.removeQueries({ queryKey: ["dashboard-activity"] })
 }

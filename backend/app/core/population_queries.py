@@ -10,6 +10,7 @@ import uuid
 from collections import Counter
 from datetime import date, timedelta
 
+from sqlalchemy import select as sa_select
 from sqlmodel import Session, col, select
 
 from app.models_foundation import Sector
@@ -82,7 +83,25 @@ def _matches(name: str, words: tuple[str, ...]) -> bool:
 
 def population_summary(session: Session, today: date) -> DashboardPopulation:
     since = today - timedelta(days=GROWTH_WINDOW_DAYS)
-    residents = session.exec(select(Resident).where(Resident.status == "active")).all()
+    # Only the nine columns the figures use, not whole Resident objects: on 5,000 residents the
+    # object load was most of the time and it grows with every record. Same rows, same figures.
+    # (``select`` with this many columns is not typed by SQLModel or SQLAlchemy, hence the list.)
+    columns = [
+        col(Resident.id),
+        col(Resident.birthdate),
+        col(Resident.created_at),
+        col(Resident.voter_registration),
+        col(Resident.sex),
+        col(Resident.civil_status),
+        col(Resident.purok),
+        col(Resident.street_id),
+        col(Resident.house_number),
+    ]
+    residents = (
+        session.connection()
+        .execute(sa_select(*columns).where(col(Resident.status) == "active"))
+        .all()
+    )
 
     sectors: dict[int, str] = {}
     for sector_id, name in session.exec(select(col(Sector.id), col(Sector.name))).all():
@@ -108,23 +127,30 @@ def population_summary(session: Session, today: date) -> DashboardPopulation:
     household_first: dict[HouseholdKey, date] = {}
     pwd = seniors = children = teens = adults = solo = urban = indigenous = 0
 
-    for resident in residents:
-        rid = resident.id
-        birthdate = resident.birthdate
-        created_at = resident.created_at
+    for (
+        rid,
+        birthdate,
+        created_at,
+        voter_registration,
+        sex,
+        civil_status,
+        purok,
+        street_id,
+        house_number,
+    ) in residents:
         created_on = created_at.date()
         is_new = created_on >= since
         added += is_new
-        if resident.voter_registration == "registered":
+        if voter_registration == "registered":
             voters += 1
             voters_added += is_new
-        if resident.sex:
-            sexes[resident.sex] += 1
-        if resident.civil_status:
-            civil[resident.civil_status] += 1
-        if resident.purok is not None:
-            puroks[resident.purok] += 1
-        key = household_key(resident.street_id, resident.house_number)
+        if sex:
+            sexes[sex] += 1
+        if civil_status:
+            civil[civil_status] += 1
+        if purok is not None:
+            puroks[purok] += 1
+        key = household_key(street_id, house_number)
         if key is not None and (
             key not in household_first or created_on < household_first[key]
         ):

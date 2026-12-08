@@ -15,7 +15,6 @@ import {
 import { type CSSProperties, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { ActivityService, DashboardService } from "@/client"
 import { AnimatedNumber } from "@/components/Common/AnimatedNumber"
 import { ErrorState, LoadingState } from "@/components/Common/FeedbackState"
 import { Select } from "@/components/Common/Select"
@@ -25,28 +24,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { pageTitle } from "@/config/site"
 import useAuth from "@/hooks/useAuth"
 import { activityTitle } from "@/lib/activity"
+import {
+  type DashboardPeriod,
+  dashboardActivityQueryOptions,
+  dashboardQueryOptions,
+} from "@/lib/dashboardQueries"
 import { documentTypeLabel } from "@/lib/issuanceLabels"
 import { formatLocaleDate, formatLocaleNumber } from "@/lib/locale"
 import { queryClient } from "@/lib/queryClient"
 import { statCycle, statTones } from "@/lib/statTones"
-
-// Shared by the page and by the route loader below, so the loader's early request is the very
-// request the page then uses (patch 237).
-const dashboardQueryOptions = (period: Period) => ({
-  queryKey: ["dashboard", period] as const,
-  queryFn: async () =>
-    (await DashboardService.dashboard({ query: { period } })).data,
-})
-
-const dashboardActivityQueryOptions = {
-  queryKey: ["dashboard-activity"] as const,
-  queryFn: async () =>
-    (
-      await ActivityService.listActivity({
-        query: { limit: 5, exclude_module: "auth", hide_reads: true },
-      })
-    ).data,
-}
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -60,14 +46,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({ meta: [{ title: pageTitle("Dashboard") }] }),
 })
 
-type Period =
-  | "today"
-  | "week"
-  | "month"
-  | "3months"
-  | "6months"
-  | "year"
-  | "overall"
+type Period = DashboardPeriod
 
 const periods: Period[] = [
   "today",

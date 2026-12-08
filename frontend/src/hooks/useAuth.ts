@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -15,6 +15,7 @@ import { endSession } from "@/lib/endSession"
 import { clearCurrentUser, currentUserQueryOptions } from "@/lib/queryClient"
 import { clearRemembered, saveRemembered } from "@/lib/rememberLogin"
 import { holdWhileOpening, startSealReveal } from "@/lib/sealReveal"
+import { startAppEarly } from "@/lib/signInPrefetch"
 import { clearSignOutNotice } from "@/lib/signOutNotice"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
@@ -25,6 +26,7 @@ const isLoggedIn = () => {
 
 const useAuth = () => {
   const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const { t } = useTranslation()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -72,6 +74,8 @@ const useAuth = () => {
 
   // After a successful sign-in (password only, or the two-factor step): the seal flies to the middle
   // and grows over the screen (lib/sealReveal.ts), the app opens underneath, then the cover fades.
+  // The data the app opens with is requested at once, not after the seal (lib/signInPrefetch.ts);
+  // only the navigation waits for the cover, because the sign-in page must stay visible meanwhile.
   // With reduced motion, a hidden seal (phone) or any drawing problem there is no animation and no
   // delay: the app opens at once. The cover is always removed, whatever happens while it is held.
   const enterApp = async () => {
@@ -79,6 +83,8 @@ const useAuth = () => {
       showSuccessToast(t("common.toast.signedIn"))
       return navigate({ to: "/" })
     }
+    // Start the app's first answers and its page code now, while the seal flies (patch 474).
+    void startAppEarly(() => router.preloadRoute({ to: "/" }))
     const reveal = startSealReveal()
     if (!reveal) {
       void open()
