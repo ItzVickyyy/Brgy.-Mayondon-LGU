@@ -775,7 +775,9 @@ def list_issuances(
     _user: WriteUser,
     q: Annotated[
         str | None,
-        Query(max_length=100, description="Reference number or resident name words"),
+        Query(
+            max_length=100, description="Reference number, receipt number or name words"
+        ),
     ] = None,
     status: Literal["draft", "issued", "voided", "all"] = "all",
     archived: Annotated[
@@ -822,12 +824,25 @@ def list_issuances(
         stmt = stmt.where(Issuance.issue_date >= date_from)
     if date_to is not None:
         stmt = stmt.where(Issuance.issue_date <= date_to)
-    for word in search_words(q):
+    words = search_words(q)
+    # FOC and "To follow" are not receipt numbers: left in, a search for a name
+    # such as "To" would also return every such document.
+    receipt_no = sa_func.nullif(
+        sa_func.nullif(col(IssuancePayment.official_receipt_no), FREE_RECEIPT),
+        TO_FOLLOW_RECEIPT,
+    )
+    if words:
+        stmt = stmt.join(
+            IssuancePayment,
+            col(IssuancePayment.issuance_id) == col(Issuance.id),
+            isouter=True,
+        )
+    for word in words:
         stmt = stmt.where(
             word_matches(
                 word,
                 [Resident.first_name, Resident.last_name, Resident.middle_name],
-                [Issuance.reference_no],
+                [Issuance.reference_no, receipt_no],
             )
         )
     count = session.exec(select(sa_func.count()).select_from(stmt.subquery())).one()
@@ -1451,7 +1466,7 @@ def issue(
         and payment.official_receipt_no != TO_FOLLOW_RECEIPT
     ):
         clash = (
-            select(Issuance.id)
+            select(Issuance)
             .join(IssuancePayment, col(IssuancePayment.issuance_id) == col(Issuance.id))
             .where(
                 IssuancePayment.official_receipt_no == payment.official_receipt_no,
@@ -1461,10 +1476,24 @@ def issue(
         )
         if issuance.corrects_issuance_id is not None:
             clash = clash.where(Issuance.id != issuance.corrects_issuance_id)
-        if session.exec(clash).first() is not None:
+        holder = session.exec(
+            clash.order_by(col(Issuance.issued_at).desc(), col(Issuance.id))
+        ).first()
+        if holder is not None:
+            # Name the document, so the clerk can find it. No resident details.
+            holder_type = session.get(DocumentType, holder.document_type_id)
+            assert holder_type is not None
             raise HTTPException(
                 status_code=409,
-                detail="This official receipt number is already used by another document",
+                detail={
+                    "code": "receipt_in_use",
+                    "message": "This official receipt number is already used "
+                    "by another document",
+                    "reference_no": holder.reference_no,
+                    "document_type": holder_type.code,
+                    "issue_date": holder.issue_date.isoformat(),
+                    "archived": holder.archived_at is not None,
+                },
             )
 
     card: IssuanceBarangayId | None = None

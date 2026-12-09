@@ -6331,7 +6331,7 @@ export type issuancesListIssuancesData = {
         /**
          * Q
          *
-         * Reference number or resident name words
+         * Reference number, receipt number or name words
          */
         q?: string | null;
         /**

@@ -1634,7 +1634,7 @@
       "resetFilters": "I-reset ang mga filter",
       "filters": {
         "search": "Maghanap",
-        "searchPlaceholder": "Maghanap ayon sa reference o pangalan ng residente",
+        "searchPlaceholder": "Reference, pangalan ng residente, o OR number",
         "documentType": "Uri ng dokumento",
         "allDocumentTypes": "Lahat ng uri ng dokumento",
         "status": "Katayuan",
@@ -3418,6 +3418,8 @@
       "missingSections": "Pakikumpleto ang mga sumusunod: {{sections}}.",
       "missingResidentFields": "May kulang na impormasyon sa rekord ng residente: {{fields}}.",
       "archived": "Naka-archive ang dokumentong ito. Ibalik muna ito.",
+      "receiptInUse": "Ginagamit na ang numero ng resibo na ito ng {{reference}} ({{document}}, may petsang {{date}}). Hanapin ang reference na iyon sa Kasaysayan ng pag-isyu.",
+      "receiptInUseArchived": "Ginagamit na ang numero ng resibo na ito ng {{reference}} ({{document}}, may petsang {{date}}), na naka-archive. Tingnan sa naka-archive na view ng Kasaysayan ng pag-isyu.",
       "duplicateSameDay": "May dokumentong ito na ang residenteng ito na may parehong petsa ({{reference}}). Kumpirmahin para mag-isyu ng isa pang kopya.",
       "possibleDuplicate": "May nakatala nang residente na kapareho ang pangalan at petsa ng kapanganakan. Hanapin muna siya sa listahan sa halip na magdagdag ng panibagong rekord.",
       "tricycleMismatch": "Nakatala na ang plate number o motor number na ito kasama ng ibang detalye ng traysikel. Suriin ang mga numero, tatak, kulay, at asosasyon.",

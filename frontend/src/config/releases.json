@@ -1,5 +1,18 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "improved",
+      "area": "issuances",
+      "text": "When an official receipt number is already used, the message now says which document has it.",
+      "audience": "all"
+    },
+    {
+      "kind": "new",
+      "area": "issuances",
+      "text": "You can now search Issuance History by official receipt number.",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.7.1",

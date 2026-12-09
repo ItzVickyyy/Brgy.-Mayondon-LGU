@@ -1,4 +1,5 @@
 import i18n from "@/i18n"
+import { documentTypeLabel } from "@/lib/issuanceLabels"
 import { readApiError } from "@/lib/residents"
 
 const fieldWords: Record<string, string> = {
@@ -51,6 +52,21 @@ export function issuanceErrorMessage(error: unknown): string {
       return i18n.t("apiErrors.issuance.duplicateSameDay", {
         reference: String(body.reference_no ?? ""),
       })
+    case "receipt_in_use":
+      return i18n.t(
+        body.archived
+          ? "apiErrors.issuance.receiptInUseArchived"
+          : "apiErrors.issuance.receiptInUse",
+        {
+          reference: String(body.reference_no ?? ""),
+          document: documentTypeLabel(
+            String(body.document_type ?? ""),
+            String(body.document_type ?? ""),
+            i18n.t,
+          ),
+          date: String(body.issue_date ?? ""),
+        },
+      )
     case "archived":
       return i18n.t("apiErrors.issuance.archived")
     case "possible_duplicate":

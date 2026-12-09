@@ -1634,7 +1634,7 @@
       "resetFilters": "Reset filters",
       "filters": {
         "search": "Search",
-        "searchPlaceholder": "Search by reference or resident name",
+        "searchPlaceholder": "Reference, resident name, or OR number",
         "documentType": "Document type",
         "allDocumentTypes": "All document types",
         "status": "Status",
@@ -3418,6 +3418,8 @@
       "missingSections": "Please fill in: {{sections}}.",
       "missingResidentFields": "The resident record is missing: {{fields}}.",
       "archived": "This document is archived. Restore it first.",
+      "receiptInUse": "This receipt number is already used by {{reference}} ({{document}}, dated {{date}}). Search that reference in Issuance History.",
+      "receiptInUseArchived": "This receipt number is already used by {{reference}} ({{document}}, dated {{date}}), which is archived. Look in the Archived view of Issuance History.",
       "duplicateSameDay": "This resident already has this document dated the same day ({{reference}}). Confirm to issue another copy.",
       "possibleDuplicate": "A resident with the same name and birthdate is already on file. Search for them above instead of adding them again.",
       "tricycleMismatch": "This plate or motor number is already on file with different tricycle details. Check the numbers, make, color and association.",

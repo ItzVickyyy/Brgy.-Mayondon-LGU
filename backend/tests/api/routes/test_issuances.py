@@ -4,6 +4,7 @@ import re
 import uuid
 from collections.abc import Generator
 from datetime import date, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1517,3 +1518,89 @@ def test_payment_date_after_the_receipt_cut_off(
     issued = _issue(client, staff_token_headers, draft["id"])
     assert issued["payment"]["date_of_payment"] == paid_on
     assert issued["issue_date"] == "2026-12-02"
+
+
+# ---- receipt number already used: who has it, and finding it (patch 477)
+
+
+def _paid_clearance(
+    client: TestClient, headers: Headers, street_id: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    resident = _resident(client, headers, street_id)
+    payment = _receipt()
+    draft = _clearance(client, headers, resident["id"], payment=payment)
+    return _issue(client, headers, draft["id"]), payment
+
+
+def _second_attempt(
+    client: TestClient, headers: Headers, street_id: int, payment: dict[str, Any]
+) -> dict[str, Any]:
+    resident = _resident(client, headers, street_id)
+    draft = _clearance(client, headers, resident["id"], payment=payment)
+    response = client.post(f"{ISS}/{draft['id']}/issue", headers=headers)
+    assert response.status_code == 409
+    return response.json()["detail"]
+
+
+def _found(client: TestClient, headers: Headers, q: str, **params: str) -> list[str]:
+    response = client.get(f"{ISS}/", headers=headers, params={"q": q, **params})
+    assert response.status_code == 200
+    return [item["id"] for item in response.json()["data"]]
+
+
+def test_receipt_in_use_names_the_document_holding_it(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    holder, payment = _paid_clearance(client, staff_token_headers, street_id)
+    detail = _second_attempt(client, staff_token_headers, street_id, payment)
+    assert detail == {
+        "code": "receipt_in_use",
+        "message": "This official receipt number is already used by another document",
+        "reference_no": holder["reference_no"],
+        "document_type": "BARANGAY_CLEARANCE",
+        "issue_date": holder["issue_date"],
+        "archived": False,
+    }
+
+
+def test_receipt_in_use_says_when_the_holder_is_archived(
+    client: TestClient,
+    staff_token_headers: Headers,
+    superuser_token_headers: Headers,
+    street_id: int,
+) -> None:
+    holder, payment = _paid_clearance(client, staff_token_headers, street_id)
+    archived = client.post(
+        f"{ISS}/{holder['id']}/archive",
+        headers=superuser_token_headers,
+        json={"reason": "Test archive"},
+    )
+    assert archived.status_code == 200
+    detail = _second_attempt(client, staff_token_headers, street_id, payment)
+    assert detail["archived"] is True
+    assert detail["reference_no"] == holder["reference_no"]
+
+
+def test_history_search_finds_a_document_by_receipt_number(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    holder, payment = _paid_clearance(client, staff_token_headers, street_id)
+    other, _ = _paid_clearance(client, staff_token_headers, street_id)
+    number = payment["official_receipt_no"]
+    for typed in (number, number.lower()):
+        found = _found(client, staff_token_headers, typed)
+        assert holder["id"] in found
+        assert other["id"] not in found
+
+
+def test_history_search_ignores_the_placeholder_receipts(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    resident = _resident(client, staff_token_headers, street_id)
+    made = []
+    for payment in ({"is_free": True}, {"official_receipt_no": "To follow"}):
+        draft = _clearance(client, staff_token_headers, resident["id"], payment=payment)
+        made.append(draft["id"])
+    for typed in ("FOC", "follow"):
+        found = _found(client, staff_token_headers, typed, resident_id=resident["id"])
+        assert not set(made) & set(found)
