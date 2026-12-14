@@ -1,5 +1,12 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "improved",
+      "area": "screens",
+      "text": "The Dashboard cards now share one heading style, with the icon centred beside the title, and Issuances by Document Type has an icon. \"Gender Breakdown\" is now called \"Sex Breakdown\".",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.7.2",

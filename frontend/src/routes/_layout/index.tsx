@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock3,
   FileCheck2,
+  FileStack,
   IdCard,
   Plus,
   Users,
@@ -18,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { AnimatedNumber } from "@/components/Common/AnimatedNumber"
 import { ErrorState, LoadingState } from "@/components/Common/FeedbackState"
 import { Select } from "@/components/Common/Select"
+import { PanelHeading } from "@/components/Dashboard/PanelHeading"
 import { PopulationOverview } from "@/components/Dashboard/PopulationOverview"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -423,12 +425,10 @@ function Dashboard() {
             card instead of stretching the grid column and the page. */}
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <article className="flex min-w-0 flex-col card-hover rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div className="hidden rounded-lg bg-brand/10 p-2.5 text-brand sm:block">
-              <BarChart3 className="size-5" aria-hidden="true" />
-            </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-              <SectionHeading
+              <PanelHeading
+                icon={BarChart3}
                 title={t("dashboard.overTime.title")}
                 description={t(
                   byDay
@@ -441,7 +441,7 @@ function Dashboard() {
             </div>
             <label
               htmlFor="dashboard-period"
-              className="flex shrink-0 items-center gap-2 self-start text-sm"
+              className="flex shrink-0 items-center gap-2 self-start text-sm sm:self-center"
             >
               <CalendarDays
                 className="size-4 text-muted-foreground"
@@ -639,12 +639,11 @@ function Dashboard() {
         </article>
 
         <article className="min-w-0 card-hover rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col items-start gap-2">
-            <SectionHeading
-              title={t("dashboard.byType.title")}
-              description={t("dashboard.byType.description")}
-            />
-          </div>
+          <PanelHeading
+            icon={FileStack}
+            title={t("dashboard.byType.title")}
+            description={t("dashboard.byType.description")}
+          />
           <div className="mt-5 space-y-4">
             {dashboardQuery.isLoading
               ? Array.from({ length: 4 }, (_, index) => (
@@ -701,17 +700,11 @@ function Dashboard() {
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-2">
         <article className="min-w-0 card-hover rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-brand/10 p-2.5 text-brand">
-              <CalendarClock className="size-5" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col items-start gap-2">
-              <SectionHeading
-                title={t("dashboard.expiring.title")}
-                description={t("dashboard.expiring.description")}
-              />
-            </div>
-          </div>
+          <PanelHeading
+            icon={CalendarClock}
+            title={t("dashboard.expiring.title")}
+            description={t("dashboard.expiring.description")}
+          />
           {dashboardQuery.isLoading ? (
             <div className="mt-4">
               <RowsSkeleton />
@@ -764,23 +757,15 @@ function Dashboard() {
         </article>
 
         <article className="min-w-0 card-hover rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-brand/10 p-2.5 text-brand">
-              <Activity className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex flex-col items-start gap-2">
-                <SectionHeading
-                  title={t("dashboard.recent.title")}
-                  description={
-                    isAdmin
-                      ? t("dashboard.recent.descriptionAdmin")
-                      : t("dashboard.recent.descriptionStaff")
-                  }
-                />
-              </div>
-            </div>
-          </div>
+          <PanelHeading
+            icon={Activity}
+            title={t("dashboard.recent.title")}
+            description={
+              isAdmin
+                ? t("dashboard.recent.descriptionAdmin")
+                : t("dashboard.recent.descriptionStaff")
+            }
+          />
           {activityQuery.isLoading ? (
             <div className="mt-4">
               <RowsSkeleton rows={4} />

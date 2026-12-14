@@ -124,11 +124,11 @@ test("issuance bars use several soft colors and the stat labels are muted", asyn
   }
 })
 
-test("hovering the ring and its legend highlight each other (Gender)", async ({
+test("hovering the ring and its legend highlight each other (Sex)", async ({
   page,
 }) => {
   const card = page.locator("article", {
-    has: page.getByText("Gender Breakdown", { exact: true }),
+    has: page.getByText("Sex Breakdown", { exact: true }),
   })
   const male = card.locator("li", { hasText: /^Male/ })
   const female = card.locator("li", { hasText: /^Female/ })

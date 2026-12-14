@@ -7,6 +7,7 @@ import {
   Feather,
   GraduationCap,
   House,
+  type LucideIcon,
   MapPin,
   PersonStanding,
   User,
@@ -19,6 +20,11 @@ import { useTranslation } from "react-i18next"
 
 import type { DashboardPopulation } from "@/client"
 import { AnimatedNumber } from "@/components/Common/AnimatedNumber"
+import {
+  PanelIcon,
+  panelTileClass,
+  panelTitleClass,
+} from "@/components/Dashboard/PanelHeading"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocaleNumber } from "@/lib/locale"
 import { type StatTone, statCycle, statTones } from "@/lib/statTones"
@@ -45,17 +51,15 @@ const hoverMove =
   "transition duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
 
 function CardTitle({
-  icon: Icon,
+  icon,
   children,
 }: {
-  icon: typeof UsersRound
+  icon: LucideIcon
   children: ReactNode
 }) {
   return (
-    <h3 className="stat-label flex items-center gap-2">
-      <span className="shrink-0 rounded-md bg-muted p-1.5 text-brand 2xl:p-2">
-        <Icon className="size-4 2xl:size-5" aria-hidden="true" />
-      </span>
+    <h3 className={`${panelTitleClass} flex items-center gap-3`}>
+      <PanelIcon icon={icon} />
       <span className="min-w-0">{children}</span>
     </h3>
   )
@@ -73,7 +77,7 @@ function StatCard({
   value: number | undefined
   growth: number | null | undefined
   loading: boolean
-  icon: typeof UsersRound
+  icon: LucideIcon
   tone: StatTone
 }) {
   const { t } = useTranslation()
@@ -81,13 +85,11 @@ function StatCard({
     <article
       className={`flex min-w-0 flex-col items-stretch gap-2 rounded-xl border bg-card p-3 text-left shadow-sm 2xl:p-4 ${hoverMove}`}
     >
-      <div className="flex items-center justify-start gap-2">
-        <span
-          className={`shrink-0 rounded-md bg-muted p-1.5 2xl:p-2 ${statTones[tone].text}`}
-        >
-          <Icon className="size-4 2xl:size-5" aria-hidden="true" />
+      <div className="flex items-center justify-start gap-3">
+        <span className={`${panelTileClass} bg-muted ${statTones[tone].text}`}>
+          <Icon className="size-5" aria-hidden="true" />
         </span>
-        <p className="stat-label min-w-0 leading-tight">{title}</p>
+        <p className={`${panelTitleClass} min-w-0`}>{title}</p>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-1">
         <p className="stat-figure text-center text-3xl 2xl:text-4xl">
@@ -300,7 +302,7 @@ const sectorTiles = [
 ] as const satisfies readonly {
   key: keyof NonNullable<DashboardPopulation["sectoral"]>
   label: ParseKeys
-  icon: typeof UsersRound
+  icon: LucideIcon
   tone: StatTone
 }[]
 
@@ -316,7 +318,7 @@ function SectorTile({
   label: string
   value: number
   total: number
-  icon: typeof UsersRound
+  icon: LucideIcon
   tone: StatTone
   faded: boolean
   onActive: (active: boolean) => void

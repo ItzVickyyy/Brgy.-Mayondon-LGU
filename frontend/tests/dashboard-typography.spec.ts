@@ -65,26 +65,27 @@ const dashboard = {
   },
 }
 
-// Number-card and population-card labels: small, medium-weight, muted (the
-// "stat label" style).
+// The four number cards at the top: small, medium-weight, muted (the "stat
+// label" style).
 const numberCardLabels = [
   "Documents Issued This Month",
   "Clearances Expiring in 30 Days",
   "Barangay IDs Expiring in 30 Days",
   "Pending Document Requests",
+]
+
+// Section cards and population cards: semibold, normal text color, with the
+// same icon tile (PanelHeading.tsx).
+const titles = [
+  "Quick Actions",
   "Total Population",
   "Total Registered Households",
   "Total Registered Voters",
-  "Gender Breakdown",
+  "Sex Breakdown",
   "Age Brackets",
   "Population per Purok / Sitio",
   "Civil Status Distribution",
   "Sectoral Indicators",
-]
-
-// Section cards (not the population cards): semibold, normal text color.
-const titles = [
-  "Quick Actions",
   "Document Issuances Over Time",
   "Issuances by Document Type",
   "Expiring IDs and Clearances",
@@ -92,7 +93,7 @@ const titles = [
 ]
 
 for (const width of [1280, 1920]) {
-  test(`card titles share one style and the Gender ring is centred (${width}px)`, async ({
+  test(`card titles share one style and the Sex ring is centred (${width}px)`, async ({
     page,
   }) => {
     await page.route("**/api/v1/**", async (route) => {
@@ -114,7 +115,7 @@ for (const width of [1280, 1920]) {
     })
     await page.setViewportSize({ width, height: 1000 })
     await page.goto("/")
-    await expect(page.getByText("Gender Breakdown")).toBeVisible()
+    await expect(page.getByText("Sex Breakdown")).toBeVisible()
 
     // Quick Actions order: Create an issuance comes before Find a resident.
     const actionTitles = await page
@@ -137,9 +138,30 @@ for (const width of [1280, 1920]) {
     expect(new Set(heading).size).toBe(1)
     const labels = await Promise.all(numberCardLabels.map(styleOf))
     expect(new Set(labels).size).toBe(1)
-    // The two groups differ on purpose: labels are lighter and fainter.
+    // The two groups differ on purpose: the number-card labels are lighter and fainter.
     expect(labels[0]).not.toBe(heading[0])
     expect(labels[0]).toContain("|500|")
+
+    // Each panel's icon tile is centred on its text (title, or title and
+    // description), within 2 px.
+    for (const text of [
+      "Document Issuances Over Time",
+      "Issuances by Document Type",
+      "Expiring IDs and Clearances",
+      "Recent Activities",
+    ]) {
+      const head = page
+        .getByText(text, { exact: true })
+        .first()
+        .locator("xpath=ancestor::div[contains(@class,'items-center')][1]")
+      const tile = await head.locator("span").first().boundingBox()
+      const words = await head.locator("div").first().boundingBox()
+      expect(tile).not.toBeNull()
+      expect(words).not.toBeNull()
+      const tileMiddle = (tile?.y ?? 0) + (tile?.height ?? 0) / 2
+      const wordsMiddle = (words?.y ?? 0) + (words?.height ?? 0) / 2
+      expect(Math.abs(tileMiddle - wordsMiddle)).toBeLessThan(2)
+    }
 
     // Every stat number shares one weight and one letter-spacing.
     const figures = await page.locator(".stat-figure").evaluateAll((nodes) =>
@@ -151,11 +173,11 @@ for (const width of [1280, 1920]) {
     expect(figures.length).toBeGreaterThanOrEqual(8)
     expect(new Set(figures)).toEqual(new Set(["700|true"]))
 
-    // The ring sits in the middle of the Gender card whenever the card is wide
+    // The ring sits in the middle of the Sex card whenever the card is wide
     // enough to also hold the legend beside it (the card is ~370 px at 1920).
     if (width >= 1920) {
       const card = page.locator("article", {
-        has: page.getByText("Gender Breakdown", { exact: true }),
+        has: page.getByText("Sex Breakdown", { exact: true }),
       })
       const ring = card.locator('[role="img"]').first()
       const cardBox = await card.boundingBox()

@@ -65,7 +65,7 @@ const dashboard = {
 }
 
 const cards = {
-  en: ["Gender Breakdown", "Civil Status Distribution"],
+  en: ["Sex Breakdown", "Civil Status Distribution"],
   fil: ["Hati ayon sa Kasarian", "Distribusyon ng Katayuang Sibil"],
 }
 

@@ -77,7 +77,7 @@ const titles = {
       "Total Population",
       "Total Registered Households",
       "Total Registered Voters",
-      "Gender Breakdown",
+      "Sex Breakdown",
       "Age Brackets",
       "Population per Purok / Sitio",
       "Civil Status Distribution",
