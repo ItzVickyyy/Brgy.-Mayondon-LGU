@@ -307,7 +307,8 @@ html.dark[data-accent]:where(:not([data-accent="navy"])) {
      Chroma is tuned per accent (--dk-s for surfaces, --dk-p for buttons, brand text, ring and chart): the same
      chroma looks muddy on yellow-ish hues (bronze, olive) and loud on cyan/green ones (teal, green, sky). */
   --background: oklch(
-    0.185 calc(0.02 * var(--accent-chroma, 1) * var(--dk-s, 1)) var(--accent-hue)
+    0.185 calc(0.02 * var(--accent-chroma, 1) * var(--dk-s, 1))
+      var(--accent-hue)
   );
   --foreground: oklch(
     0.96 calc(0.006 * var(--accent-chroma, 1) * var(--dk-s, 1))
@@ -324,13 +325,11 @@ html.dark[data-accent]:where(:not([data-accent="navy"])) {
   );
   --popover-foreground: var(--foreground);
   --secondary: oklch(
-    0.31 calc(0.03 * var(--accent-chroma, 1) * var(--dk-s, 1))
-      var(--accent-hue)
+    0.31 calc(0.03 * var(--accent-chroma, 1) * var(--dk-s, 1)) var(--accent-hue)
   );
   --secondary-foreground: var(--foreground);
   --muted: oklch(
-    0.3 calc(0.028 * var(--accent-chroma, 1) * var(--dk-s, 1))
-      var(--accent-hue)
+    0.3 calc(0.028 * var(--accent-chroma, 1) * var(--dk-s, 1)) var(--accent-hue)
   );
   --muted-foreground: oklch(
     0.75 calc(0.025 * var(--accent-chroma, 1) * var(--dk-s, 1))
@@ -811,6 +810,26 @@ html[data-font-size="large"] {
 tr:hover > .row-hover-cell,
 tr:focus-within > .row-hover-cell {
   background-color: var(--row-hover);
+}
+
+/* Alternating rows on every table body (488): every second row has a light brand
+   tint, lighter than the heading, hover and ticked tints. The `:where()` parts
+   weigh nothing, so hover, focus and a ticked row still win. Total rows
+   (font-semibold) and the printed certificate keep their own look. Screen only:
+   printed pages stay plain. Unlayered, to beat the bg-card of sticky cells. */
+:root {
+  --row-stripe: color-mix(in oklab, var(--card), var(--brand) 6%);
+}
+@media screen {
+  tbody
+    > tr:where(
+      :nth-child(even):not(.font-semibold):not(:focus-within):not(
+        .cou-print-root *
+      )
+    ),
+  tbody > tr:where(:nth-child(even):not(.cou-print-root *)) > .row-hover-cell {
+    background-color: var(--row-stripe);
+  }
 }
 
 /* Row hover on every table body (one rule for all pages): a background tint
@@ -1523,26 +1542,101 @@ tbody
    with the page checkbox's text shown. The optional Records columns stay out. Unlayered on
    purpose, to beat the utilities. One block per container (see lib/cardTable.ts). */
 @container cards (max-width: 59rem) {
-  .card-head-cards { display: block; }
-  .card-head-cards tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
-  .card-head-cards th { display: none; }
-  .card-head-cards th:has(button) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
-  .card-head-cards th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
-  .card-head-cards [data-page-text] { display: inline; white-space: nowrap; }
+  .card-head-cards {
+    display: block;
+  }
+  .card-head-cards tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    padding: 0.25rem 1rem;
+  }
+  .card-head-cards th {
+    display: none;
+  }
+  .card-head-cards th:has(button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+  .card-head-cards th button:not([role="checkbox"]) {
+    margin: 0;
+    min-height: 2.75rem;
+    padding-left: 0.5rem;
+  }
+  .card-head-cards [data-page-text] {
+    display: inline;
+    white-space: nowrap;
+  }
 }
 @container wide-cards (max-width: 80rem) {
-  .card-head-wide { display: block; }
-  .card-head-wide tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
-  .card-head-wide th { display: none; }
-  .card-head-wide th:has(button) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
-  .card-head-wide th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
-  .card-head-wide [data-page-text] { display: inline; white-space: nowrap; }
+  .card-head-wide {
+    display: block;
+  }
+  .card-head-wide tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    padding: 0.25rem 1rem;
+  }
+  .card-head-wide th {
+    display: none;
+  }
+  .card-head-wide th:has(button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+  .card-head-wide th button:not([role="checkbox"]) {
+    margin: 0;
+    min-height: 2.75rem;
+    padding-left: 0.5rem;
+  }
+  .card-head-wide [data-page-text] {
+    display: inline;
+    white-space: nowrap;
+  }
 }
 @container records (max-width: 47rem) {
-  .card-head-records { display: block; }
-  .card-head-records tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding: 0.25rem 1rem; }
-  .card-head-records th { display: none; }
-  .card-head-records th:has(button):not([data-optional]) { display: flex; align-items: center; gap: 0.5rem; padding: 0; width: auto; min-width: 0; min-height: 2.75rem; }
-  .card-head-records th button:not([role="checkbox"]) { margin: 0; min-height: 2.75rem; padding-left: 0.5rem; }
-  .card-head-records [data-page-text] { display: inline; white-space: nowrap; }
+  .card-head-records {
+    display: block;
+  }
+  .card-head-records tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    padding: 0.25rem 1rem;
+  }
+  .card-head-records th {
+    display: none;
+  }
+  .card-head-records th:has(button):not([data-optional]) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+  .card-head-records th button:not([role="checkbox"]) {
+    margin: 0;
+    min-height: 2.75rem;
+    padding-left: 0.5rem;
+  }
+  .card-head-records [data-page-text] {
+    display: inline;
+    white-space: nowrap;
+  }
 }

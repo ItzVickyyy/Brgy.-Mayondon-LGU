@@ -17,6 +17,12 @@
       "area": "system",
       "text": "Backup and Restore: the list of backups can now be searched and filtered by type and check result, with the selection buttons beside the filters on wide screens. The list heading is gone, and \"Last backup\" now shows how long ago under Create Backup. Management Reports no longer repeats a heading above its filters.",
       "audience": "admin"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
+      "text": "Table rows now alternate in color, so a row is easier to follow across the screen.",
+      "audience": "all"
     }
   ],
   "releases": [
