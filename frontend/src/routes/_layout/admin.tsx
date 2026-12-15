@@ -102,86 +102,86 @@ function UsersTable() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 border-b p-4 sm:flex-row sm:flex-wrap sm:items-center sm:p-5">
-        <label className="relative block min-w-0 flex-1 sm:max-w-sm">
-          <span className="sr-only">{t("admin.users.searchLabel")}</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("admin.users.searchPlaceholder")}
-            className={`${formControlClass} pl-9`}
-          />
-        </label>
-        <label htmlFor="users-role-filter" className="sm:w-52">
-          <span className="sr-only">{t("admin.users.filterRole")}</span>
-          <Select
-            id="users-role-filter"
-            value={roleFilter}
-            onChange={(event) =>
-              setRoleFilter(event.target.value as "all" | "admin" | "staff")
-            }
-            className={formControlClass}
-          >
-            <option value="all">{t("admin.users.allRoles")}</option>
-            <option value="admin">{t("admin.users.roleAdmin")}</option>
-            <option value="staff">{t("admin.users.roleStaff")}</option>
-          </Select>
-        </label>
-        <label htmlFor="users-status-filter" className="sm:w-44">
-          <span className="sr-only">{t("admin.users.filterStatus")}</span>
-          <Select
-            id="users-status-filter"
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(
-                event.target.value as "all" | "active" | "inactive",
-              )
-            }
-            className={formControlClass}
-          >
-            <option value="all">{t("admin.users.allStatuses")}</option>
-            <option value="active">{t("admin.users.active")}</option>
-            <option value="inactive">{t("admin.users.inactive")}</option>
-          </Select>
-        </label>
-      </div>
-      <DataTable
-        columns={columns}
-        data={visibleData}
-        sortBy={{
-          full_name: (user) => user.full_name || user.email,
-          email: (user) => user.email,
-          role: (user) => (user.is_superuser ? 0 : 1),
-          is_active: (user) => (user.is_active ? 0 : 1),
-        }}
-        selection={{
-          getRowId: (user) => String(user.id),
-          getRowLabel: (user) => user.full_name || user.email,
-          csvName: "user-accounts-selected.csv",
-          csvRows: (rows) => [
-            [
-              t("admin.users.columns.name"),
-              t("admin.users.columns.email"),
-              t("admin.users.columns.role"),
-            ],
-            ...rows.map((user) => [
-              user.full_name ?? "",
-              user.email,
-              user.is_superuser
-                ? t("admin.users.roleAdmin")
-                : t("admin.users.roleStaff"),
-            ]),
+    <DataTable
+      toolbar={
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-1 xl:flex-nowrap">
+          <label className="relative block min-w-0 flex-1 sm:max-w-sm">
+            <span className="sr-only">{t("admin.users.searchLabel")}</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("admin.users.searchPlaceholder")}
+              className={`${formControlClass} pl-9`}
+            />
+          </label>
+          <label htmlFor="users-role-filter" className="sm:w-52">
+            <span className="sr-only">{t("admin.users.filterRole")}</span>
+            <Select
+              id="users-role-filter"
+              value={roleFilter}
+              onChange={(event) =>
+                setRoleFilter(event.target.value as "all" | "admin" | "staff")
+              }
+              className={formControlClass}
+            >
+              <option value="all">{t("admin.users.allRoles")}</option>
+              <option value="admin">{t("admin.users.roleAdmin")}</option>
+              <option value="staff">{t("admin.users.roleStaff")}</option>
+            </Select>
+          </label>
+          <label htmlFor="users-status-filter" className="sm:w-44">
+            <span className="sr-only">{t("admin.users.filterStatus")}</span>
+            <Select
+              id="users-status-filter"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(
+                  event.target.value as "all" | "active" | "inactive",
+                )
+              }
+              className={formControlClass}
+            >
+              <option value="all">{t("admin.users.allStatuses")}</option>
+              <option value="active">{t("admin.users.active")}</option>
+              <option value="inactive">{t("admin.users.inactive")}</option>
+            </Select>
+          </label>
+        </div>
+      }
+      columns={columns}
+      data={visibleData}
+      sortBy={{
+        full_name: (user) => user.full_name || user.email,
+        email: (user) => user.email,
+        role: (user) => (user.is_superuser ? 0 : 1),
+        is_active: (user) => (user.is_active ? 0 : 1),
+      }}
+      selection={{
+        getRowId: (user) => String(user.id),
+        getRowLabel: (user) => user.full_name || user.email,
+        csvName: "user-accounts-selected.csv",
+        csvRows: (rows) => [
+          [
+            t("admin.users.columns.name"),
+            t("admin.users.columns.email"),
+            t("admin.users.columns.role"),
           ],
-        }}
-        emptyTitle={t("admin.users.noMatch.title")}
-        emptyDescription={t("admin.users.noMatch.description")}
-      />
-    </div>
+          ...rows.map((user) => [
+            user.full_name ?? "",
+            user.email,
+            user.is_superuser
+              ? t("admin.users.roleAdmin")
+              : t("admin.users.roleStaff"),
+          ]),
+        ],
+      }}
+      emptyTitle={t("admin.users.noMatch.title")}
+      emptyDescription={t("admin.users.noMatch.description")}
+    />
   )
 }
 
@@ -200,15 +200,10 @@ function Admin() {
         </div>
         <AddUser />
       </div>
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="border-b p-4 sm:p-5">
-          <h2 className="font-semibold tracking-tight">
-            {t("admin.users.listTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("admin.users.listDescription")}
-          </p>
-        </div>
+      <section
+        className="overflow-hidden rounded-xl border bg-card shadow-sm"
+        aria-label={t("admin.users.listTitle")}
+      >
         <UsersTable />
       </section>
     </div>

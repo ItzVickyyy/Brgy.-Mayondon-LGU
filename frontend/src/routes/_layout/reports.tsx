@@ -1178,10 +1178,7 @@ function Reports() {
             <tbody className="divide-y">
               {(printAll ? importRows : importsPagination.paginatedItems).map(
                 (row) => (
-                  <tr
-                    key={row.id}
-                    className="transition-colors hover:bg-muted"
-                  >
+                  <tr key={row.id} className="transition-colors hover:bg-muted">
                     <td className={tdTight}>{formatMoment(row.created_at)}</td>
                     <td className={`${tdTight} max-w-[16rem] ${wrap}`}>
                       {row.file_name}
@@ -1366,16 +1363,11 @@ function Reports() {
         />
       ) : null}
 
-      <section className="report-sheet overflow-hidden rounded-xl border bg-card shadow-sm print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
+      <section
+        aria-label={t("admin.reports.generate.title")}
+        className="report-sheet overflow-hidden rounded-xl border bg-card shadow-sm print:overflow-visible print:rounded-none print:border-0 print:shadow-none"
+      >
         <div className="flex flex-col gap-4 border-b p-4 sm:p-5 print:hidden">
-          <div>
-            <h2 className="font-semibold tracking-tight">
-              {t("admin.reports.generate.title")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("admin.reports.generate.description")}
-            </p>
-          </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <label
               htmlFor="report-type"

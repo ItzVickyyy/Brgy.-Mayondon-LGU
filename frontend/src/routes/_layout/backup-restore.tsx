@@ -8,6 +8,7 @@ import {
   Download,
   HardDriveDownload,
   RotateCcw,
+  Search,
   ShieldCheck,
 } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -31,6 +32,7 @@ import {
 } from "@/components/Common/ModalLayout"
 import { NoPermission } from "@/components/Common/NoPermission"
 import { RowActions } from "@/components/Common/RowActions"
+import { Select } from "@/components/Common/Select"
 import {
   PageCheckbox,
   RowCheckbox,
@@ -147,6 +149,12 @@ function BackupRestore() {
   // The password is typed in the restore pop-up itself (one step, not two).
   const [restorePassword, setRestorePassword] = useState("")
   const [restorePasswordError, setRestorePasswordError] = useState("")
+  // The filters of the backup list.
+  const [search, setSearch] = useState("")
+  const [typeFilter, setTypeFilter] = useState<"all" | "scheduled" | "manual">(
+    "all",
+  )
+  const [checkFilter, setCheckFilter] = useState<"all" | BackupStatus>("all")
   // The password box for the other risky action (Download copy).
   const [asking, setAsking] = useState<{
     scope: ConfirmScope
@@ -255,8 +263,18 @@ function BackupRestore() {
     }
   }
 
+  const query = search.trim().toLowerCase()
+  const visibleBackups = backups.filter(
+    (run) =>
+      [run.file_name ?? "", run.created_by_email ?? ""].some((value) =>
+        value.toLowerCase().includes(query),
+      ) &&
+      (typeFilter === "all" || run.kind === typeFilter) &&
+      (checkFilter === "all" || statusOf(run) === checkFilter),
+  )
+
   // Click a heading to sort the whole list, then split it into pages (292).
-  const sort = useSort(backups, {
+  const sort = useSort(visibleBackups, {
     backup: (run) => run.file_name,
     created: (run) => run.started_at,
     type: (run) => labelOf(typeKeys, run.kind, t),
@@ -279,7 +297,7 @@ function BackupRestore() {
   const backupPagination = usePagination(
     sortedBackups,
     10,
-    `${listQuery.data?.count ?? 0}|${sort.key}`,
+    `${listQuery.data?.count ?? 0}|${query}|${typeFilter}|${checkFilter}|${sort.key}`,
   )
   const pickBackups = useRowSelection(
     backupPagination.paginatedItems,
@@ -411,10 +429,26 @@ function BackupRestore() {
               <span className="text-muted-foreground">
                 {t("admin.backup.create.last")}
               </span>
-              <span className="font-medium">
+              <span className="flex flex-col items-end gap-1 text-right font-medium">
                 {latestGood
                   ? formatMoment(latestGood.started_at)
                   : t("admin.backup.create.lastNone")}
+                {daysSinceLatest !== null ? (
+                  <Badge
+                    variant="outline"
+                    className={
+                      daysSinceLatest > 1
+                        ? statusStyles["Expiring soon"]
+                        : statusStyles.Verified
+                    }
+                  >
+                    {daysSinceLatest === 0
+                      ? t("admin.backup.history.lastToday")
+                      : t("admin.backup.history.lastAgo", {
+                          count: daysSinceLatest,
+                        })}
+                  </Badge>
+                ) : null}
               </span>
             </div>
           </div>
@@ -659,35 +693,72 @@ function BackupRestore() {
         </DialogContent>
       </Dialog>
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5 lg:flex-nowrap">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-semibold tracking-tight">
-              {t("admin.backup.history.title")}
-            </h2>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
-              {t("admin.backup.history.description")}
-            </p>
+      <section
+        className="overflow-hidden rounded-xl border bg-card shadow-sm"
+        aria-label={t("admin.backup.history.title")}
+      >
+        <div className="flex flex-col gap-2 border-b p-4 sm:p-5 min-[1400px]:flex-row min-[1400px]:items-center">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center min-[1400px]:flex-1 min-[1400px]:flex-nowrap">
+            <label className="relative block min-w-0 flex-1 sm:max-w-sm">
+              <span className="sr-only">
+                {t("admin.backup.history.searchLabel")}
+              </span>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("admin.backup.history.searchPlaceholder")}
+                className={`${formControlClass} pl-9`}
+              />
+            </label>
+            <label htmlFor="backup-type-filter" className="sm:w-44">
+              <span className="sr-only">
+                {t("admin.backup.history.filterType")}
+              </span>
+              <Select
+                id="backup-type-filter"
+                value={typeFilter}
+                onChange={(event) =>
+                  setTypeFilter(event.target.value as typeof typeFilter)
+                }
+                className={formControlClass}
+              >
+                <option value="all">
+                  {t("admin.backup.history.allTypes")}
+                </option>
+                <option value="scheduled">{t(typeKeys.scheduled)}</option>
+                <option value="manual">{t(typeKeys.manual)}</option>
+              </Select>
+            </label>
+            <label htmlFor="backup-check-filter" className="sm:w-44">
+              <span className="sr-only">
+                {t("admin.backup.history.filterCheck")}
+              </span>
+              <Select
+                id="backup-check-filter"
+                value={checkFilter}
+                onChange={(event) =>
+                  setCheckFilter(event.target.value as typeof checkFilter)
+                }
+                className={formControlClass}
+              >
+                <option value="all">
+                  {t("admin.backup.history.allChecks")}
+                </option>
+                {(Object.keys(statusKeys) as BackupStatus[]).map((status) => (
+                  <option key={status} value={status}>
+                    {t(statusKeys[status])}
+                  </option>
+                ))}
+              </Select>
+            </label>
           </div>
-          {latestGood && daysSinceLatest !== null ? (
-            <Badge
-              variant="outline"
-              className={
-                daysSinceLatest > 1
-                  ? statusStyles["Expiring soon"]
-                  : statusStyles.Verified
-              }
-            >
-              {daysSinceLatest === 0
-                ? t("admin.backup.history.lastToday")
-                : t("admin.backup.history.lastAgo", { count: daysSinceLatest })}
-            </Badge>
-          ) : null}
-        </div>
-        <div className="flex flex-col border-b px-4 sm:px-5">
           <SelectionBar
             inline
-            reserveLine="always"
+            reserveLine
             lineClassName="min-h-24 sm:min-h-11"
             count={pickBackups.count}
             onClear={pickBackups.clear}
@@ -896,8 +967,16 @@ function BackupRestore() {
           </table>
           {listQuery.isSuccess && sortedBackups.length === 0 ? (
             <EmptyState
-              title={t("admin.backup.history.empty.title")}
-              description={t("admin.backup.history.empty.description")}
+              title={t(
+                backups.length === 0
+                  ? "admin.backup.history.empty.title"
+                  : "admin.backup.history.noMatch.title",
+              )}
+              description={t(
+                backups.length === 0
+                  ? "admin.backup.history.empty.description"
+                  : "admin.backup.history.noMatch.description",
+              )}
             />
           ) : null}
         </div>

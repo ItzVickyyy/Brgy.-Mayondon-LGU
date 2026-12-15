@@ -5,7 +5,6 @@ import {
   Eye,
   Pencil,
   Search,
-  UserRound,
   UserRoundCheck,
   UserRoundPlus,
   UserRoundX,
@@ -361,21 +360,11 @@ function OfficialsManagement() {
         </p>
       ) : null}
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <section
+        className="overflow-hidden rounded-xl border bg-card shadow-sm"
+        aria-label={t("admin.officials.listTitle")}
+      >
         <div className="flex flex-col gap-3 border-b p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-brand/10 p-2.5 text-brand">
-              <UserRound className="size-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="font-semibold tracking-tight">
-                {t("admin.officials.listTitle")}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("admin.officials.listDescription")}
-              </p>
-            </div>
-          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center">
             <label className="relative block min-w-0 flex-1 sm:max-w-sm">
               <span className="sr-only">

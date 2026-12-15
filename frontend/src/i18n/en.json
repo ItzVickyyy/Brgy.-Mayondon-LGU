@@ -2387,7 +2387,6 @@
       "title": "User Accounts",
       "subtitle": "Manage system users and their access roles.",
       "listTitle": "User Accounts List",
-      "listDescription": "Manage system user access, roles, and account status.",
       "loading": "Loading user accounts...",
       "loadError": {
         "title": "Unable to load user accounts",
@@ -2498,7 +2497,6 @@
       "noticeAdded": "Official added",
       "noticeUpdated": "Official updated",
       "listTitle": "Officials List",
-      "listDescription": "Search officials and review their term status.",
       "searchLabel": "Search officials",
       "searchPlaceholder": "Search name or position",
       "filterStatus": "Filter by status",
@@ -2606,7 +2604,6 @@
       "summaryError": "Could not load the summary figures",
       "generate": {
         "title": "Generate a report",
-        "description": "Choose a report type and reporting period to preview aggregate results.",
         "reportType": "Report type",
         "period": "Reporting period",
         "export": "Export",
@@ -2818,7 +2815,6 @@
       },
       "history": {
         "title": "Backup History",
-        "description": "Review available backup archives and recovery readiness.",
         "lastToday": "Last backup today",
         "lastAgo_one": "Last backup {{count}} day ago",
         "lastAgo_other": "Last backup {{count}} days ago",
@@ -2835,7 +2831,17 @@
           "title": "No backups found",
           "description": "Create a backup to begin building recovery history."
         },
-        "fileGone": "File no longer in the backup folder"
+        "fileGone": "File no longer in the backup folder",
+        "searchLabel": "Search backups",
+        "searchPlaceholder": "Search by file name or email",
+        "filterType": "Filter by backup type",
+        "allTypes": "All types",
+        "filterCheck": "Filter by check status",
+        "allChecks": "All check results",
+        "noMatch": {
+          "title": "No matching backups",
+          "description": "Change the search or filters to see more backups."
+        }
       },
       "filesMissing": {
         "title": "The backup files are not in the backup folder",

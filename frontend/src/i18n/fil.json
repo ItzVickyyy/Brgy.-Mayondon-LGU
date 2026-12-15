@@ -2387,7 +2387,6 @@
       "title": "Mga Account ng User",
       "subtitle": "Pamahalaan ang mga user ng sistema at ang kanilang mga tungkulin sa pag-access.",
       "listTitle": "Listahan ng mga Account ng User",
-      "listDescription": "Pamahalaan ang access, tungkulin, at katayuan ng account ng mga user ng sistema.",
       "loading": "Nilo-load ang mga account ng user...",
       "loadError": {
         "title": "Hindi ma-load ang mga account ng user",
@@ -2498,7 +2497,6 @@
       "noticeAdded": "Naidagdag ang opisyal",
       "noticeUpdated": "Na-update ang opisyal",
       "listTitle": "Listahan ng mga Opisyal",
-      "listDescription": "Maghanap ng mga opisyal at suriin ang katayuan ng kanilang termino.",
       "searchLabel": "Maghanap ng mga opisyal",
       "searchPlaceholder": "Hanapin ang pangalan o posisyon",
       "filterStatus": "I-filter ayon sa katayuan",
@@ -2606,7 +2604,6 @@
       "summaryError": "Hindi ma-load ang mga buod na bilang",
       "generate": {
         "title": "Gumawa ng ulat",
-        "description": "Pumili ng uri ng ulat at panahon ng pag-uulat para makita ang kabuuang resulta.",
         "reportType": "Uri ng ulat",
         "period": "Panahon ng pag-uulat",
         "export": "I-export",
@@ -2818,7 +2815,6 @@
       },
       "history": {
         "title": "Kasaysayan ng Backup",
-        "description": "Suriin ang mga magagamit na archive ng backup at kahandaan sa pagbawi.",
         "lastToday": "Huling backup ngayon",
         "lastAgo_one": "Huling backup {{count}} araw na ang nakalipas",
         "lastAgo_other": "Huling backup {{count}} araw na ang nakalipas",
@@ -2835,7 +2831,17 @@
           "title": "Walang nakitang backup",
           "description": "Gumawa ng backup para simulang buuin ang kasaysayan ng pagbawi."
         },
-        "fileGone": "Wala na ang file sa folder ng backup"
+        "fileGone": "Wala na ang file sa folder ng backup",
+        "searchLabel": "Maghanap ng backup",
+        "searchPlaceholder": "Pangalan ng file o email",
+        "filterType": "I-filter ayon sa uri ng backup",
+        "allTypes": "Lahat ng uri",
+        "filterCheck": "I-filter ayon sa resulta ng pagsusuri",
+        "allChecks": "Lahat ng resulta",
+        "noMatch": {
+          "title": "Walang tumugmang backup",
+          "description": "Baguhin ang hinahanap o mga filter para makita ang iba pang backup."
+        }
       },
       "filesMissing": {
         "title": "Wala sa folder ng backup ang mga file ng backup",
