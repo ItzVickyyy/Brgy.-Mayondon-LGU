@@ -1613,6 +1613,102 @@ def test_a_shared_receipt_needs_the_clerks_confirmation(
     assert {holder["id"], draft["id"]} <= set(found)
 
 
+def _utility_draft(
+    client: TestClient, headers: Headers, resident_id: str, payment: dict[str, Any]
+) -> dict[str, Any]:
+    """A second paid document for the same person, on the same receipt."""
+    r = client.post(
+        f"{ISS}/",
+        headers=headers,
+        json={
+            "document_type_id": _doc(client, headers, "UTILITY_CLEARANCE"),
+            "resident_id": resident_id,
+            "identification": _ident(client, headers),
+            "payment": payment,
+            "utility": {
+                "has_electric": True,
+                "connection_type": "new",
+                "classification": "residential",
+                "location": "Purok 3",
+            },
+        },
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _same_person_pair(
+    client: TestClient, headers: Headers, street_id: int
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """An issued clearance and a utility draft for the same person and receipt."""
+    resident = _resident(client, headers, street_id)
+    payment = _receipt()
+    first = _issue(
+        client,
+        headers,
+        _clearance(client, headers, resident["id"], payment=payment)["id"],
+    )
+    return first, _utility_draft(client, headers, resident["id"], payment), payment
+
+
+def test_the_same_person_may_reuse_a_receipt_within_three_hours(
+    client: TestClient, db: Session, staff_token_headers: Headers, street_id: int
+) -> None:
+    first, second, _ = _same_person_pair(client, staff_token_headers, street_id)
+    # No warning and no confirmation needed.
+    issued = _issue(client, staff_token_headers, second["id"])
+    assert issued["status"] == "issued"
+    # The Activity Log still says which document it shares the receipt with.
+    db.rollback()
+    event = db.exec(
+        select(AuditLog).where(
+            col(AuditLog.record_id) == second["id"],
+            col(AuditLog.action) == "issuance.issue",
+        )
+    ).one()
+    assert event.details["shared_receipt_with"] == first["reference_no"]
+
+
+def test_the_same_person_is_warned_again_after_three_hours(
+    client: TestClient, db: Session, staff_token_headers: Headers, street_id: int
+) -> None:
+    first, second, _ = _same_person_pair(client, staff_token_headers, street_id)
+    row = db.get(Issuance, uuid.UUID(first["id"]))
+    assert row is not None
+    row.issued_at = datetime.now(dates.MANILA_TZ) - timedelta(hours=3, minutes=1)
+    db.add(row)
+    db.commit()
+    r = client.post(f"{ISS}/{second['id']}/issue", headers=staff_token_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "receipt_in_use"
+    assert r.json()["detail"]["reference_no"] == first["reference_no"]
+    # The clerk can still confirm it.
+    assert (
+        _issue(client, staff_token_headers, second["id"], confirm_shared_receipt=True)[
+            "status"
+        ]
+        == "issued"
+    )
+
+
+def test_a_receipt_also_held_by_someone_else_still_warns(
+    client: TestClient, staff_token_headers: Headers, street_id: int
+) -> None:
+    """Three hours only cover the person's own documents, never another's."""
+    first, second, payment = _same_person_pair(client, staff_token_headers, street_id)
+    stranger = _resident(client, staff_token_headers, street_id)
+    other_draft = _clearance(
+        client, staff_token_headers, stranger["id"], payment=payment
+    )
+    # The stranger's own document needs the clerk's confirmation, as before.
+    other = _issue(
+        client, staff_token_headers, other_draft["id"], confirm_shared_receipt=True
+    )
+    r = client.post(f"{ISS}/{second['id']}/issue", headers=staff_token_headers)
+    assert r.status_code == 409
+    assert r.json()["detail"]["reference_no"] == other["reference_no"]
+
+
 def test_history_search_finds_a_document_by_receipt_number(
     client: TestClient, staff_token_headers: Headers, street_id: int
 ) -> None:

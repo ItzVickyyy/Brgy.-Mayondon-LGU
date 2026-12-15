@@ -30,7 +30,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
-from sqlalchemy import case, text
+from sqlalchemy import case, or_, text
 from sqlalchemy import func as sa_func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, delete, select
@@ -111,6 +111,9 @@ VoidUser = Annotated[User, Depends(require_permission(Permission.ISSUANCE_VOID))
 ArchiveUser = Annotated[User, Depends(require_permission(Permission.ISSUANCE_ARCHIVE))]
 
 MODULE = "issuance"
+# The same person may use one official receipt for another document without a
+# warning for this long after the first one was issued (decision 180).
+SAME_PERSON_RECEIPT_HOURS = 3
 
 
 # --- Lookups and loading ------------------------------------------------------
@@ -1477,13 +1480,28 @@ def issue(
         )
         if issuance.corrects_issuance_id is not None:
             clash = clash.where(Issuance.id != issuance.corrects_issuance_id)
+        newest_first = (col(Issuance.issued_at).desc(), col(Issuance.id))
+        # A holder that needs the clerk's say-so: another person's document, or
+        # this person's own once the 3 hours are over. Archived ones count too.
+        recent = datetime.now(UTC) - timedelta(hours=SAME_PERSON_RECEIPT_HOURS)
         holder = session.exec(
-            clash.order_by(col(Issuance.issued_at).desc(), col(Issuance.id))
+            clash.where(
+                or_(
+                    col(Issuance.resident_id) != issuance.resident_id,
+                    col(Issuance.issued_at) < recent,
+                )
+            ).order_by(*newest_first)
         ).first()
-        if holder is not None and body and body.confirm_shared_receipt:
+        if holder is None:
+            # Every document with this number is this person's, issued within
+            # the last 3 hours: one receipt for several documents, no warning.
+            own = session.exec(clash.order_by(*newest_first)).first()
+            if own is not None:
+                shared_receipt_with = own.reference_no
+        elif body and body.confirm_shared_receipt:
             # One receipt may pay for several documents: the clerk confirmed it.
             shared_receipt_with = holder.reference_no
-        elif holder is not None:
+        else:
             # Name the document, so the clerk can find it. No resident details.
             holder_type = session.get(DocumentType, holder.document_type_id)
             assert holder_type is not None

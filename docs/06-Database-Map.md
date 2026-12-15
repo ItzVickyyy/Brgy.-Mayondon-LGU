@@ -252,7 +252,7 @@ Source: the stamp box and receipt cells of the office's current *Clearance Issui
 | Form input | Form key | Column | Rule |
 |---|---|---|---|
 | Free of charge | `payment.isFree` | `is_free` | bool |
-| Official receipt no. | `payment.officialReceiptNo` | `official_receipt_no` | text; `FOC` when free; may repeat when one receipt paid for several documents (the clerk confirms, decision 179) |
+| Official receipt no. | `payment.officialReceiptNo` | `official_receipt_no` | text; `FOC` when free; may repeat when one receipt paid for several documents (the clerk confirms, decision 179; no question for the same person within 3 hours, decision 180) |
 | Date of payment | `payment.dateOfPayment` | `date_of_payment` | date, default today. Printed in the "DOCUMENTARY STAMP TAX PAID" box. Shown for Clearance, Franchise and Electrical/Water only; not in the future |
 | Certified by (initials) | `payment.certifiedBy` | `certified_by` | text, optional. Printed in the same stamp box. Same documents as above |
 | (set by the server) | none | `free_basis` | `developers_privilege` or empty (patch 390). A copy of why the document is free; `CHECK free_basis IS NULL OR (is_free AND free_basis = 'developers_privilege')`. Never changed after issue |
