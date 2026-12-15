@@ -20,7 +20,7 @@ test("upload, map, check and import a small fictional masterlist", async ({
   await page.goto("/records")
   await page.getByRole("tab", { name: "Import Masterlist" }).click()
   await expect(
-    page.getByRole("heading", { name: "Import Existing Masterlist" }),
+    page.getByRole("region", { name: "Import Existing Masterlist" }),
   ).toBeVisible()
 
   await page.locator('input[type="file"]').setInputFiles({

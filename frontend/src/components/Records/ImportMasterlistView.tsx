@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { FileUp, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -327,27 +327,12 @@ export function ImportMasterlistView() {
   }
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-      <div className="flex items-start gap-3">
-        <span className="rounded-lg bg-brand/10 p-2.5 text-brand">
-          <FileUp className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 className="font-semibold">{t("records.import.title")}</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            {t("records.import.description")}
-          </p>
-        </div>
-      </div>
-      <p
-        role="note"
-        className="mt-4 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground"
-      >
-        {t("records.import.safety")}
-      </p>
-
+    <section
+      className="rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+      aria-label={t("records.import.title")}
+    >
       <ol
-        className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         aria-label={t("records.import.stepsAria")}
       >
         {STEPS.map((name, index) => (

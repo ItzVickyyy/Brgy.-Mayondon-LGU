@@ -8,23 +8,16 @@ import { createFileRoute } from "@tanstack/react-router"
 import {
   Archive,
   Award,
-  CreditCard,
   Eye,
   FilePlus2,
   Flower2,
   Pencil,
   Search,
   UserRound,
-  Users,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  BarangayIdsService,
-  LookupsService,
-  type ResidentPublic,
-  ResidentsService,
-} from "@/client"
+import { LookupsService, type ResidentPublic, ResidentsService } from "@/client"
 import { ConfirmDialog } from "@/components/Common/ConfirmDialog"
 import {
   EmptyState,
@@ -40,7 +33,6 @@ import {
   selectCol,
 } from "@/components/Common/SelectionControls"
 import { SortLabel } from "@/components/Common/SortLabel"
-import { StatCard } from "@/components/Common/StatCard"
 import { TablePagination } from "@/components/Common/TablePagination"
 import { ArchivedResidentsView } from "@/components/Records/ArchivedResidentsView"
 import { BarangayIdsView } from "@/components/Records/BarangayIdsView"
@@ -51,6 +43,7 @@ import {
   type DeathDialogMode,
   RecordDeathDialog,
 } from "@/components/Records/RecordDeathDialog"
+import { RecordsSummary } from "@/components/Records/RecordsSummary"
 import { ResidentFormDialog } from "@/components/Records/ResidentFormDialog"
 import { ResidentProfileDialog } from "@/components/Records/ResidentProfileDialog"
 import { Button } from "@/components/ui/button"
@@ -227,30 +220,6 @@ function RecordsManagement() {
   const start = total ? pageIndex * pageSize + 1 : 0
   const end = Math.min((pageIndex + 1) * pageSize, total)
 
-  // Residents whose latest Barangay ID is still usable (valid, or valid but expiring soon).
-  const validIdQuery = useQuery({
-    queryKey: ["barangay-id-count", "valid"],
-    queryFn: async () =>
-      (
-        await BarangayIdsService.idsListBarangayIds({
-          query: { status: "valid", limit: 1 },
-        })
-      ).data.count,
-  })
-  const soonIdQuery = useQuery({
-    queryKey: ["barangay-id-count", "expiring_soon"],
-    queryFn: async () =>
-      (
-        await BarangayIdsService.idsListBarangayIds({
-          query: { status: "expiring_soon", limit: 1 },
-        })
-      ).data.count,
-  })
-  const validIds =
-    validIdQuery.data !== undefined && soonIdQuery.data !== undefined
-      ? String(validIdQuery.data + soonIdQuery.data)
-      : "—"
-
   function refreshResidents() {
     void queryClient.invalidateQueries({ queryKey: ["residents"] })
     void queryClient.invalidateQueries({ queryKey: ["barangay-id-count"] })
@@ -369,6 +338,8 @@ function RecordsManagement() {
         </Button>
       </div>
 
+      <RecordsSummary total={total} totalReady={Boolean(residentsQuery.data)} />
+
       <div
         className="flex flex-wrap gap-2 border-b pb-3"
         role="tablist"
@@ -392,350 +363,313 @@ function RecordsManagement() {
       </div>
 
       {view === "residents" && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard
-              icon={Users}
-              label={t("records.stats.records.label")}
-              value={residentsQuery.data ? String(total) : "—"}
-              description={t("records.stats.records.description")}
-            />
-            <StatCard
-              icon={CreditCard}
-              label={t("records.stats.validId.label")}
-              value={validIds}
-              description={t("records.stats.validId.description")}
-            />
-            <StatCard
-              icon={Archive}
-              label={t("records.stats.removal.label")}
-              value={t("records.stats.removal.value")}
-              description={t("records.stats.removal.description")}
-            />
-          </div>
-
-          <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-            <div className="flex flex-col gap-3 border-b p-4 sm:p-5">
-              <div>
-                <h2 className="font-semibold tracking-tight">
-                  {t("records.list.title")}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("records.list.description")}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <label className="relative block min-w-0 flex-1 sm:max-w-sm">
-                  <span className="sr-only">
-                    {t("records.list.searchLabel")}
-                  </span>
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder={t("records.list.searchPlaceholder")}
-                    className={`${inputClass} pl-9`}
-                  />
-                </label>
-                <SelectionBar
-                  inline
-                  reserveLine="sm"
-                  count={pick.count}
-                  onClear={pick.clear}
-                  csvName="residents-selected.csv"
-                  csvRows={() => [
-                    residentColumns
-                      .filter((column) => column !== "actions")
-                      .map((column) => t(`records.list.columns.${column}`)),
-                    ...pick
-                      .pick(residents)
-                      .map((resident) => [
-                        `${resident.full_name} (${resident.id_number || "—"})`,
-                        residentAddress(resident, streetNames) || "—",
-                        resident.birthdate
-                          ? formatBusinessDate(resident.birthdate)
-                          : "—",
-                        resident.sex ? sexLabel(resident.sex, t) : "—",
-                        resident.civil_status
-                          ? civilStatusLabel(resident.civil_status, t)
-                          : "—",
-                        resident.occupation || "—",
-                      ]),
-                  ]}
+        <section
+          className="overflow-hidden rounded-xl border bg-card shadow-sm"
+          aria-label={t("records.list.title")}
+        >
+          <div className="flex flex-col gap-3 border-b p-4 sm:p-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <label className="relative block min-w-0 flex-1 sm:max-w-sm">
+                <span className="sr-only">{t("records.list.searchLabel")}</span>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
                 />
-              </div>
-            </div>
-            {residentsQuery.isLoading ? (
-              <LoadingState title={t("records.list.loading")} />
-            ) : residentsQuery.isError ? (
-              <ErrorState
-                title={t("records.list.loadError.title")}
-                description={t("records.list.loadError.description")}
-                onRetry={() => residentsQuery.refetch()}
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("records.list.searchPlaceholder")}
+                  className={`${inputClass} pl-9`}
+                />
+              </label>
+              <SelectionBar
+                inline
+                reserveLine="sm"
+                count={pick.count}
+                onClear={pick.clear}
+                csvName="residents-selected.csv"
+                csvRows={() => [
+                  residentColumns
+                    .filter((column) => column !== "actions")
+                    .map((column) => t(`records.list.columns.${column}`)),
+                  ...pick
+                    .pick(residents)
+                    .map((resident) => [
+                      `${resident.full_name} (${resident.id_number || "—"})`,
+                      residentAddress(resident, streetNames) || "—",
+                      resident.birthdate
+                        ? formatBusinessDate(resident.birthdate)
+                        : "—",
+                      resident.sex ? sexLabel(resident.sex, t) : "—",
+                      resident.civil_status
+                        ? civilStatusLabel(resident.civil_status, t)
+                        : "—",
+                      resident.occupation || "—",
+                    ]),
+                ]}
               />
-            ) : (
-              <>
-                <div className="@container/records overflow-x-auto">
-                  <table className="w-full text-left text-sm @max-[47rem]/records:block @[47rem]/records:min-w-[720px] @[59rem]/records:min-w-[900px]">
-                    <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground card-head-records">
-                      <tr>
-                        <th className={selectCol}>
-                          <PageCheckbox
-                            all={pick.allOnPage}
-                            some={pick.someOnPage}
-                            onChange={pick.togglePage}
+            </div>
+          </div>
+          {residentsQuery.isLoading ? (
+            <LoadingState title={t("records.list.loading")} />
+          ) : residentsQuery.isError ? (
+            <ErrorState
+              title={t("records.list.loadError.title")}
+              description={t("records.list.loadError.description")}
+              onRetry={() => residentsQuery.refetch()}
+            />
+          ) : (
+            <>
+              <div className="@container/records overflow-x-auto">
+                <table className="w-full text-left text-sm @max-[47rem]/records:block @[47rem]/records:min-w-[720px] @[59rem]/records:min-w-[900px]">
+                  <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground card-head-records">
+                    <tr>
+                      <th className={selectCol}>
+                        <PageCheckbox
+                          all={pick.allOnPage}
+                          some={pick.someOnPage}
+                          onChange={pick.togglePage}
+                        />
+                      </th>
+                      {residentColumns.map((column) => (
+                        <th
+                          key={column}
+                          aria-sort={sort.ariaSort(column)}
+                          data-optional={
+                            optionalColumn(column) ? "" : undefined
+                          }
+                          className={`px-2 py-3 align-middle font-medium ${column === "actions" ? "sticky right-0 bg-muted sticky-head-cell text-center" : ""} ${optionalColumn(column)}`}
+                        >
+                          <SortLabel
+                            sort={sort}
+                            column={column}
+                            label={t(`records.list.columns.${column}`)}
                           />
                         </th>
-                        {residentColumns.map((column) => (
-                          <th
-                            key={column}
-                            aria-sort={sort.ariaSort(column)}
-                            data-optional={
-                              optionalColumn(column) ? "" : undefined
-                            }
-                            className={`px-2 py-3 align-middle font-medium ${column === "actions" ? "sticky right-0 bg-muted sticky-head-cell text-center" : ""} ${optionalColumn(column)}`}
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y @max-[47rem]/records:block">
+                    {residents.map((resident) => {
+                      const address = residentAddress(resident, streetNames)
+                      return (
+                        <tr
+                          key={resident.id}
+                          {...rowOpen(() => {
+                            setSelectedResident(resident)
+                            setProfileTab("Details")
+                          })}
+                          className="transition-colors hover:bg-muted @max-[47rem]/records:relative @max-[47rem]/records:flex @max-[47rem]/records:flex-wrap @max-[47rem]/records:gap-x-3 @max-[47rem]/records:gap-y-1 @max-[47rem]/records:px-4 @max-[47rem]/records:py-3"
+                        >
+                          <td
+                            className={`${selectCol} @max-[47rem]/records:absolute @max-[47rem]/records:right-2 @max-[47rem]/records:top-2 @max-[47rem]/records:block @max-[47rem]/records:w-auto @max-[47rem]/records:p-0`}
                           >
-                            <SortLabel
-                              sort={sort}
-                              column={column}
-                              label={t(`records.list.columns.${column}`)}
+                            <RowCheckbox
+                              label={resident.full_name}
+                              checked={pick.isSelected(String(resident.id))}
+                              onChange={() => pick.toggle(String(resident.id))}
                             />
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y @max-[47rem]/records:block">
-                      {residents.map((resident) => {
-                        const address = residentAddress(resident, streetNames)
-                        return (
-                          <tr
-                            key={resident.id}
-                            {...rowOpen(() => {
-                              setSelectedResident(resident)
-                              setProfileTab("Details")
-                            })}
-                            className="transition-colors hover:bg-muted @max-[47rem]/records:relative @max-[47rem]/records:flex @max-[47rem]/records:flex-wrap @max-[47rem]/records:gap-x-3 @max-[47rem]/records:gap-y-1 @max-[47rem]/records:px-4 @max-[47rem]/records:py-3"
+                          </td>
+                          <td
+                            className={`px-2 py-3 align-middle ${cardCell} @max-[47rem]/records:w-full @max-[47rem]/records:pr-9`}
                           >
-                            <td
-                              className={`${selectCol} @max-[47rem]/records:absolute @max-[47rem]/records:right-2 @max-[47rem]/records:top-2 @max-[47rem]/records:block @max-[47rem]/records:w-auto @max-[47rem]/records:p-0`}
-                            >
-                              <RowCheckbox
-                                label={resident.full_name}
-                                checked={pick.isSelected(String(resident.id))}
-                                onChange={() =>
-                                  pick.toggle(String(resident.id))
-                                }
-                              />
-                            </td>
-                            <td
-                              className={`px-2 py-3 align-middle ${cardCell} @max-[47rem]/records:w-full @max-[47rem]/records:pr-9`}
-                            >
-                              <p className="font-semibold">
-                                {resident.full_name}
-                              </p>
-                              <p className="mt-1 font-mono text-xs text-muted-foreground">
-                                {resident.id_number || "—"}
-                              </p>
-                            </td>
-                            <td
-                              className={`px-2 py-3 align-middle ${cardCell} @max-[47rem]/records:w-full`}
-                              title={address}
-                            >
-                              <div className="line-clamp-2 max-w-[8rem] break-words @max-[47rem]/records:max-w-none">
-                                {address || "—"}
-                              </div>
-                            </td>
-                            <td
-                              className={`px-2 py-3 align-middle ${cardCell}`}
-                            >
-                              {resident.birthdate ? (
-                                <>
-                                  <span className="whitespace-nowrap">
-                                    {formatBusinessDate(resident.birthdate)}
-                                  </span>
-                                  {resident.age !== null ? (
-                                    <>
-                                      {" · "}
-                                      <span className="whitespace-nowrap">
-                                        {t("records.ageYears", {
-                                          age: resident.age,
-                                        })}
-                                      </span>
-                                    </>
-                                  ) : null}
-                                </>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                            <td
-                              className={`px-2 py-3 align-middle ${cardCell}`}
-                            >
-                              {resident.sex ? sexLabel(resident.sex, t) : "—"}
-                            </td>
-                            <td
-                              className={`px-2 py-3 align-middle ${optionalColumn("civilStatus")}`}
-                            >
-                              {resident.civil_status
-                                ? civilStatusLabel(resident.civil_status, t)
-                                : "—"}
-                            </td>
-                            <td
-                              className={`max-w-[5rem] truncate px-2 py-3 align-middle ${optionalColumn("occupation")}`}
-                              title={resident.occupation ?? undefined}
-                            >
-                              {resident.occupation || "—"}
-                            </td>
-                            <td
-                              className={`sticky right-0 bg-card row-hover-cell px-2 py-3 align-middle sticky-edge ${cardCell} @max-[47rem]/records:static @max-[47rem]/records:w-full @max-[47rem]/records:bg-transparent`}
-                            >
-                              <RowActions
-                                compact
-                                className="@max-[47rem]/records:flex-wrap @max-[47rem]/records:justify-start"
-                                name={resident.full_name}
-                                isAdmin={isAdmin}
-                                primary={{
-                                  label: t("records.actions.viewProfile"),
-                                  variant: "tintTeal",
+                            <p className="font-semibold">
+                              {resident.full_name}
+                            </p>
+                            <p className="mt-1 font-mono text-xs text-muted-foreground">
+                              {resident.id_number || "—"}
+                            </p>
+                          </td>
+                          <td
+                            className={`px-2 py-3 align-middle ${cardCell} @max-[47rem]/records:w-full`}
+                            title={address}
+                          >
+                            <div className="line-clamp-2 max-w-[8rem] break-words @max-[47rem]/records:max-w-none">
+                              {address || "—"}
+                            </div>
+                          </td>
+                          <td className={`px-2 py-3 align-middle ${cardCell}`}>
+                            {resident.birthdate ? (
+                              <>
+                                <span className="whitespace-nowrap">
+                                  {formatBusinessDate(resident.birthdate)}
+                                </span>
+                                {resident.age !== null ? (
+                                  <>
+                                    {" · "}
+                                    <span className="whitespace-nowrap">
+                                      {t("records.ageYears", {
+                                        age: resident.age,
+                                      })}
+                                    </span>
+                                  </>
+                                ) : null}
+                              </>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td className={`px-2 py-3 align-middle ${cardCell}`}>
+                            {resident.sex ? sexLabel(resident.sex, t) : "—"}
+                          </td>
+                          <td
+                            className={`px-2 py-3 align-middle ${optionalColumn("civilStatus")}`}
+                          >
+                            {resident.civil_status
+                              ? civilStatusLabel(resident.civil_status, t)
+                              : "—"}
+                          </td>
+                          <td
+                            className={`max-w-[5rem] truncate px-2 py-3 align-middle ${optionalColumn("occupation")}`}
+                            title={resident.occupation ?? undefined}
+                          >
+                            {resident.occupation || "—"}
+                          </td>
+                          <td
+                            className={`sticky right-0 bg-card row-hover-cell px-2 py-3 align-middle sticky-edge ${cardCell} @max-[47rem]/records:static @max-[47rem]/records:w-full @max-[47rem]/records:bg-transparent`}
+                          >
+                            <RowActions
+                              compact
+                              className="@max-[47rem]/records:flex-wrap @max-[47rem]/records:justify-start"
+                              name={resident.full_name}
+                              isAdmin={isAdmin}
+                              primary={{
+                                label: t("records.actions.viewProfile"),
+                                variant: "tintTeal",
+                                icon: (
+                                  <Eye
+                                    aria-hidden="true"
+                                    className="max-2xl:hidden"
+                                  />
+                                ),
+                                onSelect: () => {
+                                  setSelectedResident(resident)
+                                  setProfileTab("Details")
+                                },
+                              }}
+                              actions={[
+                                {
+                                  label: t("records.actions.editDetails"),
+                                  variant: "tintBlue",
                                   icon: (
-                                    <Eye
+                                    <Pencil
                                       aria-hidden="true"
                                       className="max-2xl:hidden"
                                     />
                                   ),
-                                  onSelect: () => {
-                                    setSelectedResident(resident)
-                                    setProfileTab("Details")
-                                  },
-                                }}
-                                actions={[
-                                  {
-                                    label: t("records.actions.editDetails"),
-                                    variant: "tintBlue",
-                                    icon: (
-                                      <Pencil
-                                        aria-hidden="true"
-                                        className="max-2xl:hidden"
-                                      />
+                                  onSelect: () => openForm(resident),
+                                },
+                                {
+                                  label: t("records.actions.newIssuance"),
+                                  variant: "tintGreen",
+                                  icon: (
+                                    <FilePlus2
+                                      aria-hidden="true"
+                                      className="max-2xl:hidden"
+                                    />
+                                  ),
+                                  onSelect: () =>
+                                    window.location.assign(
+                                      `/issuances?resident=${encodeURIComponent(resident.id)}`,
                                     ),
-                                    onSelect: () => openForm(resident),
-                                  },
-                                  {
-                                    label: t("records.actions.newIssuance"),
-                                    variant: "tintGreen",
-                                    icon: (
-                                      <FilePlus2
-                                        aria-hidden="true"
-                                        className="max-2xl:hidden"
-                                      />
-                                    ),
-                                    onSelect: () =>
-                                      window.location.assign(
-                                        `/issuances?resident=${encodeURIComponent(resident.id)}`,
-                                      ),
-                                  },
-                                ]}
-                                items={[
-                                  {
-                                    label: t("records.actions.archive"),
-                                    icon: (
-                                      <Archive
-                                        aria-hidden="true"
-                                        className="size-4"
-                                      />
-                                    ),
-                                    adminOnly: true,
-                                    destructive: true,
-                                    onSelect: () => setArchiveTarget(resident),
-                                  },
-                                  {
-                                    label: t("records.actions.recordDeath"),
-                                    icon: (
-                                      <Flower2
-                                        aria-hidden="true"
-                                        className="size-4"
-                                      />
-                                    ),
-                                    onSelect: () =>
-                                      setDeathTarget({
-                                        resident,
-                                        mode: "record",
-                                      }),
-                                  },
-                                  {
-                                    label: t("privilege.actions.menu"),
-                                    icon: (
-                                      <Award
-                                        aria-hidden="true"
-                                        className="size-4"
-                                      />
-                                    ),
-                                    adminOnly: true,
-                                    hidden:
-                                      resident.status !== "active" &&
-                                      !resident.developers_privilege,
-                                    onSelect: () =>
-                                      setPrivilegeTarget(resident),
-                                  },
-                                ]}
-                              />
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                  {residents.length === 0 ? (
-                    <EmptyState
-                      title={t("records.list.empty.title")}
-                      description={t("records.list.empty.description")}
-                      action={
-                        search.trim() !== "" ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            onClick={() => {
-                              setSearch("")
-                            }}
-                          >
-                            {t("issuances.history.resetFilters")}
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="cta"
-                            size="cta"
-                            onClick={() => openForm(null)}
-                          >
-                            <UserRound aria-hidden="true" />
-                            {t("records.addResident")}
-                          </Button>
-                        )
-                      }
-                    />
-                  ) : null}
-                </div>
-                <TablePagination
-                  start={start}
-                  end={end}
-                  total={total}
-                  pageIndex={pageIndex}
-                  pageCount={pageCount}
-                  onPageChange={setPageIndex}
-                  pageSize={pageSize}
-                  onPageSizeChange={(size) => {
-                    setPageSize(size)
-                    setPageIndex(0)
-                  }}
-                />
-              </>
-            )}
-          </section>
-        </>
+                                },
+                              ]}
+                              items={[
+                                {
+                                  label: t("records.actions.archive"),
+                                  icon: (
+                                    <Archive
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  ),
+                                  adminOnly: true,
+                                  destructive: true,
+                                  onSelect: () => setArchiveTarget(resident),
+                                },
+                                {
+                                  label: t("records.actions.recordDeath"),
+                                  icon: (
+                                    <Flower2
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  ),
+                                  onSelect: () =>
+                                    setDeathTarget({
+                                      resident,
+                                      mode: "record",
+                                    }),
+                                },
+                                {
+                                  label: t("privilege.actions.menu"),
+                                  icon: (
+                                    <Award
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  ),
+                                  adminOnly: true,
+                                  hidden:
+                                    resident.status !== "active" &&
+                                    !resident.developers_privilege,
+                                  onSelect: () => setPrivilegeTarget(resident),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+                {residents.length === 0 ? (
+                  <EmptyState
+                    title={t("records.list.empty.title")}
+                    description={t("records.list.empty.description")}
+                    action={
+                      search.trim() !== "" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          onClick={() => {
+                            setSearch("")
+                          }}
+                        >
+                          {t("issuances.history.resetFilters")}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="cta"
+                          size="cta"
+                          onClick={() => openForm(null)}
+                        >
+                          <UserRound aria-hidden="true" />
+                          {t("records.addResident")}
+                        </Button>
+                      )
+                    }
+                  />
+                ) : null}
+              </div>
+              <TablePagination
+                start={start}
+                end={end}
+                total={total}
+                pageIndex={pageIndex}
+                pageCount={pageCount}
+                onPageChange={setPageIndex}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPageSize(size)
+                  setPageIndex(0)
+                }}
+              />
+            </>
+          )}
+        </section>
       )}
 
       {view === "archived" && (

@@ -523,7 +523,6 @@
     "title": "Activity Log",
     "subtitleAdmin": "Review activity across user accounts.",
     "subtitleStaff": "Review activity associated with your account.",
-    "sectionDescription": "Review who did what, when, and whether the action succeeded.",
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Search action, record, or module",
@@ -768,6 +767,7 @@
     "subtitle": "Search and maintain resident information, family and sector details, and Barangay ID records. New and renewed IDs are issued from Issuance Management.",
     "addResident": "Add Resident",
     "tabsAria": "Records Management views",
+    "summaryAria": "Records summary",
     "tabs": {
       "residents": "Residents",
       "archived": "Archived",
@@ -783,20 +783,10 @@
       "records": {
         "label": "Resident Records",
         "description": "Matching the current search and filter"
-      },
-      "validId": {
-        "label": "Residents with Valid ID",
-        "description": "Latest Barangay ID is still valid"
-      },
-      "removal": {
-        "label": "Record Removal",
-        "value": "Archive",
-        "description": "Prefer inactive status over permanent deletion"
       }
     },
     "list": {
       "title": "Resident List",
-      "description": "Find a resident, confirm identity, and choose the next action.",
       "searchLabel": "Search resident records",
       "searchPlaceholder": "Search name, address, or ID number...",
       "statusFilterLabel": "Filter by record status",
@@ -824,7 +814,6 @@
     },
     "archive": {
       "title": "Archived Residents",
-      "description": "Residents who were archived, with the reason and the date. An administrator can restore a resident to the active list.",
       "columns": {
         "archivedOn": "Archived on",
         "archivedBy": "Archived by",
@@ -906,8 +895,6 @@
     },
     "import": {
       "title": "Import Existing Masterlist",
-      "description": "Bring residents in from a spreadsheet. The file is checked and previewed first; nothing is saved to resident records until you confirm.",
-      "safety": "Use the same synthetic or approved data rules as the rest of the portal. The uploaded rows are kept only until you finish, cancel, or 24 hours pass, then they are deleted.",
       "stepsAria": "Masterlist import steps",
       "steps": {
         "select": "Select file",
@@ -1312,7 +1299,6 @@
         "save": "Save",
         "saved": "ID series saved"
       },
-      "summaryAria": "Barangay ID summary",
       "stats": {
         "all": {
           "label": "Residents with an ID",
@@ -1332,7 +1318,6 @@
         }
       },
       "title": "ID Records",
-      "description": "Each resident's latest issued ID. Check expiry and the next step.",
       "searchLabel": "Search ID records",
       "searchPlaceholder": "Search resident, ID number, or reference",
       "statusFilterLabel": "Filter by status",
@@ -1485,7 +1470,6 @@
     },
     "deceased": {
       "title": "Deceased residents",
-      "description": "Residents recorded as deceased. They are no longer counted as living residents and cannot be issued documents.",
       "columns": {
         "dateOfDeath": "Date of death",
         "ageAtDeath": "Age at death",

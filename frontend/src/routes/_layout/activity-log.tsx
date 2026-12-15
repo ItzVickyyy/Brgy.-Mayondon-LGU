@@ -333,14 +333,6 @@ function ActivityLog() {
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b p-4 sm:p-5">
-          <div>
-            <h2 className="font-semibold tracking-tight">
-              {t("activity.title")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("activity.sectionDescription")}
-            </p>
-          </div>
           <div className="flex flex-col gap-3 min-[1400px]:flex-row min-[1400px]:items-end">
             <div
               className={`grid min-w-0 gap-3 min-[1400px]:flex-1 sm:grid-cols-2 ${isAdmin ? "xl:grid-cols-[2fr_repeat(3,minmax(0,1fr))_17.5rem]" : "xl:grid-cols-[2fr_repeat(2,minmax(0,1fr))_17.5rem]"}`}

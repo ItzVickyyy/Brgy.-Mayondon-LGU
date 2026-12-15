@@ -523,7 +523,6 @@
     "title": "Talaan ng Aktibidad",
     "subtitleAdmin": "Suriin ang aktibidad sa lahat ng account ng user.",
     "subtitleStaff": "Suriin ang aktibidad na kaugnay ng iyong account.",
-    "sectionDescription": "Tingnan kung sino ang gumawa ng ano, kailan, at kung nagtagumpay ang aksyon.",
     "filters": {
       "search": "Hanapin",
       "searchPlaceholder": "Hanapin ang aksyon, talaan, o module",
@@ -768,6 +767,7 @@
     "subtitle": "Hanapin at pamahalaan ang impormasyon ng mga residente, detalye ng pamilya at sektor, at mga talaan ng Barangay ID. Ang bago at na-renew na ID ay iniisyu mula sa Pamamahala ng Pag-isyu.",
     "addResident": "Magdagdag ng Residente",
     "tabsAria": "Mga tanaw ng Pamamahala ng mga Talaan",
+    "summaryAria": "Buod ng mga talaan",
     "tabs": {
       "residents": "Mga Residente",
       "archived": "Naka-archive",
@@ -783,20 +783,10 @@
       "records": {
         "label": "Mga Talaan ng Residente",
         "description": "Tugma sa kasalukuyang paghahanap at filter"
-      },
-      "validId": {
-        "label": "Mga Residenteng May Wastong ID",
-        "description": "May bisa pa ang pinakahuling Barangay ID"
-      },
-      "removal": {
-        "label": "Pag-alis ng Talaan",
-        "value": "I-archive",
-        "description": "Mas mainam ang hindi aktibong katayuan kaysa permanenteng pagbura"
       }
     },
     "list": {
       "title": "Listahan ng mga Residente",
-      "description": "Maghanap ng residente, kumpirmahin ang pagkakakilanlan, at piliin ang susunod na aksyon.",
       "searchLabel": "Hanapin ang mga talaan ng residente",
       "searchPlaceholder": "Hanapin ang pangalan, tirahan, o numero ng ID...",
       "statusFilterLabel": "I-filter ayon sa katayuan ng talaan",
@@ -824,7 +814,6 @@
     },
     "archive": {
       "title": "Mga Naka-archive na Residente",
-      "description": "Mga residenteng na-archive, kasama ang dahilan at petsa. Maibabalik ng administrator ang isang residente sa listahan ng aktibo.",
       "columns": {
         "archivedOn": "Petsa ng pag-archive",
         "archivedBy": "Na-archive ni",
@@ -906,8 +895,6 @@
     },
     "import": {
       "title": "Mag-import ng Umiiral na Masterlist",
-      "description": "Magpasok ng mga residente mula sa spreadsheet. Susuriin at ipapakita muna ang file; walang mase-save sa talaan ng mga residente hanggang hindi mo kinukumpirma.",
-      "safety": "Gamitin ang parehong patakaran sa sintetiko o aprubadong datos tulad ng natitirang bahagi ng portal. Ang mga na-upload na hanay ay itatago lamang hanggang matapos mo, makansela, o lumipas ang 24 oras, saka buburahin.",
       "stepsAria": "Mga hakbang sa pag-import ng masterlist",
       "steps": {
         "select": "Pumili ng file",
@@ -1312,7 +1299,6 @@
         "save": "I-save",
         "saved": "Na-save ang serye ng ID"
       },
-      "summaryAria": "Buod ng Barangay ID",
       "stats": {
         "all": {
           "label": "Mga Residenteng May ID",
@@ -1332,7 +1318,6 @@
         }
       },
       "title": "Mga Talaan ng ID",
-      "description": "Pinakahuling naisyung ID ng bawat residente. Suriin ang expiry at ang susunod na hakbang.",
       "searchLabel": "Hanapin ang mga talaan ng ID",
       "searchPlaceholder": "Hanapin ang residente, numero ng ID, o sanggunian",
       "statusFilterLabel": "I-filter ayon sa katayuan",
@@ -1485,7 +1470,6 @@
     },
     "deceased": {
       "title": "Mga residenteng pumanaw",
-      "description": "Mga residenteng naitalang pumanaw na. Hindi na sila binibilang bilang buhay na residente at hindi na sila maaaring bigyan ng dokumento.",
       "columns": {
         "dateOfDeath": "Petsa ng pagpanaw",
         "ageAtDeath": "Edad sa pagpanaw",

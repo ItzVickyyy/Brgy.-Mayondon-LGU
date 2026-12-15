@@ -1,15 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { TFunction } from "i18next"
-import {
-  CalendarClock,
-  Clock3,
-  CreditCard,
-  Eye,
-  IdCard,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react"
+import { CreditCard, Eye, RefreshCw, Search, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type {
@@ -32,7 +23,6 @@ import {
   selectCol,
 } from "@/components/Common/SelectionControls"
 import { SortLabel } from "@/components/Common/SortLabel"
-import { StatCard } from "@/components/Common/StatCard"
 import { statusStyles } from "@/components/Common/statusStyles"
 import { TablePagination } from "@/components/Common/TablePagination"
 import { Badge } from "@/components/ui/badge"
@@ -102,18 +92,6 @@ function openIdIssuance(residentId: string) {
   )
 }
 
-function useIdCount(status: StatusFilter) {
-  return useQuery({
-    queryKey: ["barangay-id-count", status],
-    queryFn: async () =>
-      (
-        await BarangayIdsService.idsListBarangayIds({
-          query: { status, limit: 1 },
-        })
-      ).data.count,
-  })
-}
-
 export function BarangayIdsView({
   onViewProfile,
 }: {
@@ -181,56 +159,15 @@ export function BarangayIdsView({
   const end = Math.min((pageIndex + 1) * pageSize, total)
   // Server pages: a selection lasts only while its rows are on screen.
   const pick = useRowSelection(records, (record) => String(record.issuance_id))
-  const allCount = useIdCount("all")
-  const validCount = useIdCount("valid")
-  const soonCount = useIdCount("expiring_soon")
-  const expiredCount = useIdCount("expired")
-  const show = (count: number | undefined) =>
-    count === undefined ? "—" : String(count)
 
   return (
     <>
       {isAdmin ? <IdSeriesCard /> : null}
       <section
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label={t("records.ids.summaryAria")}
+        className="overflow-hidden rounded-xl border bg-card shadow-sm"
+        aria-label={t("records.ids.title")}
       >
-        <StatCard
-          icon={IdCard}
-          label={t("records.ids.stats.all.label")}
-          value={show(allCount.data)}
-          description={t("records.ids.stats.all.description")}
-        />
-        <StatCard
-          icon={CreditCard}
-          label={t("records.ids.stats.valid.label")}
-          value={show(validCount.data)}
-          description={t("records.ids.stats.valid.description")}
-        />
-        <StatCard
-          icon={Clock3}
-          label={t("records.ids.stats.expiring.label")}
-          value={show(soonCount.data)}
-          description={t("records.ids.stats.expiring.description")}
-        />
-        <StatCard
-          icon={CalendarClock}
-          label={t("records.ids.stats.expired.label")}
-          value={show(expiredCount.data)}
-          description={t("records.ids.stats.expired.description")}
-        />
-      </section>
-
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b p-4 sm:p-5">
-          <div>
-            <h2 className="font-semibold tracking-tight">
-              {t("records.ids.title")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("records.ids.description")}
-            </p>
-          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center">
             <label className="relative block min-w-0 flex-1 sm:max-w-sm">
               <span className="sr-only">{t("records.ids.searchLabel")}</span>

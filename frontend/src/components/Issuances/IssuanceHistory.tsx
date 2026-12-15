@@ -732,7 +732,27 @@ export function IssuanceHistory({
 
       <section className="print:hidden overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col border-b">
-          <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+          <div
+            className="flex flex-wrap gap-2 px-4 py-3 sm:px-5"
+            role="tablist"
+            aria-label={t("issuances.history.views.aria")}
+          >
+            {(["active", "archived"] as const).map((id) => (
+              <Button
+                key={id}
+                type="button"
+                role="tab"
+                variant={view === id ? "default" : "ghost"}
+                aria-selected={view === id}
+                onClick={() => setView(id)}
+                className="min-h-11 rounded-md px-3"
+              >
+                {t(`issuances.history.views.${id}`)}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold tracking-tight">
                 {t("issuances.history.title")}
@@ -753,26 +773,6 @@ export function IssuanceHistory({
               </Button>
             ) : null}
           </div>
-          <div
-            className="flex flex-wrap gap-2 border-t px-4 py-3 sm:px-5"
-            role="tablist"
-            aria-label={t("issuances.history.views.aria")}
-          >
-            {(["active", "archived"] as const).map((id) => (
-              <Button
-                key={id}
-                type="button"
-                role="tab"
-                variant={view === id ? "default" : "ghost"}
-                aria-selected={view === id}
-                onClick={() => setView(id)}
-                className="min-h-11 rounded-md px-3"
-              >
-                {t(`issuances.history.views.${id}`)}
-              </Button>
-            ))}
-          </div>
-          <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
           {/* Search and the two dropdowns flex; the joined date range keeps a
               fixed width so it never wraps. The selection tools have their own
               line at every width (398): with Archive and Void they no longer
