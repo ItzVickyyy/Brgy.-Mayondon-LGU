@@ -566,6 +566,7 @@
     "youWithName": "{{name}} (You)",
     "detailKeys": {
       "duplicate_of": "Repeat of",
+      "shared_receipt_with": "Same receipt as",
       "original_status": "previous status",
       "archive_reason": "archive reason",
       "verified_on": "verified on",
@@ -1963,6 +1964,12 @@
         "helpStaff": "ID numbers are assigned automatically when the card is issued. A new card receives {{number}}.",
         "helpKept": "This resident already has an ID number and keeps it. Numbers are assigned automatically only to residents without one.",
         "helpAdmin": "A resident who already has an ID number keeps it. Otherwise leave empty to use the next number ({{number}}). As an administrator you may type a different one; it is recorded in the Activity Log."
+      },
+      "sharedReceipt": {
+        "title": "Use the same receipt number again?",
+        "description": "This receipt number is already on {{reference}} ({{document}}, dated {{date}}). Continue only if one receipt paid for both documents; if it was a typing mistake, go back and correct the number. Search the number in Issuance History to see the other document.",
+        "descriptionArchived": "This receipt number is already on {{reference}} ({{document}}, dated {{date}}), which is archived. Continue only if one receipt paid for both documents; if it was a typing mistake, go back and correct the number. Look in the Archived view of Issuance History to see the other document.",
+        "confirm": "Same receipt, issue"
       },
       "sameDay": {
         "title": "Issue another copy for the same day?",

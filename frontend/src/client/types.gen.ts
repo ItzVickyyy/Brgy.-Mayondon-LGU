@@ -1777,6 +1777,12 @@ export type IssueRequest = {
      * Set to true to issue even though the same resident already has the same document dated the same day. The earlier one stays valid.
      */
     confirm_duplicate?: boolean;
+    /**
+     * Confirm Shared Receipt
+     *
+     * Set to true to issue although another document already carries the same official receipt number (one receipt paid for several documents).
+     */
+    confirm_shared_receipt?: boolean;
 };
 
 /**

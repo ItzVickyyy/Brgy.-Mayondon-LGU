@@ -62,6 +62,7 @@ const detailKeyLabels = {
   reason: "activity.detailKeys.reason",
   scope: "activity.detailKeys.scope",
   duplicate_of: "activity.detailKeys.duplicate_of",
+  shared_receipt_with: "activity.detailKeys.shared_receipt_with",
   original_status: "activity.detailKeys.original_status",
   archive_reason: "activity.detailKeys.archive_reason",
   verified_on: "activity.detailKeys.verified_on",

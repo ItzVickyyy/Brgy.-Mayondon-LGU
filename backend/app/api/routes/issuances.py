@@ -1460,6 +1460,7 @@ def issue(
         _require_free_tricycle(session, issuance)
         _apply_corrected_vehicle(session, issuance)
     payment = session.get(IssuancePayment, issuance.id)
+    shared_receipt_with: str | None = None
     if (
         payment is not None
         and not payment.is_free
@@ -1479,7 +1480,10 @@ def issue(
         holder = session.exec(
             clash.order_by(col(Issuance.issued_at).desc(), col(Issuance.id))
         ).first()
-        if holder is not None:
+        if holder is not None and body and body.confirm_shared_receipt:
+            # One receipt may pay for several documents: the clerk confirmed it.
+            shared_receipt_with = holder.reference_no
+        elif holder is not None:
             # Name the document, so the clerk can find it. No resident details.
             holder_type = session.get(DocumentType, holder.document_type_id)
             assert holder_type is not None
@@ -1599,6 +1603,8 @@ def issue(
         details["purpose_added"] = True
     if duplicate_of is not None:
         details["duplicate_of"] = duplicate_of
+    if shared_receipt_with is not None:
+        details["shared_receipt_with"] = shared_receipt_with
     if issuance.corrects_issuance_id is not None:
         details["corrects"] = str(issuance.corrects_issuance_id)
     record_audit_event(

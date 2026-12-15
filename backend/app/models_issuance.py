@@ -849,6 +849,13 @@ class IssueRequest(SQLModel):
             "the same document dated the same day. The earlier one stays valid."
         ),
     )
+    confirm_shared_receipt: bool = Field(
+        default=False,
+        description=(
+            "Set to true to issue although another document already carries the "
+            "same official receipt number (one receipt paid for several documents)."
+        ),
+    )
 
 
 class ReasonRequest(SQLModel):

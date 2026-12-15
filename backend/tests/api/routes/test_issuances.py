@@ -1581,6 +1581,38 @@ def test_receipt_in_use_says_when_the_holder_is_archived(
     assert detail["reference_no"] == holder["reference_no"]
 
 
+def test_a_shared_receipt_needs_the_clerks_confirmation(
+    client: TestClient, db: Session, staff_token_headers: Headers, street_id: int
+) -> None:
+    """One receipt may pay for several documents, but only when the clerk says so."""
+    holder, payment = _paid_clearance(client, staff_token_headers, street_id)
+    resident = _resident(client, staff_token_headers, street_id)
+    draft = _clearance(client, staff_token_headers, resident["id"], payment=payment)
+    url = f"{ISS}/{draft['id']}/issue"
+    # The duplicate-day confirmation does not stand in for the receipt one.
+    refused = client.post(
+        url, headers=staff_token_headers, json={"confirm_duplicate": True}
+    )
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["code"] == "receipt_in_use"
+    allowed = client.post(
+        url, headers=staff_token_headers, json={"confirm_shared_receipt": True}
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["status"] == "issued"
+    db.rollback()
+    event = db.exec(
+        select(AuditLog).where(
+            col(AuditLog.record_id) == draft["id"],
+            col(AuditLog.action) == "issuance.issue",
+        )
+    ).one()
+    assert event.details["shared_receipt_with"] == holder["reference_no"]
+    # Both documents now carry the number, and a search finds both.
+    found = _found(client, staff_token_headers, payment["official_receipt_no"])
+    assert {holder["id"], draft["id"]} <= set(found)
+
+
 def test_history_search_finds_a_document_by_receipt_number(
     client: TestClient, staff_token_headers: Headers, street_id: int
 ) -> None:

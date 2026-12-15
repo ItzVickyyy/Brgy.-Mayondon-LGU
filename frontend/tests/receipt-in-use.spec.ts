@@ -1,4 +1,4 @@
-// Patch 477: when the receipt number is already used, New Issuance says which document has it. The API is mocked with an
+// When the receipt number is already used, New Issuance names the document that has it and asks whether one receipt pays for both; confirming sends confirm_shared_receipt. The API is mocked with an
 // invented person, so this spec needs only the running frontend.
 import { expect, type Page, test } from "@playwright/test"
 import { chooseOption } from "./utils/select"
@@ -56,7 +56,11 @@ const person = (
   developers_privilege: privilege,
 })
 
-async function mockApi(page: Page, archived: boolean) {
+async function mockApi(
+  page: Page,
+  archived: boolean,
+  issueBodies: string[] = [],
+) {
   const ana = person(ANA, "Ana", "Reyes", false)
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request()
@@ -82,7 +86,8 @@ async function mockApi(page: Page, archived: boolean) {
       return json({ total_issued: 0, by_document_type: [] })
     if (path.endsWith(`/residents/${ANA}`)) return json(ana)
     if (path.endsWith("/residents/")) return json({ data: [ana], count: 1 })
-    if (/\/issuances\/[^/]+\/issue$/.test(path) && method === "POST")
+    if (/\/issuances\/[^/]+\/issue$/.test(path) && method === "POST") {
+      issueBodies.push(request.postData() ?? "")
       return json(
         {
           detail: {
@@ -96,6 +101,7 @@ async function mockApi(page: Page, archived: boolean) {
         },
         409,
       )
+    }
     if (/\/issuances\/?$/.test(path) && method === "POST")
       return json({ id: "dddddddd-0000-0000-0000-000000000001" })
     return json({ data: [], count: 0 })
@@ -139,22 +145,47 @@ async function issueWithReceipt(page: Page) {
   return dialog
 }
 
-test("the message names the document that has the receipt number", async ({
+test("the clerk is told which document has the receipt number", async ({
   page,
 }) => {
   await mockApi(page, false)
-  const dialog = await issueWithReceipt(page)
-  await expect(
-    dialog.getByText(
-      "This receipt number is already used by ISS-2026-000123 (Barangay Clearance, dated 2026-12-07). Search that reference in Issuance History.",
-    ),
-  ).toBeVisible()
+  await issueWithReceipt(page)
+  const ask = page.getByRole("dialog", {
+    name: "Use the same receipt number again?",
+  })
+  await expect(ask).toContainText("Use the same receipt number again?")
+  await expect(ask).toContainText(
+    "already on ISS-2026-000123 (Barangay Clearance, dated 2026-12-07)",
+  )
 })
 
 test("an archived holder is pointed to the Archived view", async ({ page }) => {
   await mockApi(page, true)
-  const dialog = await issueWithReceipt(page)
+  await issueWithReceipt(page)
   await expect(
-    dialog.getByText(/ISS-2026-000123 .* which is archived\./),
-  ).toBeVisible()
+    page.getByRole("dialog", { name: "Use the same receipt number again?" }),
+  ).toContainText(/ISS-2026-000123 .* which is archived\..*Archived view/)
+})
+
+test("confirming sends the shared-receipt flag; cancelling does not", async ({
+  page,
+}) => {
+  const bodies: string[] = []
+  await mockApi(page, false, bodies)
+  await issueWithReceipt(page)
+  const ask = page.getByRole("dialog", {
+    name: "Use the same receipt number again?",
+  })
+  await ask.getByRole("button", { name: "Cancel" }).click()
+  await expect(ask).toBeHidden()
+  expect(bodies).toHaveLength(1)
+  expect(bodies[0]).not.toContain("confirm_shared_receipt")
+
+  await page.getByRole("button", { name: "Issue & print", exact: true }).click()
+  await page
+    .getByRole("dialog", { name: "Use the same receipt number again?" })
+    .getByRole("button", { name: "Same receipt, issue" })
+    .click()
+  await expect.poll(() => bodies.length).toBe(3)
+  expect(bodies[2]).toContain('"confirm_shared_receipt":true')
 })

@@ -19,7 +19,7 @@ import { enterMovesToNext } from "@/lib/focusNext"
 import { defaultIdValidUntil, idValidityNoteKey } from "@/lib/idValidity"
 import { ruleProps, sanitize } from "@/lib/inputRules"
 import { calculateAge, formatPrintedName } from "@/lib/issuance-format"
-import { documentName, fieldHelp, fieldLabel, fieldOptionLabel, validationMessage } from "@/lib/issuanceLabels"
+import { documentName, documentTypeLabel, fieldHelp, fieldLabel, fieldOptionLabel, validationMessage } from "@/lib/issuanceLabels"
 import { formatLocaleDate, getLocaleOr } from "@/lib/locale"
 import { templateIdByDocumentCode } from "@/lib/print/buildPrintData"
 import type { ExportFormat } from "@/lib/print/exportDocument"
@@ -32,7 +32,7 @@ import { DocumentTypePicker } from "./DocumentTypePicker"
 import { type DetailFieldConfig, type DocumentCode, documentConfig, isToFollowReceipt, residencyPurposeChoices, TO_FOLLOW_RECEIPT } from "./documentConfig"
 import { CheckField, ChoiceRow, ComboField, SelectField } from "./FormControls"
 import { IssuanceSection } from "./IssuanceSection"
-import { getMissingResidentFields, getResidentAddress, issuanceApi, type MockIssuance, PHOTO_ON_FILE, type QuickResidentInput, type ResidentPatch } from "./issuanceApi"
+import { getMissingResidentFields, getResidentAddress, issuanceApi, type IssueConfirmations, type MockIssuance, PHOTO_ON_FILE, type QuickResidentInput, type ResidentPatch } from "./issuanceApi"
 import { PhotoCapture } from "./PhotoCapture"
 import { ResidencyWording } from "./ResidencyWording"
 import { popoverIsOpen } from "./popover"
@@ -139,7 +139,8 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
   const [saving, setSaving] = useState(false)
   const [successRecord, setSuccessRecord] = useState<MockIssuance | null>(null)
   const [duplicate, setDuplicate] = useState<{ referenceNo: string; issueDate: string } | null>(null)
-  const [sameDay, setSameDay] = useState<{ referenceNo: string; issueDate: string; andPrint: boolean } | null>(null)
+  const [sharedReceipt, setSharedReceipt] = useState<{ referenceNo: string; document: string; issueDate: string; archived: boolean; andPrint: boolean; confirmed: IssueConfirmations } | null>(null)
+  const [sameDay, setSameDay] = useState<{ referenceNo: string; issueDate: string; andPrint: boolean; confirmed: IssueConfirmations } | null>(null)
   const [formError, setFormError] = useState("")
   const [discardOpen, setDiscardOpen] = useState(false)
   const [changeResidentOpen, setChangeResidentOpen] = useState(false)
@@ -724,7 +725,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     }
   }
 
-  async function issue(andPrint = false, confirmedDuplicate = false) {
+  async function issue(andPrint = false, confirmed: IssueConfirmations = {}) {
     if (!selectedResident) {
       setFormError(t("issuances.new.errors.selectResidentIssue"))
       return
@@ -786,8 +787,8 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       await dropStaleDraft()
       const existingDraftId = draftIdRef.current
       const record = existingDraftId
-        ? await issuanceApi.issueDraft(existingDraftId, raw, confirmedDuplicate)
-        : await issuanceApi.createIssuance(raw, confirmedDuplicate)
+        ? await issuanceApi.issueDraft(existingDraftId, raw, confirmed)
+        : await issuanceApi.createIssuance(raw, confirmed)
       // Issue an existing draft in place so a correction keeps its original-document link.
       if (existingDraftId) {
         draftIdRef.current = null
@@ -803,7 +804,12 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       if ((error as { code?: string }).code === "duplicate_same_day") {
         // The server asks for a confirmation: nothing was issued and the draft is kept.
         const info = (error as { detail?: Record<string, unknown> }).detail ?? {}
-        setSameDay({ referenceNo: String(info.reference_no ?? ""), issueDate: String(info.issue_date ?? ""), andPrint })
+        setSameDay({ referenceNo: String(info.reference_no ?? ""), issueDate: String(info.issue_date ?? ""), andPrint, confirmed })
+      } else if ((error as { code?: string }).code === "receipt_in_use") {
+        // The receipt number is on another document: ask whether one receipt pays for both. Nothing was issued and the draft is kept.
+        const info = (error as { detail?: Record<string, unknown> }).detail ?? {}
+        const code = String(info.document_type ?? "")
+        setSharedReceipt({ referenceNo: String(info.reference_no ?? ""), document: documentTypeLabel(code, code, t), issueDate: String(info.issue_date ?? ""), archived: Boolean(info.archived), andPrint, confirmed })
       } else if ((error as { code?: string }).code === "privilege_revoked") {
         // The privilege ended after this draft was made: nothing was issued. Unlock the payment (the effect clears it) and ask for a receipt.
         paymentDateTouched.current = false
@@ -902,6 +908,7 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
     setSuccessRecord(null)
     setDuplicate(null)
     setSameDay(null)
+    setSharedReceipt(null)
     setFormError("")
     setAttempted(false)
     setQuickAttempted(false)
@@ -1519,7 +1526,19 @@ export function NewIssuanceDialog({ open, onOpenChange, initialResidentId, initi
       onConfirm={() => {
         const pending = sameDay
         setSameDay(null)
-        if (pending) void issue(pending.andPrint, true)
+        if (pending) void issue(pending.andPrint, { ...pending.confirmed, duplicate: true })
+      }}
+    />
+    <ConfirmDialog
+      open={sharedReceipt !== null}
+      onOpenChange={(nextOpen) => { if (!nextOpen) setSharedReceipt(null) }}
+      title={t("issuances.new.sharedReceipt.title")}
+      description={t(sharedReceipt?.archived ? "issuances.new.sharedReceipt.descriptionArchived" : "issuances.new.sharedReceipt.description", { reference: sharedReceipt?.referenceNo ?? "", document: sharedReceipt?.document ?? "", date: sharedReceipt?.issueDate ?? "" })}
+      confirmLabel={t("issuances.new.sharedReceipt.confirm")}
+      onConfirm={() => {
+        const pending = sharedReceipt
+        setSharedReceipt(null)
+        if (pending) void issue(pending.andPrint, { ...pending.confirmed, sharedReceipt: true })
       }}
     />
   </Dialog>

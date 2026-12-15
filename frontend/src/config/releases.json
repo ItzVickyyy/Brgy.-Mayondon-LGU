@@ -29,6 +29,12 @@
       "area": "screens",
       "text": "The tabs on Records Management and Issuance Management now look like browser tabs, joined to the list below them.",
       "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "issuances",
+      "text": "When an official receipt number is already on another document, you are now asked whether one receipt paid for both. Choose \"Same receipt, issue\" to go ahead, or go back and correct a typing mistake.",
+      "audience": "all"
     }
   ],
   "releases": [

@@ -566,6 +566,7 @@
     "youWithName": "{{name}} (Ikaw)",
     "detailKeys": {
       "duplicate_of": "Ulit ng",
+      "shared_receipt_with": "Kaparehong resibo ng",
       "original_status": "dating",
       "archive_reason": "dahilan ng pag-archive",
       "verified_on": "napatunayan noong",
@@ -1963,6 +1964,12 @@
         "helpStaff": "Awtomatikong ibinibigay ang ID number kapag na-isyu ang card. Ang bagong card ay tatanggap ng {{number}}.",
         "helpKept": "May ID number na ang residenteng ito at ito ang mananatili. Awtomatikong binibigyan lang ng numero ang mga residenteng wala pa.",
         "helpAdmin": "Ang residenteng may ID number na ay mananatili rito. Kung wala pa, iwanang walang laman para gamitin ang susunod na numero ({{number}}). Bilang administrator, maaari kang mag-type ng iba; itatala ito sa Activity Log."
+      },
+      "sharedReceipt": {
+        "title": "Gamitin muli ang numero ng resibong ito?",
+        "description": "Nakalagay na ang numero ng resibong ito sa {{reference}} ({{document}}, may petsang {{date}}). Ituloy lamang kung iisang resibo ang ibinayad para sa dalawang dokumento; kung nagkamali sa pag-type, bumalik at itama ang numero. Hanapin ang numero sa Kasaysayan ng pag-isyu para makita ang kabilang dokumento.",
+        "descriptionArchived": "Nakalagay na ang numero ng resibong ito sa {{reference}} ({{document}}, may petsang {{date}}), na naka-archive. Ituloy lamang kung iisang resibo ang ibinayad para sa dalawang dokumento; kung nagkamali sa pag-type, bumalik at itama ang numero. Tingnan ang Archived na view ng Kasaysayan ng pag-isyu para makita ang kabilang dokumento.",
+        "confirm": "Iisang resibo, i-isyu"
       },
       "sameDay": {
         "title": "Mag-isyu ng isa pang kopya para sa parehong araw?",

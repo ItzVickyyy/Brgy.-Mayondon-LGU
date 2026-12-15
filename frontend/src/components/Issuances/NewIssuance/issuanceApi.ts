@@ -1111,7 +1111,7 @@ export const issuanceApi = {
   /** Saves a draft, or saves and issues when the input says `issued`. */
   async createIssuance(
     input: IssuanceInput,
-    confirmDuplicate = false,
+    confirm: IssueConfirmations = {},
   ): Promise<CreateIssuanceResult> {
     let draftId: string | undefined
     try {
@@ -1127,7 +1127,7 @@ export const issuanceApi = {
         !input.purposeId && purposeName && !purposeIdFor(input, data)
       const issued = await IssuancesService.issue({
         path: { issuance_id: draftId },
-        body: issueBody(needsName ? purposeName : undefined, confirmDuplicate),
+        body: issueBody(needsName ? purposeName : undefined, confirm),
       })
       if (needsName) refreshLookups()
       draftId = undefined
@@ -1202,7 +1202,7 @@ export const issuanceApi = {
   },
 
   /** Updates and issues an existing draft without losing its correction link or reference. */
-  async issueDraft(id: string, input: IssuanceInput, confirmDuplicate = false) {
+  async issueDraft(id: string, input: IssuanceInput, confirm: IssueConfirmations = {}) {
     try {
       const data = await loadLookups()
       await applyResidentUpdates(input)
@@ -1215,7 +1215,7 @@ export const issuanceApi = {
         !input.purposeId && purposeName && !purposeIdFor(input, data)
       const issued = await IssuancesService.issue({
         path: { issuance_id: id },
-        body: issueBody(needsName ? purposeName : undefined, confirmDuplicate),
+        body: issueBody(needsName ? purposeName : undefined, confirm),
       })
       if (needsName) refreshLookups()
       return await finish(issued.data)
@@ -1227,12 +1227,20 @@ export const issuanceApi = {
 
 const purposeLabels = new Map<number, string>()
 
+/** What the clerk has confirmed after a warning from the server. */
+export type IssueConfirmations = {
+  duplicate?: boolean
+  sharedReceipt?: boolean
+}
+
 /** The body of the issue call: only what was asked for, nothing at all when empty. */
-function issueBody(purposeName: string | undefined, confirmDuplicate: boolean) {
-  if (!purposeName && !confirmDuplicate) return undefined
+function issueBody(purposeName: string | undefined, confirm: IssueConfirmations) {
+  if (!purposeName && !confirm.duplicate && !confirm.sharedReceipt)
+    return undefined
   return {
     ...(purposeName ? { purpose_name: purposeName } : {}),
-    ...(confirmDuplicate ? { confirm_duplicate: true } : {}),
+    ...(confirm.duplicate ? { confirm_duplicate: true } : {}),
+    ...(confirm.sharedReceipt ? { confirm_shared_receipt: true } : {}),
   }
 }
 
