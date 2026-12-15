@@ -730,43 +730,44 @@ export function IssuanceHistory({
         </div>
       ) : null}
 
+      <div
+        className="print:hidden"
+        role="tablist"
+        aria-label={t("issuances.history.views.aria")}
+      >
+        {(["active", "archived"] as const).map((id) => (
+          <Button
+            key={id}
+            type="button"
+            role="tab"
+            variant={view === id ? "default" : "ghost"}
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className="min-h-11 rounded-md px-3"
+          >
+            {t(`issuances.history.views.${id}`)}
+          </Button>
+        ))}
+        {hasFilters ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto min-h-11"
+            onClick={resetFilters}
+          >
+            <X aria-hidden="true" />
+            {t("issuances.history.resetFilters")}
+          </Button>
+        ) : null}
+      </div>
+
       <section
         className="print:hidden overflow-hidden rounded-xl border bg-card shadow-sm"
         aria-label={t("issuances.history.title")}
       >
         <div className="flex flex-col border-b">
-          <div
-            className="flex flex-wrap gap-2 px-4 py-3 sm:px-5"
-            role="tablist"
-            aria-label={t("issuances.history.views.aria")}
-          >
-            {(["active", "archived"] as const).map((id) => (
-              <Button
-                key={id}
-                type="button"
-                role="tab"
-                variant={view === id ? "default" : "ghost"}
-                aria-selected={view === id}
-                onClick={() => setView(id)}
-                className="min-h-11 rounded-md px-3"
-              >
-                {t(`issuances.history.views.${id}`)}
-              </Button>
-            ))}
-            {hasFilters ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="ml-auto min-h-11"
-                onClick={resetFilters}
-              >
-                <X aria-hidden="true" />
-                {t("issuances.history.resetFilters")}
-              </Button>
-            ) : null}
-          </div>
-          <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
+          <div className="flex flex-col gap-3 bg-muted/30 p-4 sm:px-5">
           {/* Search and the two dropdowns flex; the joined date range keeps a
               fixed width so it never wraps. From 1400 px the selection tools
               join this row from the right, like Records Management, and the

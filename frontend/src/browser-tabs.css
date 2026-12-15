@@ -1,0 +1,108 @@
+/* Browser-style tabs for the page tab rows (Records Management and Issuance
+   Management), after the TabBand of the Event Attendance Tracker. Only tab rows
+   inside <main>: the ones in pop-ups keep their own look. Not inside a layer, so
+   these rules win over the Button utility classes. */
+
+main [role="tablist"] {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.125rem;
+  padding: 0 0.625rem;
+  border-bottom: 2px solid var(--primary);
+}
+
+/* Join the card below, across the page column's 1.5rem gap. */
+main [role="tablist"] {
+  margin-bottom: -1.5rem;
+}
+main [role="tablist"] + * {
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+@media print {
+  main [role="tablist"] {
+    display: none;
+  }
+}
+
+main [role="tablist"] > [role="tab"] {
+  position: relative;
+  /* Phone: equal shares, never narrower than the longest word. */
+  flex: 1 1 0;
+  min-width: min-content;
+  height: auto;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background-color: color-mix(in oklab, var(--brand) 10%, transparent);
+  box-shadow: none;
+  color: var(--brand);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  white-space: normal;
+}
+main [role="tablist"] > [role="tab"]:hover {
+  background-color: color-mix(in oklab, var(--brand) 20%, transparent);
+}
+main [role="tablist"] > [role="tab"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -4px;
+}
+main [role="tablist"] > [role="tab"][aria-selected="true"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  outline-color: var(--primary-foreground);
+}
+
+/* The curves where the chosen tab meets the line under it. */
+main [role="tablist"] > [role="tab"][aria-selected="true"]::before,
+main [role="tablist"] > [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+main [role="tablist"] > [role="tab"][aria-selected="true"]::before {
+  right: 100%;
+  background: radial-gradient(
+    circle at top left,
+    transparent 9.5px,
+    var(--primary) 10px
+  );
+}
+main [role="tablist"] > [role="tab"][aria-selected="true"]::after {
+  left: 100%;
+  background: radial-gradient(
+    circle at top right,
+    transparent 9.5px,
+    var(--primary) 10px
+  );
+}
+
+@media (min-width: 40rem) {
+  main [role="tablist"] {
+    gap: 0.25rem;
+    padding-inline: 1.25rem;
+  }
+  main [role="tablist"] > [role="tab"] {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  main [role="tablist"] > [role="tab"] {
+    /* One width for all, giving way when the labels are long (Filipino). */
+    flex: 0 1 10rem;
+    padding-inline: 0.75rem;
+  }
+}

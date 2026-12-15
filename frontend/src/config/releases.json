@@ -23,6 +23,12 @@
       "area": "screens",
       "text": "Table rows now alternate in color, so a row is easier to follow across the screen.",
       "audience": "all"
+    },
+    {
+      "kind": "improved",
+      "area": "screens",
+      "text": "The tabs on Records Management and Issuance Management now look like browser tabs, joined to the list below them.",
+      "audience": "all"
     }
   ],
   "releases": [
