@@ -115,7 +115,7 @@ const historyColumns = [
   "actions",
 ] as const
 const filterLabelClass =
-  "flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground"
+  "flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground [&>span:first-child]:truncate"
 
 // The API status word -> the English key `statusStyles` is looked up by, and
 // the translation key for the shown label. Unknown statuses show as stored.
@@ -730,7 +730,10 @@ export function IssuanceHistory({
         </div>
       ) : null}
 
-      <section className="print:hidden overflow-hidden rounded-xl border bg-card shadow-sm">
+      <section
+        className="print:hidden overflow-hidden rounded-xl border bg-card shadow-sm"
+        aria-label={t("issuances.history.title")}
+      >
         <div className="flex flex-col border-b">
           <div
             className="flex flex-wrap gap-2 px-4 py-3 sm:px-5"
@@ -750,22 +753,12 @@ export function IssuanceHistory({
                 {t(`issuances.history.views.${id}`)}
               </Button>
             ))}
-          </div>
-          <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold tracking-tight">
-                {t("issuances.history.title")}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t("issuances.history.description")}
-              </p>
-            </div>
             {hasFilters ? (
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-11"
+                className="ml-auto min-h-11"
                 onClick={resetFilters}
               >
                 <X aria-hidden="true" />
@@ -773,12 +766,14 @@ export function IssuanceHistory({
               </Button>
             ) : null}
           </div>
+          <div className="flex flex-col gap-3 border-t bg-muted/30 p-4 sm:px-5">
           {/* Search and the two dropdowns flex; the joined date range keeps a
-              fixed width so it never wraps. The selection tools have their own
-              line at every width (398): with Archive and Void they no longer
-              fit beside the filters. */}
-          <div className="flex flex-col gap-3">
-          <div className="grid items-end gap-3 sm:grid-cols-2 min-w-0 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_17.5rem]">
+              fixed width so it never wraps. From 1400 px the selection tools
+              join this row from the right, like Records Management, and the
+              filters compress to make room; below that they keep a line of
+              their own under the filters. */}
+          <div className="flex flex-col gap-3 min-[1400px]:flex-row min-[1400px]:items-end">
+          <div className="grid min-w-0 flex-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_17.5rem]">
             <label
               className={`${filterLabelClass} sm:col-span-2 xl:col-span-1`}
             >
@@ -844,7 +839,7 @@ export function IssuanceHistory({
           </div>
         <SelectionBar
           inline
-          reserveLine="always"
+          reserveLine
           lineClassName={
             view === "active"
               ? "min-h-[148px] sm:min-h-11 md:max-[879px]:min-h-[140px]!"

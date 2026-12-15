@@ -1614,7 +1614,6 @@
     },
     "history": {
       "title": "Issuance History",
-      "description": "Search and filter issuance records.",
       "resetFilters": "Reset filters",
       "filters": {
         "search": "Search",

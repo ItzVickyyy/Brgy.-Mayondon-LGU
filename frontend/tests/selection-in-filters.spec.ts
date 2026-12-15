@@ -71,7 +71,7 @@ async function mockApi(page: Page, language: string) {
 }
 
 for (const language of ["en", "fil"]) {
-  test(`Issuance History: tools appear on their own line below the filters, dates are one field (${language})`, async ({
+  test(`Issuance History: tools join the filter row from the right at 1440 px, dates are one field (${language})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
@@ -98,8 +98,10 @@ for (const language of ["en", "fil"]) {
     const barBox = await bar.boundingBox()
     const lastFilter = await range.boundingBox()
     if (!barBox || !lastFilter) throw new Error("no boxes")
-    // On the line kept for them under the filters (398), and nothing below moved.
-    expect(barBox.y).toBeGreaterThanOrEqual(lastFilter.y + lastFilter.height)
+    // In the filter row, to the right of the last filter (the filters
+    // compress), and nothing below moved.
+    expect(barBox.x).toBeGreaterThanOrEqual(lastFilter.x + lastFilter.width)
+    expect(barBox.y).toBeLessThan(lastFilter.y + lastFilter.height)
     const after = await page.locator("table").first().boundingBox()
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1)
     expect(
@@ -109,6 +111,29 @@ for (const language of ["en", "fil"]) {
     ).toBe(true)
   })
 }
+
+test("Issuance History at 1280 px: tools keep a line under the filters, nothing moves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await mockApi(page, "en")
+  await page.goto("/issuances")
+  await expect(page.locator("table tbody tr")).toHaveCount(3)
+  await waitUntilSettled(page.locator("table").first())
+  const before = await page.locator("table").first().boundingBox()
+  await page.getByTestId("row-select").nth(1).click()
+  const bar = page.getByTestId("selection-bar")
+  await expect(bar).toHaveCount(1)
+  const range = page.locator("fieldset", {
+    has: page.locator('input[type="date"]'),
+  })
+  const barBox = await bar.boundingBox()
+  const lastFilter = await range.boundingBox()
+  if (!barBox || !lastFilter) throw new Error("no boxes")
+  expect(barBox.y).toBeGreaterThanOrEqual(lastFilter.y + lastFilter.height)
+  const after = await page.locator("table").first().boundingBox()
+  expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1)
+})
 
 test("Issuance History at 390 px: tools stay inside the panel, no sideways scroll", async ({
   page,

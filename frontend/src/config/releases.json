@@ -9,7 +9,7 @@
     {
       "kind": "improved",
       "area": "screens",
-      "text": "The Activity Log no longer repeats its title above the filters. On Issuance Management the Issuance History heading now sits with the filters, and on Records Management one row of summary cards (records, residents with an ID, valid, expiring and expired IDs, in one row on wide screens) now sits above the tabs and stays the same on every tab. The Records tabs no longer repeat a title and description above their search boxes, and Import Masterlist no longer has its heading, icon and data-rules note.",
+      "text": "The Activity Log no longer repeats its title above the filters. On Issuance Management the Issuance History heading is gone and, on wide screens, the selection buttons slide in beside the filters instead of on a line of their own, and on Records Management one row of summary cards (records, residents with an ID, valid, expiring and expired IDs, in one row on wide screens) now sits above the tabs and stays the same on every tab. The Records tabs no longer repeat a title and description above their search boxes, and Import Masterlist no longer has its heading, icon and data-rules note.",
       "audience": "all"
     }
   ],

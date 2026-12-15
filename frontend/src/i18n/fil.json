@@ -1614,7 +1614,6 @@
     },
     "history": {
       "title": "Kasaysayan ng mga Isyu",
-      "description": "Maghanap at mag-filter ng mga talaan ng isyu.",
       "resetFilters": "I-reset ang mga filter",
       "filters": {
         "search": "Maghanap",
