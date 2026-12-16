@@ -118,6 +118,22 @@ foreach ($name in @("Mayondon Database Backup", "Mayondon Start at Sign-in")) {
 if (-not (Test-Path (Join-Path $repoRoot ".git"))) {
     if (Get-ScheduledTask -TaskName "Mayondon Auto Update" -ErrorAction SilentlyContinue) { Ok "Scheduled task 'Mayondon Auto Update' exists." }
     else { Warn "Scheduled task 'Mayondon Auto Update' is missing, so updates are not installed by themselves. Run: powershell -ExecutionPolicy Bypass -File .\scripts\register-update-task.ps1" }
+    # AnyDesk support window (Barangay Main PC only; patch 499).
+    if ($env:COMPUTERNAME -eq "DESKTOP-IRA61EU") {
+        if (Test-Path -LiteralPath (Join-Path $backups "anydesk.off")) {
+            Ok "AnyDesk support window is switched off (backups\anydesk.off)."
+        } else {
+            $anyDeskTasks = @("Mayondon AnyDesk Open", "Mayondon AnyDesk Watch", "Mayondon AnyDesk Close")
+            $anyDeskMissing = @($anyDeskTasks | Where-Object { -not (Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue) })
+            if ($anyDeskMissing.Count -gt 0) {
+                Warn "AnyDesk support window is incomplete; missing: $($anyDeskMissing -join ', '). It registers at the next update, or run: powershell -ExecutionPolicy Bypass -File .\scripts\register-anydesk-task.ps1"
+            } else {
+                $watchTrigger = (Get-ScheduledTask -TaskName "Mayondon AnyDesk Watch").Triggers | Select-Object -First 1
+                if ($watchTrigger -and [string]$watchTrigger.Repetition.Interval -eq "PT5M") { Ok "AnyDesk support window: 3 tasks, reopens every 5 minutes 1:15-5:00 AM." }
+                else { Warn "AnyDesk watch task has no 5-minute repeat. Run: powershell -ExecutionPolicy Bypass -File .\scripts\register-anydesk-task.ps1" }
+            }
+        }
+    }
     # Update watcher and last look at GitHub (patch 414). The watcher (task "Mayondon Auto Update") rewrites
     # backups\update-watcher.json every ~20 seconds and, every 15 minutes, runs a check that rewrites
     # backups\update-state.json. When GitHub cannot be reached, or Docker is stopped, a check changes

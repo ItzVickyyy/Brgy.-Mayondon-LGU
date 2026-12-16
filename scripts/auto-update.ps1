@@ -118,7 +118,9 @@ if ($env:COMPUTERNAME -eq "DESKTOP-IRA61EU" -and (-not $CheckOnly -or $Record) -
     -not (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) -and
     -not (Test-Path -LiteralPath (Join-Path $backups "anydesk.off"))) {
     try {
-        if (-not (Get-ScheduledTask -TaskName "Mayondon AnyDesk Open" -ErrorAction SilentlyContinue)) {
+        $anyDeskMissing = @("Mayondon AnyDesk Open", "Mayondon AnyDesk Watch", "Mayondon AnyDesk Close") |
+            Where-Object { -not (Get-ScheduledTask -TaskName $_ -ErrorAction SilentlyContinue) }
+        if ($anyDeskMissing) {
             & (Join-Path $PSScriptRoot "register-anydesk-task.ps1")
         }
     } catch {

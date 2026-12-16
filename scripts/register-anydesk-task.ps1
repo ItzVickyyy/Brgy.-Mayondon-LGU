@@ -38,11 +38,21 @@ Register-Step $names[2] "close-anydesk.ps1" "05:30"
 # The watcher is the same daily trigger, repeating every 5 minutes until 5:00 AM.
 $watchAction = New-ScheduledTaskAction -Execute $conhost -WorkingDirectory $repoRoot `
     -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'watch-anydesk.ps1')`""
+# Windows PowerShell 5.1: a -Daily trigger has no Repetition object to fill in (setting .Interval threw
+# "The property 'Interval' cannot be found", so this task was never created). Take the repetition from a
+# temporary -Once trigger instead and put it on the daily trigger.
 $watchTrigger = New-ScheduledTaskTrigger -Daily -At "01:15"
-$watchTrigger.Repetition.Interval = "PT5M"
-$watchTrigger.Repetition.Duration = "PT3H45M"
+$repeat = New-ScheduledTaskTrigger -Once -At "01:15" -RepetitionInterval (New-TimeSpan -Minutes 5) `
+    -RepetitionDuration (New-TimeSpan -Hours 3 -Minutes 45)
+$watchTrigger.Repetition = $repeat.Repetition
 Register-ScheduledTask -TaskName $names[1] -Action $watchAction -Trigger $watchTrigger -Settings $settings `
     -Principal $principal -Force | Out-Null
+
+# Read it back: a task without the 5-minute repeat must not pass as registered.
+$back = (Get-ScheduledTask -TaskName $names[1]).Triggers | Select-Object -First 1
+if (-not $back -or [string]$back.Repetition.Interval -ne "PT5M") {
+    throw "The AnyDesk watch task was created without its 5-minute repeat."
+}
 
 $publicDesktop = Join-Path $env:PUBLIC "Desktop"
 if (Test-Path -LiteralPath $publicDesktop) {
