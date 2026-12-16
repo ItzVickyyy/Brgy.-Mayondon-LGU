@@ -113,6 +113,19 @@ if ($env:COMPUTERNAME -eq "DESKTOP-IRA61EU" -and (-not $CheckOnly -or $Record) -
     }
 }
 
+# The Barangay Main PC gets its AnyDesk support-window tasks from here, same pattern as the restart task.
+if ($env:COMPUTERNAME -eq "DESKTOP-IRA61EU" -and (-not $CheckOnly -or $Record) -and
+    -not (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) -and
+    -not (Test-Path -LiteralPath (Join-Path $backups "anydesk.off"))) {
+    try {
+        if (-not (Get-ScheduledTask -TaskName "Mayondon AnyDesk Open" -ErrorAction SilentlyContinue)) {
+            & (Join-Path $PSScriptRoot "register-anydesk-task.ps1")
+        }
+    } catch {
+        try { Add-Content -LiteralPath (Join-Path $backups "anydesk.log") -Value "$((Get-Date).ToString('s')) task not registered: $($_.Exception.Message)" } catch { }
+    }
+}
+
 # A version that already failed here is remembered until a newer one appears.
 if (Test-Path -LiteralPath $statusFile) {
     try {
