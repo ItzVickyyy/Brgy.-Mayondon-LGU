@@ -99,6 +99,20 @@ if (-not $CheckOnly) {
     } catch { }
 }
 
+# The Barangay Main PC gets its nightly restart task from here, because nobody has to be at
+# the computer for it: the watcher runs this file fresh every few minutes, also right after an update.
+if ($env:COMPUTERNAME -eq "DESKTOP-IRA61EU" -and (-not $CheckOnly -or $Record) -and
+    -not (Test-Path -LiteralPath (Join-Path $repoRoot ".git")) -and
+    -not (Test-Path -LiteralPath (Join-Path $backups "auto-restart.off"))) {
+    try {
+        if (-not (Get-ScheduledTask -TaskName "Mayondon Nightly Restart" -ErrorAction SilentlyContinue)) {
+            & (Join-Path $PSScriptRoot "register-restart-task.ps1")
+        }
+    } catch {
+        try { Add-Content -LiteralPath (Join-Path $backups "auto-restart.log") -Value "$((Get-Date).ToString('s')) task not registered: $($_.Exception.Message)" } catch { }
+    }
+}
+
 # A version that already failed here is remembered until a newer one appears.
 if (Test-Path -LiteralPath $statusFile) {
     try {

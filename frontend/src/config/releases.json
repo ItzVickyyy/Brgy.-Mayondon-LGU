@@ -1,19 +1,25 @@
 {
-  "unreleased": [
-    {
-      "kind": "improved",
-      "area": "issuances",
-      "text": "The New Issuance window for Residency is tidier and lines up better, and the preview shows the certificate text under \"Additional statement\" in full width.",
-      "audience": "all"
-    },
-    {
-      "kind": "fixed",
-      "area": "printing",
-      "text": "Printing with \"Form and data\" (and saving as PDF or Word) now puts the typed values on the right lines of the blank Barangay Clearance, Franchise, Utility, Indigency and Assistance forms, including the date, the X marks, the photo and the Documentary Stamp box. \"Data only\" printing on the pre-printed paper is unchanged.",
-      "audience": "all"
-    }
-  ],
+  "unreleased": [],
   "releases": [
+    {
+      "version": "1.7.4",
+      "date": "2026-12-16",
+      "headline": "A tidier Residency form and better printing",
+      "changes": [
+        {
+          "kind": "improved",
+          "area": "issuances",
+          "text": "The New Issuance window for Residency is tidier and lines up better, and the preview shows the certificate text under \"Additional statement\" in full width.",
+          "audience": "all"
+        },
+        {
+          "kind": "fixed",
+          "area": "printing",
+          "text": "Printing with \"Form and data\" (and saving as PDF or Word) now puts the typed values on the right lines of the blank Barangay Clearance, Franchise, Utility, Indigency and Assistance forms, including the date, the X marks, the photo and the Documentary Stamp box. \"Data only\" printing on the pre-printed paper is unchanged.",
+          "audience": "all"
+        }
+      ]
+    },
     {
       "version": "1.7.3",
       "date": "2026-12-15",
