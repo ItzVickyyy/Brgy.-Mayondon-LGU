@@ -94,6 +94,7 @@ const NO_OFFSET: Offset = { x: 0, y: 0 }
 
 /**
  * Builds one entry per sheet that has content. Empty values print nothing; marks print only for the matching value.
+ * `formFit` (patch 494) is true only when the sheets are drawn on the barangay's blank form image ("Form and data", Save as PDF / Word): the template's `formFit` positions then replace the "Data only" ones, which belong to the pre-printed paper. Left out or false, nothing changes.
  * `paperPages` (patch 373) names the sheets that go on the barangay's pre-printed paper: those use the `sheet: "paper"` positions and the calibration offsets, the other sheets use the `sheet: "form"` positions and no offsets (they print on their own form image). Left out, every sheet is a form sheet and the offsets apply to all, as before.
  */
 export function layoutOverlay(
@@ -102,8 +103,10 @@ export function layoutOverlay(
   allOffset: Offset = NO_OFFSET,
   allFieldOffsets: FieldOffsets = {},
   paperPages?: readonly number[],
+  formFit = false,
 ): OverlayPage[] {
   const template = printTemplates[data.templateId]
+  const fit = formFit ? template.formFit : undefined
   // The Residency body is cut again by the real width of the font, so its lines can be justified (patch 369).
   const values =
     data.templateId === "residency"
@@ -125,7 +128,10 @@ export function layoutOverlay(
     const offset = shifted ? allOffset : NO_OFFSET
     const fieldOffsets = shifted ? allFieldOffsets : {}
     const texts: OverlayText[] = []
-    for (const field of template.fields) {
+    for (const original of template.fields) {
+      const field = fit?.fields?.[original.key]
+        ? { ...original, ...fit.fields[original.key] }
+        : original
       if ((field.page ?? 0) !== page) continue
       if (field.sheet === "form" && paper) continue
       if (field.sheet === "paper" && !paper) continue
@@ -188,14 +194,13 @@ export function layoutOverlay(
       .filter(
         (mark) => (mark.page ?? 0) === page && values[mark.key] === mark.when,
       )
-      .map((mark) => ({
-        key: mark.key,
-        x: mark.x + offset.x,
-        y: mark.y + offset.y,
-      }))
+      .map((mark) => {
+        const own = fit?.marks?.[`${mark.key}:${mark.when}`] ?? mark
+        return { key: mark.key, x: own.x + offset.x, y: own.y + offset.y }
+      })
     const box =
       template.photo && (template.photo.page ?? 0) === page
-        ? template.photo
+        ? { ...template.photo, ...fit?.photo }
         : undefined
     const photo =
       box && data.photoUrl
@@ -208,6 +213,8 @@ export function layoutOverlay(
           }
         : undefined
     const stampBox = template.stamp
+      ? { ...template.stamp, ...fit?.stamp }
+      : undefined
     const stamp =
       stampBox && (stampBox.page ?? 0) === page
         ? {

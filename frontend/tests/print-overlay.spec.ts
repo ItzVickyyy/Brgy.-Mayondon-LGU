@@ -2,6 +2,10 @@
 import { expect, test } from "@playwright/test"
 import type { PrintData } from "../src/lib/print/buildPrintData"
 import { fitFontSize, layoutOverlay } from "../src/lib/print/overlayLayout"
+import {
+  printTemplates,
+  type PrintTemplateId,
+} from "../src/lib/print/templates"
 
 const measure = (text: string, size: number) => text.length * size * 0.5 // fake 0.5 em per character
 
@@ -353,5 +357,134 @@ test.describe("print overlay layout", () => {
       measure,
     )
     expect(page.texts.map((t) => t.key)).toEqual(["name"])
+  })
+})
+
+// "Form and data" (patch 494): the barangay's blank form image has its own label rows, so the values use `formFit`; "Data only" must not move.
+test.describe("print overlay on the form image (formFit)", () => {
+  const sample = (id: PrintTemplateId): PrintData => {
+    const template = printTemplates[id]
+    const values: Record<string, string> = {
+      stampOr: "FOC",
+      stampDate: "N/A",
+      stampBy: "AS",
+    }
+    for (const field of template.fields)
+      values[field.key] = `Sample ${field.key}`
+    for (const mark of template.marks ?? []) values[mark.key] = mark.when
+    return { templateId: id, values, photoUrl: "/photo.png" }
+  }
+  const ids = Object.keys(printTemplates) as PrintTemplateId[]
+
+  test("without formFit the layout is the Data only one, with or without the argument", () => {
+    for (const id of ids)
+      expect(
+        layoutOverlay(
+          sample(id),
+          measure,
+          undefined,
+          undefined,
+          undefined,
+          false,
+        ),
+      ).toEqual(layoutOverlay(sample(id), measure))
+  })
+
+  test("a template without formFit (Residency, First-Time Jobseeker) is the same on the form image", () => {
+    for (const id of ["residency", "jobseeker"] as const)
+      expect(
+        layoutOverlay(
+          sample(id),
+          measure,
+          undefined,
+          undefined,
+          undefined,
+          true,
+        ),
+      ).toEqual(layoutOverlay(sample(id), measure))
+  })
+
+  test("the Clearance values move to the image's label rows and Data only stays", () => {
+    const data = sample("clearance")
+    const [paper] = layoutOverlay(data, measure)
+    const [form] = layoutOverlay(
+      data,
+      measure,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+    const at = (page: typeof paper, key: string) =>
+      page.texts.find((t) => t.key === key)
+    expect(at(paper, "name")).toMatchObject({ x: 153, y: 299.9 })
+    expect(at(form, "name")).toMatchObject({ x: 153, y: 307.5 }) // x kept, y follows the NAME label of the image
+    expect(at(form, "idPlace")?.y).toBeLessThan(at(paper, "idPlace")?.y ?? 0) // the CTC block sits higher on the image
+    expect(at(form, "date")).toMatchObject({ x: 490.3, y: 206.4 })
+    expect(paper.stamp?.y).toBe(625.8)
+    expect(form.stamp).toMatchObject({ x: 362.8, y: 617.6, w: 153, h: 54 }) // only what formFit names moves
+    expect(paper.photo).toMatchObject({ x: 401.6, y: 314.2, w: 79.8, h: 76.8 })
+    expect(form.photo).toMatchObject({ x: 402.8, y: 325.4, w: 80.7, h: 77.9 })
+  })
+
+  test("marks of Utility and Assistance go to the squares and brackets of the image", () => {
+    const [utility] = layoutOverlay(
+      {
+        templateId: "utility",
+        values: {
+          water: "yes",
+          connectionType: "New",
+          classification: "Commercial",
+        },
+      },
+      measure,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+    expect(utility.marks).toEqual([
+      { key: "water", x: 330.1, y: 344.9 },
+      { key: "connectionType", x: 221.4, y: 418.5 },
+      { key: "classification", x: 330.1, y: 434.9 },
+    ])
+    const [paperUtility] = layoutOverlay(
+      { templateId: "utility", values: { water: "yes" } },
+      measure,
+    )
+    expect(paperUtility.marks).toEqual([{ key: "water", x: 328, y: 357.8 }])
+    const page = layoutOverlay(
+      {
+        templateId: "assistance",
+        values: { assistanceType: "Burial", for: "Someone else" },
+      },
+      measure,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    ).find((p) => p.page === 1)
+    expect(page?.marks).toEqual([
+      { key: "assistanceType", x: 504.3, y: 357.6 },
+      { key: "for", x: 470.9, y: 383.2 },
+    ])
+  })
+
+  test("every formFit entry names a field, mark, stamp or photo its template has", () => {
+    for (const id of ids) {
+      const template = printTemplates[id]
+      const fit = template.formFit
+      if (!fit) continue
+      const keys = new Set(template.fields.map((f) => f.key))
+      for (const key of Object.keys(fit.fields ?? {}))
+        expect(keys, `${id}.${key}`).toContain(key)
+      const marks = new Set(
+        (template.marks ?? []).map((m) => `${m.key}:${m.when}`),
+      )
+      for (const key of Object.keys(fit.marks ?? {}))
+        expect(marks, `${id}.${key}`).toContain(key)
+      if (fit.stamp) expect(template.stamp, id).toBeTruthy()
+      if (fit.photo) expect(template.photo, id).toBeTruthy()
+    }
   })
 })

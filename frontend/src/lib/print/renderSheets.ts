@@ -63,7 +63,14 @@ export async function renderSheets(data: PrintData): Promise<RenderedDocument> {
     measureContext.font = `${font === "formRegular" ? "" : "bold "}${size * SCALE}px ${font === "form" || font === "formRegular" ? FORM_FONT : FONT}`
     return measureContext.measureText(text).width / SCALE
   }
-  const laid = layoutOverlay(data, measure)
+  const laid = layoutOverlay(
+    data,
+    measure,
+    undefined,
+    undefined,
+    undefined,
+    true,
+  )
   // Every sheet that has a form image is saved, also one without a typed value.
   const pageNumbers = [
     ...new Set([

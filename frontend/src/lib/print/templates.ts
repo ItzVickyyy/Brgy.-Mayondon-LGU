@@ -58,6 +58,22 @@ export type PrintStampBox = {
   valueBold?: boolean // values in bold, default true
   colonGap?: boolean // "Official Receipt No. :" with a space before the colon, default false
 }
+/**
+ * "Form and data" (patch 494): where the values go on the barangay's blank form IMAGE. Every other template number above is for "Data only", i.e. the barangay's pre-printed paper, whose labels sit
+ * 5 to 21 pt away from the labels of the image (patch 360 saw it on the Clearance), so the same numbers cannot serve both. Only what differs is listed; a field, mark, stamp or photo left out keeps its "Data only" place.
+ * Measured on the page images (200 dpi, label baselines found from the ink): a value's baseline sits on the baseline of its label (the Date value 2.5 pt above the Date rule; the Assistance blanks 1.5 pt above their line),
+ * and `y` is that baseline minus the line box offset (6.6 pt + 0.364 x size for Cambria Bold, 0.3465 x size for the Arial label and note fonts, at the 13.2 pt line box). Used only where a form image is drawn
+ * (`layoutOverlay(..., formFit)`); "Data only" never reads it.
+ */
+export type PrintFormFit = {
+  fields?: Record<
+    string,
+    Partial<Pick<PrintFieldBox, "x" | "y" | "w" | "size" | "align">>
+  >
+  marks?: Record<string, { x: number; y: number }> // key: `${mark key}:${when}`
+  stamp?: Partial<Pick<PrintStampBox, "x" | "y" | "w" | "h">>
+  photo?: Partial<Pick<PrintPhotoBox, "x" | "y" | "w" | "h">>
+}
 export type PrintTemplate = {
   id: PrintTemplateId
   documentCode: string
@@ -75,6 +91,8 @@ export type PrintTemplate = {
   marks?: PrintMarkBox[]
   photo?: PrintPhotoBox
   stamp?: PrintStampBox
+  /** Positions for "Form and data" (on the form image). Left out: the form image uses the "Data only" positions. */
+  formFit?: PrintFormFit
 }
 export type PrintTemplateId =
   | "clearance"
@@ -126,6 +144,27 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "BARANGAY_CLEARANCE",
     paperSize: "short",
     paper,
+    formFit: {
+      fields: {
+        date: { x: 490.3, y: 206.4 },
+        name: { y: 307.5 },
+        address: { y: 323.8 },
+        age: { y: 339.5 },
+        birthdate: { y: 355.2 },
+        birthplace: { y: 371.2 },
+        civilStatus: { y: 386.8 },
+        purpose: { y: 418.5 },
+        purposeNote: { y: 433.5 },
+        remarks: { y: 449.1 },
+        idType: { x: 290, y: 608.8 },
+        idNumber: { x: 290, y: 623.5 },
+        idPlace: { x: 290, y: 637.5 },
+        idDate: { x: 290, y: 651.8 },
+        orNumber: { x: 290, y: 667.1 },
+      },
+      stamp: { y: 617.6 }, // beside the five CTC rows (label rows 612-677), clear of DRY SEAL (bottom 581)
+      photo: { x: 402.8, y: 325.4, w: 80.7, h: 77.9 }, // inside the image's PHOTO frame (x 400.7-485.6, y 323.3-405.4)
+    },
     // Patch 360: positions follow a photo of a real test print on the pre-printed paper (2026-12-01, measured at 4.13 px/pt): every value baseline was moved onto the
     // baseline of its pre-printed label. Patch 357 had used the xls print preview, whose row pitch (14.5 pt) is tighter than the paper's (15.75 pt), so the values sat
     // 31-37 pt too low. The paper itself does NOT match clearance-0.png (labels about 4.5 pt higher at the top, 21.5 pt lower at the CTC block), so that image is no
@@ -198,6 +237,24 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "FRANCHISE_CLEARANCE",
     paperSize: "short",
     paper,
+    formFit: {
+      fields: {
+        date: { x: 490.3, y: 214.1 },
+        name: { y: 332.9 },
+        address: { y: 352.3 },
+        association: { y: 371.9 },
+        make: { y: 407.3 },
+        bodyType: { y: 426.6 },
+        motorNumber: { y: 445.9 },
+        color: { y: 465.6 },
+        plateNumber: { y: 484.9 },
+        idNumber: { y: 630.5 },
+        idPlace: { y: 645.8 },
+        idDate: { y: 661.8 },
+        orNumber: { y: 677.1 },
+      },
+      stamp: { y: 630 }, // beside the four CTC rows (label rows 634-688), under DRY SEAL (bottom 622)
+    },
     // Patch 359: positions follow where Excel prints the barangay's own Clearance Issuing.xls (sheet FRANCHISE: Letter, 92 %, margins L 1.78 cm, T 2.4 cm) on the
     // pre-printed paper, as patch 357 did for the Clearance. MODELLED from the sheet's row heights and column widths with the constants fitted on the Clearance
     // (rows x 0.965 of the print scale, columns x scale/95, bottom of the row minus 0.5 pt; docs/02 section 4.1), NOT read from a print preview: confirm on paper and
@@ -228,6 +285,28 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "UTILITY_CLEARANCE",
     paperSize: "short",
     paper,
+    formFit: {
+      fields: {
+        date: { x: 490.3, y: 237.7 },
+        name: { y: 373.5 },
+        address: { y: 393.2 },
+        location: { y: 451.2 },
+        idNumber: { y: 629.4 },
+        idPlace: { y: 645.4 },
+        idDate: { y: 660.7 },
+        orNumber: { y: 676.4 },
+      },
+      stamp: { y: 633.5 }, // beside the four CTC rows (label rows 633-687)
+      // Centres of the image's own check squares.
+      marks: {
+        "electric:yes": { x: 216.7, y: 344.9 },
+        "water:yes": { x: 330.1, y: 344.9 },
+        "connectionType:New": { x: 221.4, y: 418.5 },
+        "connectionType:Reconnection": { x: 330.1, y: 416.2 },
+        "classification:Residential": { x: 221.4, y: 434.9 },
+        "classification:Commercial": { x: 330.1, y: 434.9 },
+      },
+    },
     // Patch 359: positions follow the sheet MERALCO of Clearance Issuing.xls (Letter, 95 %, margins L 1.9 cm, T 0.64 cm) on the pre-printed paper; modelled from its
     // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.95 (Cambria 12 -> 11.4).
     // Patch 362: moved after the 2026-12-01 paper test of 359 (photo against the pre-printed labels, +/- 2 pt): name and address 24 pt, location 16.4, CTC rows 15-18, date 41.9 pt down (x 484),
@@ -259,6 +338,22 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "INDIGENCY",
     paperSize: "short",
     paper,
+    formFit: {
+      fields: {
+        date: { x: 490.3, y: 224.8 },
+        name: { y: 343.6 },
+        address: { y: 363.3 },
+        age: { y: 382.6 },
+        // The image has no SECTOR row: the app writes it on the next row of the NAME, ADDRESS, AGE pitch (19.5 pt).
+        sectorLabel: { x: 51, y: 401.6 },
+        sectorColon: { y: 401.6 },
+        sector: { y: 402.1 },
+        purpose: { y: 479.9 },
+        // The box ends 23.5 pt under the PURPOSE baseline, so both lines under it are 9.5 pt on a 10.2 pt pitch.
+        addressedTo: { y: 490.5, size: 9.5 },
+        requestedBy: { y: 500.5, size: 9.5 },
+      },
+    },
     // Patch 359: positions follow the sheet INDIGENCY of Clearance Issuing.xls (Letter, 85 %, margins L 1.78 cm, T 3.86 cm) on the pre-printed paper; modelled from its
     // row heights and column widths, not read from a print preview (see the franchise note). Sizes are the xls sizes x 0.85 (Cambria 12 -> 10.2, Arial 10 -> 8.5).
     // Patch 363: moved after the 2026-12-01 paper test of 359 (photo against the pre-printed labels, +/- 2 pt): name 16.3 pt down, address and age 19.5, purpose and addressedTo 14.9, date 3.7 up and 7.5 left.
@@ -301,6 +396,26 @@ export const printTemplates: Record<PrintTemplateId, PrintTemplate> = {
     documentCode: "ASSISTANCE",
     paperSize: "short",
     paper,
+    formFit: {
+      fields: {
+        name: { y: 199.9, w: 160 },
+        address: { y: 224.8 },
+        years: { x: 493.5, y: 224.8, w: 15 },
+        sector: { y: 299.2 },
+        relationship: { y: 398.8 },
+        underName: { y: 398.8 },
+        day: { x: 173.7, y: 521.9 },
+        month: { y: 521.9 },
+      },
+      // Centres of the image's "( )" pairs (financial, medical, burial; oneself, his or her).
+      marks: {
+        "assistanceType:Financial": { x: 379.7, y: 357.6 },
+        "assistanceType:Medical": { x: 446.9, y: 357.6 },
+        "assistanceType:Burial": { x: 504.3, y: 357.6 },
+        "for:Myself": { x: 395.9, y: 383.2 },
+        "for:Someone else": { x: 470.9, y: 383.2 },
+      },
+    },
     // Patch 364: moved after the 2026-12-01 paper test of the Assistance sheet (photo against the blanks of the pre-printed paper, +/- 2 pt; x was right everywhere). Name 20.9 pt down onto the first blank,
     // address and years 17.6 down onto the second, sector 4, relationship and underName 12.6 up, day and month 32.8 up, marks 4.7 (row 1) and 9 (row 2) up. Text sits about 13 px (4.7 pt) above its underline.
     // Only Financial and Myself were seen printed; Medical, Burial and Someone else share their rows and x (parentheses centres checked on the paper); relationship and underName were not printed in the sample (position from the blank).

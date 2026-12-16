@@ -29,6 +29,7 @@ type Props = {
   backgrounds?: string[] // the barangay's own blank form, one image per sheet, printed behind the values ("form and data")
   paperPages?: number[] // sheets that go on the pre-printed paper (no image, "paper" positions, calibration offsets), the rest print on their form image (patch 373)
   onlyPages?: number[] // print just these sheets (0-based); left out = all of them (patch 373)
+  formFit?: boolean // the sheets are drawn on the barangay's blank form image ("form and data"): use the positions measured on that image, not the pre-printed paper's (patch 494)
   stampOnly?: boolean // print only the Documentary Stamp box, at its usual place, with nothing else on the sheet (patch 389)
   preview?: boolean // show on screen for calibration/verification; never used for real printing
 }
@@ -41,6 +42,7 @@ export function PrintOverlay({
   backgrounds,
   paperPages,
   onlyPages,
+  formFit = false,
   stampOnly = false,
   preview = false,
 }: Props) {
@@ -51,6 +53,7 @@ export function PrintOverlay({
       offset,
       fieldOffsets,
       paperPages,
+      formFit,
     )
     // A sheet the person did not choose is left out completely (patch 373).
     const chosen = <T extends { page: number }>(list: T[]): T[] =>
@@ -86,6 +89,7 @@ export function PrintOverlay({
     backgrounds,
     paperPages,
     onlyPages,
+    formFit,
     stampOnly,
   ])
   const size = printTemplates[data.templateId].paperSize

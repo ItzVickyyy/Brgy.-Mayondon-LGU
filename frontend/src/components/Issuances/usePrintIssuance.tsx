@@ -153,7 +153,12 @@ export function usePrintIssuance(): {
       ) : mode === "form" ? (
         // The barangay's own form as the page, the typed values on top; the typeset copy only when that form has no image yet.
         images ? (
-          <PrintOverlay data={data} backgrounds={images} onlyPages={pages} />
+          <PrintOverlay
+            data={data}
+            backgrounds={images}
+            onlyPages={pages}
+            formFit
+          />
         ) : hasTypesetForm(data.templateId) ? (
           <PrintForm data={data} />
         ) : (

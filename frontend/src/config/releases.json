@@ -1,5 +1,12 @@
 {
-  "unreleased": [],
+  "unreleased": [
+    {
+      "kind": "fixed",
+      "area": "printing",
+      "text": "Printing with \"Form and data\" (and saving as PDF or Word) now puts the typed values on the right lines of the blank Barangay Clearance, Franchise, Utility, Indigency and Assistance forms, including the date, the X marks, the photo and the Documentary Stamp box. \"Data only\" printing on the pre-printed paper is unchanged.",
+      "audience": "all"
+    }
+  ],
   "releases": [
     {
       "version": "1.7.3",
