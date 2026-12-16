@@ -252,7 +252,7 @@ export function ResidencyWording({
           {t("issuances.new.residencyWording.chooseResident")}
         </p>
       ) : (
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label className={labelClass} htmlFor="residency-preset">
             {t("issuances.new.residencyWording.startFrom")}
             {select("residency-preset", preset, translated(presets), (next) => {
@@ -260,55 +260,53 @@ export function ResidencyWording({
               setPreset(next as ResidencyPresetId)
             })}
           </label>
-          <div className="flex min-h-11 items-end">
-            <CheckField
-              id="residency-registered"
-              checked={registered}
-              onChange={setRegistered}
-              label={t("issuances.new.residencyWording.registered")}
-            />
-          </div>
-          <label className={labelClass} htmlFor="residency-since">
-            {t("issuances.new.residencyWording.residing")}
-            {select("residency-since", since, translated(sinceKinds), (next) =>
-              setSince(next as ResidencySince["kind"]),
-            )}
-          </label>
-          {since === "birth" ? (
-            <span />
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {since === "monthYear" ? (
-                <label className={labelClass} htmlFor="residency-since-month">
-                  {t("issuances.new.residencyWording.month")}
-                  {select(
-                    "residency-since-month",
-                    sinceMonth,
-                    monthOptions,
-                    setSinceMonth,
-                  )}
-                </label>
-              ) : null}
-              <label className={labelClass} htmlFor="residency-since-year">
-                {t("issuances.new.residencyWording.year")}
-                {text("residency-since-year", sinceYear, setSinceYear, 4)}
-              </label>
-            </div>
-          )}
-          <label className={labelClass} htmlFor="residency-until">
-            {t("issuances.new.residencyWording.until")}
-            {select("residency-until", until, translated(untilKinds), (next) =>
-              setUntil(next as ResidencyUntil["kind"]),
-            )}
-          </label>
-          {until === "year" ? (
-            <label className={labelClass} htmlFor="residency-until-year">
-              {t("issuances.new.residencyWording.year")}
-              {text("residency-until-year", untilYear, setUntilYear, 4)}
+          <div className="flex min-w-0 flex-col gap-4">
+            <label className={labelClass} htmlFor="residency-since">
+              {t("issuances.new.residencyWording.residing")}
+              {select(
+                "residency-since",
+                since,
+                translated(sinceKinds),
+                (next) => setSince(next as ResidencySince["kind"]),
+              )}
             </label>
-          ) : (
-            <span />
-          )}
+            {since === "birth" ? null : (
+              <div className="grid grid-cols-2 gap-2">
+                {since === "monthYear" ? (
+                  <label className={labelClass} htmlFor="residency-since-month">
+                    {t("issuances.new.residencyWording.month")}
+                    {select(
+                      "residency-since-month",
+                      sinceMonth,
+                      monthOptions,
+                      setSinceMonth,
+                    )}
+                  </label>
+                ) : null}
+                <label className={labelClass} htmlFor="residency-since-year">
+                  {t("issuances.new.residencyWording.year")}
+                  {text("residency-since-year", sinceYear, setSinceYear, 4)}
+                </label>
+              </div>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <label className={labelClass} htmlFor="residency-until">
+              {t("issuances.new.residencyWording.until")}
+              {select(
+                "residency-until",
+                until,
+                translated(untilKinds),
+                (next) => setUntil(next as ResidencyUntil["kind"]),
+              )}
+            </label>
+            {until === "year" ? (
+              <label className={labelClass} htmlFor="residency-until-year">
+                {t("issuances.new.residencyWording.year")}
+                {text("residency-until-year", untilYear, setUntilYear, 4)}
+              </label>
+            ) : null}
+          </div>
           <label className={labelClass} htmlFor="residency-requester-title">
             {t("issuances.new.residencyWording.requesterTitle")}
             {select(
@@ -324,11 +322,20 @@ export function ResidencyWording({
               setRequesterTitle,
             )}
           </label>
-          <label className={labelClass} htmlFor="residency-requester">
+          <label
+            className={cn(labelClass, "sm:col-span-2")}
+            htmlFor="residency-requester"
+          >
             {t("issuances.new.residencyWording.requesterName")}
             {text("residency-requester", requester, setRequester)}
           </label>
-          <div className="flex min-h-11 items-center sm:col-span-2">
+          <div className="flex min-h-11 flex-wrap items-center gap-x-8 gap-y-2 sm:col-span-2 xl:col-span-3">
+            <CheckField
+              id="residency-registered"
+              checked={registered}
+              onChange={setRegistered}
+              label={t("issuances.new.residencyWording.registered")}
+            />
             <CheckField
               id="residency-not-for-loan"
               checked={notForLoan}
@@ -338,7 +345,7 @@ export function ResidencyWording({
           </div>
           {preset === "several" ? (
             <label
-              className={cn(labelClass, "sm:col-span-2")}
+              className={cn(labelClass, "sm:col-span-2 xl:col-span-3")}
               htmlFor="residency-others"
             >
               {t("issuances.new.residencyWording.others")}
@@ -353,7 +360,7 @@ export function ResidencyWording({
           ) : null}
           {preset === "withStatement" ? (
             <label
-              className={cn(labelClass, "sm:col-span-2")}
+              className={cn(labelClass, "sm:col-span-2 xl:col-span-3")}
               htmlFor="residency-statement"
             >
               {t("issuances.new.residencyWording.statement")}
@@ -367,7 +374,7 @@ export function ResidencyWording({
             </label>
           ) : null}
           {preset === "indigent" ? (
-            <>
+            <div className="grid items-start gap-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-3">
               <label className={labelClass} htmlFor="residency-age">
                 {t("issuances.new.residencyWording.age")}
                 {text("residency-age", age, setAge, 3)}
@@ -376,10 +383,10 @@ export function ResidencyWording({
                 {t("issuances.new.residencyWording.income")}
                 {text("residency-income", income, setIncome)}
               </label>
-            </>
+            </div>
           ) : null}
           {preset === "calamity" ? (
-            <>
+            <div className="grid items-start gap-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-3">
               <label className={labelClass} htmlFor="residency-incident">
                 {t("issuances.new.residencyWording.incidentDate")}
                 <DateField
@@ -392,7 +399,7 @@ export function ResidencyWording({
                 {t("issuances.new.residencyWording.blotter")}
                 {text("residency-blotter", blotter, setBlotter, 40)}
               </label>
-            </>
+            </div>
           ) : null}
         </div>
       )}
@@ -413,7 +420,7 @@ export function ResidencyWording({
             invalid && "border-destructive",
             "h-auto py-2",
           )}
-          rows={10}
+          rows={7}
           aria-invalid={invalid}
           aria-describedby={describedBy}
         />

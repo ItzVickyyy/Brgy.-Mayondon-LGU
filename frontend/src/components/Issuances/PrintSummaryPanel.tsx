@@ -9,7 +9,8 @@ import {
 import { formatPaperDate } from "@/lib/issuance-format"
 import { cn } from "@/lib/utils"
 
-type PreviewRow = { label: string; value: string }
+/** `block`: long text, shown under its label across the panel. */
+type PreviewRow = { label: string; value: string; block?: boolean }
 type MissingPreviewField = { name: string; label: string }
 
 type PrintSummaryPanelProps = {
@@ -53,17 +54,25 @@ export function PrintSummaryPanel({
       <p className="mt-1 text-sm font-medium">{formatPaperDate(currentDate)}</p>
       <div className="my-4 border-t" />
       <dl className="space-y-3 text-sm">
-        {rows.map(({ label, value }) => (
+        {rows.map(({ label, value, block }: PreviewRow) => (
           <div
             key={label}
-            className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-2"
+            className={cn(
+              "grid min-w-0 gap-2",
+              block && value
+                ? "grid-cols-1 gap-1.5"
+                : "grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]",
+            )}
           >
             <dt className="min-w-0 break-words text-xs font-medium text-muted-foreground">
               {label}
             </dt>
             <dd
               className={cn(
-                "min-w-0 break-words text-right text-sm",
+                "min-w-0 break-words text-sm",
+                block && value
+                  ? "whitespace-pre-line rounded-lg border bg-muted/30 p-3 text-left leading-relaxed"
+                  : "text-right",
                 !value &&
                   showMissing &&
                   "font-medium text-amber-600 dark:text-amber-400",
